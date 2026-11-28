@@ -6,7 +6,6 @@ package dev.overflight.core.trail;
  * touching the simulation.
  */
 public final class TrailSettings {
-    /** Distance behind the engine before anything becomes visible, in wingspans. */
     /**
      * How far behind the aircraft the trail starts, in wingspans.
      *
@@ -17,7 +16,6 @@ public final class TrailSettings {
     public double onsetGapWingspans = 1.2;
     /** Seconds for separate engine ribbons to be drawn into one by the wingtip vortices. */
     public double vortexMergeSeconds = 16.0;
-    /** Half-width a fresh ribbon starts at, in wingspans. */
     /**
      * Half width where the trail starts, in wingspans.
      *
@@ -100,6 +98,7 @@ public final class TrailSettings {
         double a = pixelAngle;
         return a >= 1.0e-6 && a <= 0.1 ? a : (a > 0.1 ? 0.1 : 1.0e-3);
     }
+
     /**
      * Where the camera is looking, as a unit vector, and the cosine of the
      * widest angle from there that is still on screen. Sprites outside it are
