@@ -22,6 +22,8 @@ import java.nio.file.Path;
 final class DevAutoShot {
     private static final Logger LOGGER = LoggerFactory.getLogger("overflight-autoshot");
     private static int ticks = -1;
+    private static final int FLIGHT_TICKS = 4800;
+    private static boolean flown;
 
     private DevAutoShot() {}
 
@@ -40,6 +42,10 @@ final class DevAutoShot {
             return;
         }
         ticks++;
+        if (!flown && wantsFlight(client)) {
+            flyForLodBuilders(client);
+            return;
+        }
         if (ticks == 1) {
             renderer.config().preset = "fancy";
             renderer.config().traffic.preset = "busy";
@@ -73,6 +79,35 @@ final class DevAutoShot {
         }
         if (ticks == 400) {
             client.stop();
+        }
+    }
+
+    /**
+     * With "voxy" in the flag file the camera first flies along a line for a few minutes, so chunks load and Voxy has
+     * something to build its level-of-detail terrain from. Afterwards the normal shot sequence runs from the start.
+     */
+    private static void flyForLodBuilders(Minecraft client) {
+        String who = client.player.getGameProfile().name();
+        if (ticks == 1) {
+            runOnServer(client, "gamemode spectator " + who);
+            runOnServer(client, "time set 12000");
+            runOnServer(client, "weather clear");
+        }
+        if (ticks % 40 == 1) {
+            runOnServer(client, "tp " + who + " " + (client.player.getX() + 80) + " 120 " + client.player.getZ());
+        }
+        if (ticks >= FLIGHT_TICKS) {
+            LOGGER.info("Voxy flight done at x={}", client.player.getX());
+            flown = true;
+            ticks = 0;
+        }
+    }
+
+    private static boolean wantsFlight(Minecraft client) {
+        try {
+            return Files.readString(client.gameDirectory.toPath().resolve("overflight-autoshot")).contains("voxy");
+        } catch (java.io.IOException e) {
+            return false;
         }
     }
 
