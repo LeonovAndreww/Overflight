@@ -36,6 +36,10 @@ final class SkyDraw {
         float[] uvs = mesh.uvs();
         float[] colours = mesh.colours();
         boolean squared = texture != SkyRenderer.AIRCRAFT_TEXTURE && ShaderCompat.squaresSkyColour();
+        if (squared) {
+            // The pack ignores vertex alpha, so fade by brightness and add: dark means "nothing" here.
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        }
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
         for (int v = 0; v < mesh.vertexCount(); v++) {
@@ -62,5 +66,8 @@ final class SkyDraw {
             t.addVertexWithUV(positions[p], positions[p + 1], positions[p + 2], uvs[u], uvs[u + 1]);
         }
         t.draw();
+        if (squared) {
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        }
     }
 }
