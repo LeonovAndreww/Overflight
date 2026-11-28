@@ -111,4 +111,23 @@ class TrailMeshBuilderTest {
             last = h;
         }
     }
+
+    @Test
+    @DisplayName("a degenerate pixel size (minimised window) still gives finite output")
+    void degeneratePixelAngle() {
+        for (double angle : new double[] {0.0, Double.NaN, Double.POSITIVE_INFINITY, -1.0}) {
+            TrailSettings settings = new TrailSettings();
+            settings.pixelAngle = angle;
+            Trail trail = new TrailSampler().sample(overhead(), 600.0, true, true, settings);
+            MeshBuffer out = new MeshBuffer();
+            new TrailMeshBuilder().build(trail, 0, 64, 0, 0.3, 0.8, 0.5, 1.0,
+                    new SkyProjection(512.0), settings, out);
+            for (float v : out.positions()) {
+                assertTrue(Float.isFinite(v), "pixelAngle " + angle);
+            }
+            for (float v : out.colours()) {
+                assertTrue(Float.isFinite(v), "pixelAngle " + angle);
+            }
+        }
+    }
 }
