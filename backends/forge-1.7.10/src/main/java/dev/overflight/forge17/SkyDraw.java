@@ -35,13 +35,25 @@ final class SkyDraw {
         float[] positions = mesh.positions();
         float[] uvs = mesh.uvs();
         float[] colours = mesh.colours();
+        boolean squared = texture != SkyRenderer.AIRCRAFT_TEXTURE && ShaderCompat.squaresSkyColour();
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
         for (int v = 0; v < mesh.vertexCount(); v++) {
             int p = v * 3;
             int u = v * 2;
             int c = v * 4;
-            t.setColorRGBA_F(colours[c], colours[c + 1], colours[c + 2], colours[c + 3]);
+            float r = colours[c];
+            float g = colours[c + 1];
+            float b = colours[c + 2];
+            if (squared) {
+                double len = Math.sqrt(positions[p] * positions[p] + positions[p + 1] * positions[p + 1]
+                    + positions[p + 2] * positions[p + 2]);
+                double sinElevation = len > 1.0e-6 ? positions[p + 1] / len : 0.0;
+                r = ShaderCompat.precompensate(r, sinElevation);
+                g = ShaderCompat.precompensate(g, sinElevation);
+                b = ShaderCompat.precompensate(b, sinElevation);
+            }
+            t.setColorRGBA_F(r, g, b, colours[c + 3]);
             t.addVertexWithUV(positions[p], positions[p + 1], positions[p + 2], uvs[u], uvs[u + 1]);
         }
         t.draw();
