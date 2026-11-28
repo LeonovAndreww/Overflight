@@ -614,3 +614,9 @@
 - Прочитал SkyRenderer, SkyDraw, ShaderCompat, SkyHook, ConfigIo, сеть. Ошибок, меняющих картинку, нет. Нашёл одну: `dayTime % 24000` при отрицательном времени мира (`/time set` с минусом) давал отрицательный угол солнца; заменил на `Math.floorMod`.
 - Проверка: только чтение; локально 1.7.10 не собирается, `Math.floorMod(long,long)` есть в Java 8. CI run 46172303568: job forge-1-7-10 (сборка) зелёный.
 - Не проверено: в игре (клиентские job-ы не запускались). Дальше: Voxy с предгенерированным миром (T1.3).
+
+## 2026-11-28 (проход 116) — агент, клиентские команды Forge 1.20.1 в игре
+- DevAutoShot (Forge 1.20.1) теперь гоняет клиентские команды через `ClientCommandHandler.runCommand` и логирует результат, затем пробует открыть экран настроек.
+- Проверка: CI run 46172956892 (ручные jobs, все зелёные), лог forge-client: `overflight clear` → 0 рейсов, `spawn airliner_narrowbody 350` → 1, `preset chemtrail` → chemtrail, `preset fancy` → fancy; серверные `/airspace` как раньше (0→1→0), `Sky hook seen: true`.
+- Не проверено: экран настроек (нужен Cloth Config, в dev-клиенте его нет — `ClassNotFoundException`, поэтому тест теперь пишет info, а не ERROR); те же клиентские команды на NeoForge 1.21.1 (имя/сигнатура `ClientCommandHandler.runCommand` в NeoForge не сверена).
+- Дальше: экран настроек с Cloth Config на CI (добавить модрепо в classpath dev-клиента); клиентские команды на NeoForge; Voxy с предгенерированным миром.
