@@ -38,6 +38,14 @@ public final class DevAutoShot {
         Minecraft mc = Minecraft.getMinecraft();
         if (!opened && mc.theWorld == null && mc.currentScreen instanceof GuiMainMenu) {
             opened = true;
+            if (remote(mc)) {
+                // The flag asks for a dedicated server on this machine (CI starts one) instead of a local world.
+                Overflight17.LOG.info("Autoshot: joining 127.0.0.1:25565");
+                cpw.mods.fml.client.FMLClientHandler.instance().connectToServer(
+                    new net.minecraft.client.gui.GuiMultiplayer(mc.currentScreen),
+                    new net.minecraft.client.multiplayer.ServerData("ci", "127.0.0.1:25565"));
+                return;
+            }
             mc.launchIntegratedServer("Autoshot", "Autoshot", new WorldSettings(1L, WorldSettings.GameType.CREATIVE, true, false, WorldType.FLAT));
             return;
         }
@@ -51,6 +59,9 @@ public final class DevAutoShot {
             mc.displayGuiScreen(null);
         }
         mc.gameSettings.hideGUI = true;
+        if (ticks == 2 && remote(mc)) {
+            Overflight17.LOG.info("Remote join: " + (mc.getIntegratedServer() == null && mc.theWorld.isRemote));
+        }
         if (ticks == 2) {
             // The flag file may carry a time of day to shoot at.
             net.minecraft.server.MinecraftServer server = mc.getIntegratedServer();
@@ -117,12 +128,22 @@ public final class DevAutoShot {
         }
     }
 
+    private static boolean remote(Minecraft mc) {
+        try {
+            return new String(java.nio.file.Files.readAllBytes(new File(mc.mcDataDir, "overflight-autoshot").toPath()),
+                java.nio.charset.StandardCharsets.UTF_8).contains("remote");
+        } catch (java.io.IOException e) {
+            return false;
+        }
+    }
+
     private static long startTime(Minecraft mc) {
         try {
             String text = new String(java.nio.file.Files.readAllBytes(new File(mc.mcDataDir, "overflight-autoshot").toPath()),
                 java.nio.charset.StandardCharsets.UTF_8).trim();
-            if (text.matches("\\d{1,6}")) {
-                return Long.parseLong(text);
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d{1,6}").matcher(text);
+            if (m.find()) {
+                return Long.parseLong(m.group());
             }
         } catch (java.io.IOException ignored) {
             // fall through to the default
