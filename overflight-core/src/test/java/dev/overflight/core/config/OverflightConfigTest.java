@@ -4,6 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.Map;
+import java.util.TreeMap;
+
 class OverflightConfigTest {
 
     @Test
@@ -119,5 +124,39 @@ class OverflightConfigTest {
         c.traffic.mix = null;
         c.sanitise();
         assertEquals(0, c.traffic.mix.size());
+    }
+
+    /** The settings screen saves a config that was already preset-applied, and the next start applies the preset again. */
+    @Test
+    void applyingTwiceChangesNothing() throws Exception {
+        for (String look : new String[] {"realistic", "fancy", "chemtrail", "custom"}) {
+            for (String traffic : new String[] {"modern", "busy", "quiet", "coldwar", "abandoned", "custom"}) {
+                OverflightConfig c = new OverflightConfig();
+                c.preset = look;
+                c.traffic.preset = traffic;
+                c.applyPreset().sanitise();
+                Map<String, String> once = dump(c, "", new TreeMap<>());
+                c.applyPreset().sanitise();
+                assertEquals(once, dump(c, "", new TreeMap<>()), look + "/" + traffic);
+            }
+        }
+    }
+
+    private static Map<String, String> dump(Object o, String prefix, Map<String, String> out)
+            throws Exception {
+        for (Field f : o.getClass().getFields()) {
+            if (Modifier.isStatic(f.getModifiers())) {
+                continue;
+            }
+            Object v = f.get(o);
+            String key = prefix + f.getName();
+            if (v != null && v.getClass().getName().startsWith("dev.overflight")
+                    && !v.getClass().isEnum()) {
+                dump(v, key + ".", out);
+            } else {
+                out.put(key, String.valueOf(v));
+            }
+        }
+        return out;
     }
 }
