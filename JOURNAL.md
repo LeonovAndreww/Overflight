@@ -630,3 +630,8 @@
 - Gradle-свойство `-PclothRuntime` кладёт Cloth Config в runtime dev-клиента (forge-1.20.1, neoforge-1.21.1); CI jobs forge-client и neoforge-client его передают; DevAutoShot NeoForge теперь тоже открывает экран и снимает кадр.
 - Проверка: CI runs 46178859986 (Forge) и 46179383074 (NeoForge): `Config screen opened: me.shedaniel.clothconfig2.gui.ClothConfigScreen`, все job зелёные; кадр Forge просмотрен — вкладки Sky/Trails/Performance, поля Preset/Traffic показаны текстовыми полями, не списком (мелочь).
 - Не проверено: сохранение значений из экрана, Voxy с предгенерированным миром (T1.3).
+
+## 2026-11-28 (проход 119) — агент, идемпотентность сохранения настроек
+- Экран настроек сохраняет конфиг после `applyPreset().sanitise()`, следующий старт применяет пресет снова. Добавлен тест ядра `applyingTwiceChangesNothing` (все 4 вида × 6 пресетов трафика, сравнение всех полей рефлексией): повторное применение ничего не меняет.
+- Проверка: `:overflight-core:test` зелёный локально; JVM после прогона не осталось.
+- Не проверено: сам клик «Save» в клиенте (Cloth Config сохраняет только изменённые записи), Voxy с предгенерированным миром (T1.3).
