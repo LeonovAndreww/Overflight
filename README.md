@@ -279,7 +279,7 @@ any moment, past or future, and it will answer.
 exists changes meaning or disappears; additions do not move it. A mod that depends on
 the API can compare it and fail loudly instead of subtly. Every method returns an empty
 result (or `null`) rather than throwing before the client has finished starting. The API
-class ships in the Fabric 1.18.2–26.2, Forge 1.20.1 and NeoForge 1.21.1 jars.
+class ships in the Fabric 1.18.2–26.2, Forge 1.20.1, NeoForge 1.21.1 and Forge 1.7.10 jars.
 
 ## Building
 
@@ -295,6 +295,7 @@ class ships in the Fabric 1.18.2–26.2, Forge 1.20.1 and NeoForge 1.21.1 jars.
 | 1.18.2 | Fabric | `backends:fabric-1.18.2` |
 | 1.20.1 | Forge | `backends:forge-1.20.1` (built with `gradle -PwithForge` on Gradle 8, see CI; runs in game on CI: sky hook, trails, commands and network checked) |
 | 1.21.1 | NeoForge | `backends:neoforge-1.21.1` (built with `-PwithNeoForge`, see CI; runs in game on CI: sky hook, trails, commands and network checked) |
+| 1.7.10 | Forge | `backends/forge-1.7.10` (a separate Gradle project, RetroFuturaGradle, built by the CI job `forge-1-7-10`; needs UniMixins; runs in game on CI: trails, `/overflight` and `/airspace` commands, settings screen, dedicated server and a client joining it; draws under Angelica with the BSL and Complementary shader packs) |
 
 Quilt loads Fabric mods as they are. The Fabric 1.20.1 jar was started on Quilt
 Loader 0.30.2 with Quilted Fabric API 7.7.0 (CI job `quilt-client`): the mod loads, its
