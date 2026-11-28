@@ -25,12 +25,14 @@ public final class SkyHook {
             return;
         }
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_CURRENT_BIT);
+        Object irisPhase = null;
         try {
             SkyRenderer renderer = SkyRenderer.get();
             renderer.extract(Minecraft.getMinecraft(), partialTicks);
             if (!renderer.config().graphics.drawInSky) {
                 return;
             }
+            irisPhase = IrisCompat.enter();
             SkyDraw.begin();
             SkyDraw.draw(renderer.aircraft(), SkyRenderer.AIRCRAFT_TEXTURE);
             SkyDraw.draw(renderer.trails(), SkyRenderer.TRAIL_TEXTURE);
@@ -40,6 +42,7 @@ public final class SkyHook {
             failed = true;
             Overflight17.LOG.error("Overflight sky rendering failed and is switched off", e);
         } finally {
+            IrisCompat.leave(irisPhase);
             GL11.glPopAttrib();
         }
     }
