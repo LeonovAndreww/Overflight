@@ -216,7 +216,7 @@ public final class SkyRenderer {
         air.convection = convection;
 
         long dayTime = level.getWorldTime();
-        double dayAngle = (dayTime % DAY_LENGTH_TICKS) / (double) DAY_LENGTH_TICKS * 2.0 * Math.PI;
+        double dayAngle = Math.floorMod(dayTime, DAY_LENGTH_TICKS) / (double) DAY_LENGTH_TICKS * 2.0 * Math.PI;
         Illumination.rotateSunPath(Math.cos(dayAngle), Math.sin(dayAngle), 0.0, sun);
         double sunX = sun[0];
         double sunY = sun[1];
