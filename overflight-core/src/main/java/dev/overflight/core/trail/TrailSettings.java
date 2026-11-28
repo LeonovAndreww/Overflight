@@ -90,6 +90,16 @@ public final class TrailSettings {
      * view and the window.
      */
     public double pixelAngle = 1.0e-3;
+
+    /**
+     * {@link #pixelAngle} made safe to divide by: a minimised window or a zero
+     * field of view gives zero, infinity or NaN, which would spread NaN over
+     * every quad.
+     */
+    public double safePixelAngle() {
+        double a = pixelAngle;
+        return a >= 1.0e-6 && a <= 0.1 ? a : (a > 0.1 ? 0.1 : 1.0e-3);
+    }
     /**
      * Where the camera is looking, as a unit vector, and the cosine of the
      * widest angle from there that is still on screen. Sprites outside it are

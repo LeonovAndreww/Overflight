@@ -159,7 +159,7 @@ public final class TrailMeshBuilder {
                 // slanting trail came out dotted. Widened that far and made
                 // fainter by as much, it covers the same amount of sky,
                 // continuously. See below for what happens to the texture.
-                double minHalf = 1.0 * settings.pixelAngle * projection.shellRadius;
+                double minHalf = 1.0 * settings.safePixelAngle() * projection.shellRadius;
                 double cover0 = Math.min(1.0, hw0 / minHalf);
                 double cover1 = Math.min(1.0, hw1 / minHalf);
                 hw0 = Math.max(hw0, minHalf);

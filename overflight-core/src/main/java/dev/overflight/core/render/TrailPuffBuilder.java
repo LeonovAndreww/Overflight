@@ -417,7 +417,7 @@ public final class TrailPuffBuilder {
                 // How many sprites a turn needs to read as a curve here: one
                 // every few pixels of its circumference, at most sixteen.
                 double circumference = 2.0 * Math.PI * Math.max(0.4 * wavelength, at.halfWidth)
-                        / Math.max(distance, 1.0) / settings.pixelAngle;
+                        / Math.max(distance, 1.0) / settings.safePixelAngle();
                 double wanted = Math.max(2.0, Math.min(COIL_SAMPLES, circumference / 6.0));
                 double level = log2(COIL_SAMPLES / wanted);
                 int whole = (int) level;
