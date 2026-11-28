@@ -12,9 +12,6 @@ on:
       angelica:
         description: 'forge-1-7-10-client: also load Angelica (shader mod) and GTNHLib'
         default: 'false'
-      irisphase:
-        description: 'forge-1-7-10-client with a shader pack: Iris phase to draw the trails under (SUN, CLOUDS, PARTICLES, ... or none)'
-        default: 'SUN'
       shaderpack:
         description: 'forge-1-7-10-client: with angelica=true, enable a shader pack: true/sildur (Sildur''s Vibrant Lite), bsl, complementary'
         default: 'false'
@@ -511,7 +508,6 @@ jobs:
           esac
           curl -fsSL -o shaderpacks/pack.zip "$url"
           printf 'shaderPack=pack.zip\nenableShaders=true\n' > config/shaders.properties
-          echo "${{ github.event.inputs.irisphase || 'SUN' }}" > overflight-irisphase
           ls -l shaderpacks
       - name: Run client
         working-directory: backends/forge-1.7.10
