@@ -49,6 +49,10 @@ neoForge {
 
 dependencies {
 	compileOnly "me.shedaniel.cloth:cloth-config-neoforge:${cloth_config_version_1211}"
+	// Dev client only, for the CI check of the config screen: -PclothRuntime.
+	if (project.hasProperty('clothRuntime')) {
+		runtimeOnly "me.shedaniel.cloth:cloth-config-neoforge:${cloth_config_version_1211}"
+	}
 }
 
 processResources {

@@ -121,6 +121,21 @@ final class DevAutoShot {
         if (ticks == 360) {
             shoot(client, "3-horizon-with-sky");
         }
+        if (ticks == 365) {
+            try {
+                client.setScreen(OverflightConfigScreen.create(null));
+                LOGGER.info("Config screen opened: {}", client.screen == null ? "null"
+                        : client.screen.getClass().getName());
+            } catch (NoClassDefFoundError e) {
+                // Cloth Config is an optional dependency; the CI dev client adds it with -PclothRuntime.
+                LOGGER.info("Config screen not offered: Cloth Config is absent ({})", e.getMessage());
+            } catch (Throwable t) {
+                LOGGER.error("Config screen failed", t);
+            }
+        }
+        if (ticks == 380) {
+            shoot(client, "4-config-screen");
+        }
         if (ticks == 400) {
             client.stop();
         }
