@@ -290,7 +290,7 @@ jobs:
         run: >-
           LIBGL_ALWAYS_SOFTWARE=1 timeout 1500
           xvfb-run -a -s "-screen 0 1280x720x24"
-          ./gradlew :backends:neoforge-1.21.1:runClient --no-daemon -PwithNeoForge
+          ./gradlew :backends:neoforge-1.21.1:runClient --no-daemon -PwithNeoForge -PclothRuntime
           -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64
           | tee client.log
       - if: always()
