@@ -76,6 +76,28 @@ final class DevAutoShot {
         }
         if (ticks == 60) {
             LOGGER.info("Net check: manual flights after /airspace clear: {}", renderer.manualTraffic().size());
+            // Client commands (/overflight) are intercepted by NeoForge before they reach the server.
+            clientCommand(client, "overflight clear");
+        }
+        if (ticks == 64) {
+            LOGGER.info("Client command check: manual flights after /overflight clear: {}",
+                    renderer.manualTraffic().size());
+            clientCommand(client, "overflight spawn airliner_narrowbody 350");
+        }
+        if (ticks == 68) {
+            LOGGER.info("Client command check: manual flights after /overflight spawn: {}",
+                    renderer.manualTraffic().size());
+            clientCommand(client, "overflight preset chemtrail");
+        }
+        if (ticks == 72) {
+            LOGGER.info("Client command check: preset after /overflight preset chemtrail: {}",
+                    renderer.config().preset);
+            clientCommand(client, "overflight preset fancy");
+            clientCommand(client, "overflight clear");
+        }
+        if (ticks == 76) {
+            LOGGER.info("Client command check: preset after /overflight preset fancy: {}",
+                    renderer.config().preset);
             spawnFlights(client, renderer);
         }
         if (ticks >= 2 && ticks < 330) {
@@ -102,6 +124,12 @@ final class DevAutoShot {
         if (ticks == 400) {
             client.stop();
         }
+    }
+
+    /** Sends a command the way the chat box does; NeoForge routes /overflight to the client dispatcher. */
+    private static void clientCommand(Minecraft client, String command) {
+        client.player.connection.sendCommand(command);
+        LOGGER.info("Client command '{}' sent", command);
     }
 
     /** Two airliners crossing close overhead, already trailing, so the shots have something to show. */
