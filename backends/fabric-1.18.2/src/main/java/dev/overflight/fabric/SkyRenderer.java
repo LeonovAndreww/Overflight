@@ -296,10 +296,10 @@ public final class SkyRenderer {
         // crisp. They fade with it instead, over half a second either way.
         float submerged = camera.getFluidInCamera() == FogType.NONE
                 ? 1.0f : 0.0f;
-        // Blindness and darkness swallow the sky in fog too.
+        // Blindness swallows the sky in fog too (the Darkness effect only
+        // exists from 1.19).
         if (camera.getEntity() instanceof net.minecraft.world.entity.LivingEntity living
-                && (living.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)
-               )) {
+                && living.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) {
             submerged = 0.0f;
         }
         long now = System.nanoTime();
