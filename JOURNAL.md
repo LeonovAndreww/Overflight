@@ -625,3 +625,8 @@
 - DevAutoShot (NeoForge) шлёт `/overflight` через `player.connection.sendCommand` (без зависимости от имени `ClientCommandHandler`).
 - Проверка: CI run 46175973262, job neoforge-client зелёный; лог: `clear` → 0 рейсов, `spawn airliner_narrowbody 350` → 1, `preset chemtrail`/`fancy` → пресет меняется, `Sky hook seen: true`.
 - Не проверено: экран настроек NeoForge (Cloth Config), Voxy с предгенерированным миром (T1.3). Java-процессов локально не запускал.
+
+## 2026-11-28 (проход 118) — агент, экран настроек Forge/NeoForge в игре
+- Gradle-свойство `-PclothRuntime` кладёт Cloth Config в runtime dev-клиента (forge-1.20.1, neoforge-1.21.1); CI jobs forge-client и neoforge-client его передают; DevAutoShot NeoForge теперь тоже открывает экран и снимает кадр.
+- Проверка: CI runs 46178859986 (Forge) и 46179383074 (NeoForge): `Config screen opened: me.shedaniel.clothconfig2.gui.ClothConfigScreen`, все job зелёные; кадр Forge просмотрен — вкладки Sky/Trails/Performance, поля Preset/Traffic показаны текстовыми полями, не списком (мелочь).
+- Не проверено: сохранение значений из экрана, Voxy с предгенерированным миром (T1.3).
