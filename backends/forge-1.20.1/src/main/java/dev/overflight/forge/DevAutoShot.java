@@ -79,7 +79,41 @@ final class DevAutoShot {
         }
         if (ticks == 60) {
             LOGGER.info("Net check: manual flights after /airspace clear: {}", renderer.manualTraffic().size());
+            // Client commands (/overflight) go through Forge's client command handler, not the server.
+            clientCommand("overflight clear");
+        }
+        if (ticks == 64) {
+            LOGGER.info("Client command check: manual flights after /overflight clear: {}",
+                    renderer.manualTraffic().size());
+            clientCommand("overflight spawn airliner_narrowbody 350");
+        }
+        if (ticks == 68) {
+            LOGGER.info("Client command check: manual flights after /overflight spawn: {}",
+                    renderer.manualTraffic().size());
+            clientCommand("overflight preset chemtrail");
+        }
+        if (ticks == 72) {
+            LOGGER.info("Client command check: preset after /overflight preset chemtrail: {}",
+                    renderer.config().preset);
+            clientCommand("overflight preset fancy");
+            clientCommand("overflight clear");
+        }
+        if (ticks == 76) {
+            LOGGER.info("Client command check: preset after /overflight preset fancy: {}",
+                    renderer.config().preset);
             spawnFlights(client, renderer);
+        }
+        if (ticks == 365) {
+            try {
+                client.setScreen(OverflightConfigScreen.create(null));
+                LOGGER.info("Config screen opened: {}", client.screen == null ? "null"
+                        : client.screen.getClass().getName());
+            } catch (Throwable t) {
+                LOGGER.error("Config screen failed", t);
+            }
+        }
+        if (ticks == 380) {
+            shoot(client, "4-config-screen");
         }
         if (ticks >= 2 && ticks < 330) {
             client.player.setYRot(ticks < 300 ? 0.0f : 90.0f);
@@ -102,9 +136,17 @@ final class DevAutoShot {
         if (ticks == 360) {
             shoot(client, "3-horizon-with-sky");
         }
+        if (ticks == 395) {
+            client.setScreen(null);
+        }
         if (ticks == 400) {
             client.stop();
         }
+    }
+
+    private static void clientCommand(String command) {
+        boolean handled = net.minecraftforge.client.ClientCommandHandler.runCommand(command);
+        LOGGER.info("Client command '{}' handled: {}", command, handled);
     }
 
     /** Two airliners crossing close overhead, already trailing, so the shots have something to show. */
