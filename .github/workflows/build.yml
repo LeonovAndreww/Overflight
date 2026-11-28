@@ -12,6 +12,9 @@ on:
       angelica:
         description: 'forge-1-7-10-client: also load Angelica (shader mod) and GTNHLib'
         default: 'false'
+      shaderpack:
+        description: 'forge-1-7-10-client: with angelica=true, also enable Sildur''s Vibrant Lite shader pack'
+        default: 'false'
 
 jobs:
   build:
@@ -492,6 +495,15 @@ jobs:
           curl -fsSLO https://cdn.modrinth.com/data/XN5jnYB4/versions/UWYXHhOD/angelica-2.2.47-dev.jar
           curl -fsSLO https://cdn.modrinth.com/data/vTvnv7qp/versions/5idf63vS/gtnhlib-0.12.11-dev.jar
           ls -l
+      # Angelica reads the OptiFine-style optionsshaders.txt; the pack is selected by file name.
+      - name: Add shader pack
+        if: github.event.inputs.angelica == 'true' && github.event.inputs.shaderpack == 'true'
+        run: |
+          cd backends/forge-1.7.10/run/client
+          mkdir -p shaderpacks
+          curl -fsSL -o "shaderpacks/Sildurs-Lite.zip" "https://cdn.modrinth.com/data/z8EjLYqN/versions/cianYi38/Sildur%27s%20Vibrant%20Shaders%20v2.02%20Lite.zip"
+          printf 'shaderPack=Sildurs-Lite.zip\n' > optionsshaders.txt
+          ls -l shaderpacks
       - name: Run client
         working-directory: backends/forge-1.7.10
         shell: bash
