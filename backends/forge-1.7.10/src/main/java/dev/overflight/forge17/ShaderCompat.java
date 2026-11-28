@@ -88,4 +88,25 @@ final class ShaderCompat {
         double c = Math.sqrt(Math.max(wanted, 0.0f) / fade);
         return (float) Math.min(c, 1.0);
     }
+
+    /** Below this pack fade a squared colour comes out as near-black however bright it was. */
+    private static final double MIN_FADE = 0.15;
+
+    /**
+     * Whether the quad whose first vertex starts at {@code positions[offset]} sits so low that the pack's
+     * fade would turn it black. The pack ignores vertex alpha, so skipping the quad is the only way to
+     * make it vanish instead.
+     */
+    static boolean quadVanishes(float[] positions, int offset) {
+        for (int k = 0; k < 4; k++) {
+            int p = offset + k * 3;
+            double len = Math.sqrt(positions[p] * positions[p] + positions[p + 1] * positions[p + 1]
+                + positions[p + 2] * positions[p + 2]);
+            double sinElevation = len > 1.0e-6 ? positions[p + 1] / len : 0.0;
+            if (packFade(sinElevation) >= MIN_FADE) {
+                return false;
+            }
+        }
+        return true;
+    }
 }

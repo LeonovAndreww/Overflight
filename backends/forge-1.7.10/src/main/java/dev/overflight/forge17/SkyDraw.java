@@ -39,6 +39,10 @@ final class SkyDraw {
         Tessellator t = Tessellator.instance;
         t.startDrawingQuads();
         for (int v = 0; v < mesh.vertexCount(); v++) {
+            if (squared && (v & 3) == 0 && ShaderCompat.quadVanishes(positions, v * 3)) {
+                v += 3; // the pack would paint this quad black: draw nothing instead
+                continue;
+            }
             int p = v * 3;
             int u = v * 2;
             int c = v * 4;
