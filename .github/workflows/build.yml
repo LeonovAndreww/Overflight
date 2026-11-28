@@ -502,12 +502,12 @@ jobs:
           cd backends/forge-1.7.10/run/client
           mkdir -p shaderpacks config
           case "${{ github.event.inputs.shaderpack }}" in
-            bsl) url="https://cdn.modrinth.com/data/Q1vvjJYV/versions/Y68yiql9/BSL_v10.1.8.zip" ;;
-            complementary) url="https://cdn.modrinth.com/data/HVnmMxH1/versions/RKfUB9VC/ComplementaryReimagined_r5.10.zip" ;;
-            *) url="https://cdn.modrinth.com/data/z8EjLYqN/versions/cianYi38/Sildur%27s%20Vibrant%20Shaders%20v2.02%20Lite.zip" ;;
+            bsl) pack="BSL_v10.1.8.zip"; url="https://cdn.modrinth.com/data/Q1vvjJYV/versions/Y68yiql9/BSL_v10.1.8.zip" ;;
+            complementary) pack="ComplementaryReimagined_r5.10.zip"; url="https://cdn.modrinth.com/data/HVnmMxH1/versions/RKfUB9VC/ComplementaryReimagined_r5.10.zip" ;;
+            *) pack="SildursVibrantLite.zip"; url="https://cdn.modrinth.com/data/z8EjLYqN/versions/cianYi38/Sildur%27s%20Vibrant%20Shaders%20v2.02%20Lite.zip" ;;
           esac
-          curl -fsSL -o shaderpacks/pack.zip "$url"
-          printf 'shaderPack=pack.zip\nenableShaders=true\n' > config/shaders.properties
+          curl -fsSL -o "shaderpacks/$pack" "$url"
+          printf 'shaderPack=%s\nenableShaders=true\n' "$pack" > config/shaders.properties
           ls -l shaderpacks
       - name: Run client
         working-directory: backends/forge-1.7.10
