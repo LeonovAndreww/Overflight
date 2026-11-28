@@ -620,3 +620,8 @@
 - Проверка: CI run 46172956892 (ручные jobs, все зелёные), лог forge-client: `overflight clear` → 0 рейсов, `spawn airliner_narrowbody 350` → 1, `preset chemtrail` → chemtrail, `preset fancy` → fancy; серверные `/airspace` как раньше (0→1→0), `Sky hook seen: true`.
 - Не проверено: экран настроек (нужен Cloth Config, в dev-клиенте его нет — `ClassNotFoundException`, поэтому тест теперь пишет info, а не ERROR); те же клиентские команды на NeoForge 1.21.1 (имя/сигнатура `ClientCommandHandler.runCommand` в NeoForge не сверена).
 - Дальше: экран настроек с Cloth Config на CI (добавить модрепо в classpath dev-клиента); клиентские команды на NeoForge; Voxy с предгенерированным миром.
+
+## 2026-11-28 (проход 117) — агент, клиентские команды NeoForge 1.21.1
+- DevAutoShot (NeoForge) шлёт `/overflight` через `player.connection.sendCommand` (без зависимости от имени `ClientCommandHandler`).
+- Проверка: CI run 46175973262, job neoforge-client зелёный; лог: `clear` → 0 рейсов, `spawn airliner_narrowbody 350` → 1, `preset chemtrail`/`fancy` → пресет меняется, `Sky hook seen: true`.
+- Не проверено: экран настроек NeoForge (Cloth Config), Voxy с предгенерированным миром (T1.3). Java-процессов локально не запускал.
