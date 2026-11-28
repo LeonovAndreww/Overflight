@@ -460,6 +460,74 @@ jobs:
             server.log
             backends/forge-1.7.10/run/server/logs/
 
+  # A 1.7.10 client joins a dedicated 1.7.10 server, both with the mod: the server's /airspace command has to
+  # reach the client over the mod's channel. Manual only.
+  forge-1-7-10-remote:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+            21
+            25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+          build-root-directory: backends/forge-1.7.10
+      - name: Install Mesa and Xvfb
+        run: sudo apt-get update || true; sudo apt-get install -y xvfb x11-xserver-utils libgl1-mesa-dri mesa-utils libopenal1
+      - name: Prepare run directories
+        run: |
+          mkdir -p backends/forge-1.7.10/run/server backends/forge-1.7.10/run/client
+          echo "eula=true" > backends/forge-1.7.10/run/server/eula.txt
+          printf 'online-mode=false\nlevel-type=FLAT\ngamemode=1\nserver-port=25565\n' > backends/forge-1.7.10/run/server/server.properties
+          echo "remote ${{ github.event.inputs.time || '6000' }}" > backends/forge-1.7.10/run/client/overflight-autoshot
+      - name: Start server
+        working-directory: backends/forge-1.7.10
+        run: |
+          mkfifo ../../console
+          exec 3<>../../console
+          timeout 1700 ./gradlew runServer --no-daemon < ../../console > ../../server.log 2>&1 &
+          for i in $(seq 1 240); do grep -q "Done (" ../../server.log && break; sleep 5; done
+          grep -q "Done (" ../../server.log
+          echo "time set ${{ github.event.inputs.time || '6000' }}" >&3
+          # Once the client is in, give it a moment and send the server command.
+          (
+            for i in $(seq 1 600); do grep -q "joined the game" ../../server.log && break; sleep 2; done
+            sleep 12
+            echo "airspace spawn airliner_widebody 380 90 smoking" >&3
+          ) &
+      - name: Run client
+        working-directory: backends/forge-1.7.10
+        shell: bash
+        run: |
+          set -o pipefail
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24 +extension RANDR" \
+            ./gradlew runClient --no-daemon | tee ../../client.log
+          grep -q "Autoshot: done" ../../client.log
+          grep -q "Remote join: true" ../../client.log
+          grep -q "Sky hook seen: true" ../../client.log
+          grep -q "Airspace request received: 1 flight" ../../client.log
+          ! grep -q "sky rendering failed" ../../client.log
+      - name: Stop server
+        if: always()
+        run: echo stop >> console || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-1-7-10-remote
+          path: |
+            client.log
+            server.log
+            backends/forge-1.7.10/run/client/screenshots/
+            backends/forge-1.7.10/run/client/logs/
+
   # Starts the 1.7.10 client on a software GL renderer, opens a world, takes screenshots of the sky
   # and uploads them with the log. Manual only.
   forge-1-7-10-client:
