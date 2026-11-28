@@ -640,3 +640,8 @@
 - Прочитаны `TrailMeshBuilder` и `TrailPuffBuilder` целиком. Баг: `settings.pixelAngle` = 0/NaN/∞ (сворачивание окна, fov/height) → деление на ноль, NaN в вершинах. Тест `degeneratePixelAngle` до правки падал; `TrailSettings.safePixelAngle()` зажимает значение в 1e-6…0.1.
 - Проверка: `:overflight-core:test` зелёный локально (JDK21), `gradlew --stop`, java-процессов нет.
 - Не проверено: в игре (правка только защитная). Voxy с предгенерированным миром (T1.3) не брался: нужна долгая ручная CI-проба, выигрыш мал — код Voxy уже разобран.
+
+## 2026-11-28 (проход 121) — агент, ревью оставшегося кода ядра
+- Прочитаны `TrailSettings`, `AircraftCatalog`: ошибок нет (NaN/∞ в весах микса отсекает `OverflightConfig.dropBadMixWeights`). Убраны дублирующие javadoc-строки в `TrailSettings`.
+- Проверка: `:overflight-core:test` зелёный (JDK21), `gradlew --stop`, java-процессов нет.
+- Дальше: ядро просмотрено целиком; остаются Voxy с предгенерированным миром (T1.3) и сохранение настроек из экрана Cloth Config в игре.
