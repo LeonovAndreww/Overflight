@@ -97,7 +97,7 @@ final class ShaderCompat {
     static float[] soften(float r, float g, float b, float alpha) {
         float luma = 0.299f * r + 0.587f * g + 0.114f * b;
         float k = 0.9f * (float) Math.sqrt(Math.max(0.0f, Math.min(1.0f, alpha)));
-        float s = 0.45f; // saturation kept
+        float s = 0.2f; // saturation kept
         return new float[] {
             (luma + (r - luma) * s) * k, (luma + (g - luma) * s) * k, (luma + (b - luma) * s) * k};
     }
