@@ -108,6 +108,9 @@ final class DevAutoShot {
                 client.setScreen(OverflightConfigScreen.create(null));
                 LOGGER.info("Config screen opened: {}", client.screen == null ? "null"
                         : client.screen.getClass().getName());
+            } catch (NoClassDefFoundError e) {
+                // Cloth Config is an optional dependency and is not in the dev client.
+                LOGGER.info("Config screen not offered: Cloth Config is absent ({})", e.getMessage());
             } catch (Throwable t) {
                 LOGGER.error("Config screen failed", t);
             }
