@@ -500,7 +500,7 @@ jobs:
           # Once the client is in, give it a moment and send the server command.
           (
             for i in $(seq 1 600); do grep -q "joined the game" ../../server.log && break; sleep 2; done
-            sleep 12
+            sleep 3
             echo "airspace spawn airliner_widebody 380 90 smoking" >&3
           ) &
       - name: Run client

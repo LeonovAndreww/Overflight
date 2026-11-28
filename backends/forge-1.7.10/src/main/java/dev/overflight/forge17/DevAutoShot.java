@@ -21,6 +21,7 @@ public final class DevAutoShot {
     private boolean opened;
     private int ticks = -1;
     private int shots;
+    private int waited;
 
     public static void installIfAsked() {
         File flag = new File(Minecraft.getMinecraft().mcDataDir, "overflight-autoshot");
@@ -53,6 +54,12 @@ public final class DevAutoShot {
             return;
         }
         ticks++;
+        if (ticks == 139 && remote(mc) && SkyRenderer.get().manualTraffic().size() < 3 && waited < 1200) {
+            // Wait (up to a minute) for the server's flight to arrive over the channel.
+            waited++;
+            ticks--;
+            return;
+        }
         // The window never has focus under Xvfb, which would pop up the pause menu.
         mc.gameSettings.pauseOnLostFocus = false;
         if (ticks >= 60 && mc.currentScreen != null) {
