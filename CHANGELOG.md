@@ -4,6 +4,19 @@
 
 Not released yet; the version number is still 0.2.0.
 
+### Minecraft 1.7.10 (Forge)
+
+Overflight now runs on Forge 1.7.10 (Java 8 code, UniMixins for the sky hook).
+Trails are drawn with the fixed-function pipeline right after the sky.
+`/overflight` (status, spawn, clear, types, list, probe, get, set, preset) works
+on the client, `/airspace spawn|convoy|clear` on the server and over the
+network to clients, and the mod settings screen opens from the mod list. The
+dedicated server starts with the mod, and a client joins it. With Angelica,
+trails show under the BSL and Complementary shader packs; Complementary squares
+and ignores the vertex alpha, so there trails are blended additively with the
+alpha folded into the brightness. Sildur's Vibrant Lite paints nothing in its
+textured-sky program, so trails do not show under it.
+
 ### Minecraft 1.18.2
 
 Overflight also builds for Fabric on 1.18.2 (Java 17), a copy of the 1.19.4
