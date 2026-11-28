@@ -53,9 +53,10 @@ final class SkyDraw {
                 double len = Math.sqrt(positions[p] * positions[p] + positions[p + 1] * positions[p + 1]
                     + positions[p + 2] * positions[p + 2]);
                 double sinElevation = len > 1.0e-6 ? positions[p + 1] / len : 0.0;
-                r = ShaderCompat.precompensate(r, sinElevation);
-                g = ShaderCompat.precompensate(g, sinElevation);
-                b = ShaderCompat.precompensate(b, sinElevation);
+                float[] soft = ShaderCompat.soften(r, g, b, colours[c + 3]);
+                r = ShaderCompat.precompensate(soft[0], sinElevation);
+                g = ShaderCompat.precompensate(soft[1], sinElevation);
+                b = ShaderCompat.precompensate(soft[2], sinElevation);
             }
             t.setColorRGBA_F(r, g, b, colours[c + 3]);
             t.addVertexWithUV(positions[p], positions[p + 1], positions[p + 2], uvs[u], uvs[u + 1]);

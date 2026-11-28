@@ -89,6 +89,19 @@ final class ShaderCompat {
         return (float) Math.min(c, 1.0);
     }
 
+    /**
+     * The pack ignores vertex alpha, so a faint trail would come out as opaque as a dense one, and a warm
+     * sunset tint as a saturated yellow. Fold the alpha into the brightness and pull the colour towards
+     * grey so the trail reads as a pale, partly see-through streak instead.
+     */
+    static float[] soften(float r, float g, float b, float alpha) {
+        float luma = 0.299f * r + 0.587f * g + 0.114f * b;
+        float k = 0.55f + 0.3f * Math.min(Math.max(alpha, 0.0f), 1.0f);
+        float s = 0.45f; // saturation kept
+        return new float[] {
+            (luma + (r - luma) * s) * k, (luma + (g - luma) * s) * k, (luma + (b - luma) * s) * k};
+    }
+
     /** Below this pack fade a squared colour comes out as near-black however bright it was. */
     private static final double MIN_FADE = 0.15;
 
