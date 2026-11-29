@@ -14,6 +14,10 @@ public final class Noise {
 
     /** Smoothly interpolated, 0 to 1. */
     public static double value(double x) {
+        // NaN or infinity has no cell to hash; mid-range keeps colours finite.
+        if (Double.isNaN(x) || Double.isInfinite(x)) {
+            return 0.5;
+        }
         double floor = StrictMath.floor(x);
         long cell = (long) floor;
         double t = x - floor;
