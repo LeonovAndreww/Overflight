@@ -8,6 +8,9 @@ on:
       time:
         description: 'World time (ticks) for the shots'
         default: '6000'
+      broken_pack:
+        description: 'Use BSL 10.1.8 (does not compile in Oculus 1.4.8): the mod must then report no shader pack'
+        default: 'false'
 
 jobs:
   forge-1-16-5-oculus:
@@ -34,8 +37,10 @@ jobs:
           touch backends/forge-1.16.5/run/overflight-autoshot-newworld
           echo "onboardAccessibility:false" > backends/forge-1.16.5/run/options.txt
           mkdir -p backends/forge-1.16.5/run/shaderpacks backends/forge-1.16.5/run/config
-          curl -fsSL -o backends/forge-1.16.5/run/shaderpacks/BSL_v10.1.zip https://cdn.modrinth.com/data/Q1vvjJYV/versions/3WGx0wKu/BSL_v10.1.zip
-          printf 'shaderPack=BSL_v10.1.zip\nenableShaders=true\n' > backends/forge-1.16.5/run/config/oculus.properties
+          PACK=BSL_v10.1.zip; URL=https://cdn.modrinth.com/data/Q1vvjJYV/versions/3WGx0wKu/BSL_v10.1.zip
+          if [ "${{ github.event.inputs.broken_pack }}" = true ]; then PACK=BSL_v10.1.8.zip; URL=https://cdn.modrinth.com/data/Q1vvjJYV/versions/Y68yiql9/BSL_v10.1.8.zip; fi
+          curl -fsSL -o backends/forge-1.16.5/run/shaderpacks/$PACK $URL
+          printf "shaderPack=$PACK\nenableShaders=true\n" > backends/forge-1.16.5/run/config/oculus.properties
       - name: Run client
         working-directory: backends/forge-1.16.5
         shell: bash
@@ -45,8 +50,13 @@ jobs:
             ./gradlew runClient --no-daemon -PkeepDevShot -PclothRuntime -PoculusRuntime \
             -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64 | tee ../../client.log || true
           grep -q "Sky hook seen: true" ../../client.log
-          grep -q "Shader pack in use: true" ../../client.log
-          ! grep -q "Failed to create shader rendering pipeline" ../../client.log
+          if [ "${{ github.event.inputs.broken_pack }}" = true ]; then
+            grep -q "Failed to create shader rendering pipeline" ../../client.log
+            grep -q "Shader pack in use: false" ../../client.log
+          else
+            grep -q "Shader pack in use: true" ../../client.log
+            ! grep -q "Failed to create shader rendering pipeline" ../../client.log
+          fi
       - if: always()
         uses: actions/upload-artifact@v4
         with:
