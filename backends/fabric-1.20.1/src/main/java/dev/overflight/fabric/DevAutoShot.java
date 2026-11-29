@@ -132,7 +132,14 @@ final class DevAutoShot {
         if (server == null) {
             return;
         }
-        server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command));
+        server.execute(() -> server.getCommands().performPrefixedCommand(source(server), command));
+    }
+
+    /** Full permission, and as the player when there is one, so that @s means something. */
+    private static net.minecraft.commands.CommandSourceStack source(net.minecraft.server.MinecraftServer server) {
+        java.util.List<net.minecraft.server.level.ServerPlayer> players = server.getPlayerList().getPlayers();
+        return players.isEmpty() ? server.createCommandSourceStack()
+                : players.get(0).createCommandSourceStack().withPermission(4);
     }
 
     /** Game time to shoot at: the flag file may hold a tick number, default 1000. */
