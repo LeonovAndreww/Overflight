@@ -90,12 +90,12 @@ final class DevAutoShot {
             dev.overflight.api.Overflight.spawn("airliner_narrowbody", x, z - 700.0, 320, 90.0, null);
         }
         if (ticks == 10) {
-            // The client command goes through the chat, as a player's would.
-            client.player.chat("/overflight preset chemtrail");
+            // The client command goes through the chat screen, as a typed one would.
+            new net.minecraft.client.gui.screen.ChatScreen("").sendMessage("/overflight preset chemtrail", false);
         }
         if (ticks == 12) {
             LOGGER.info("Command preset handled: {}", renderer.config().preset);
-            client.player.chat("/overflight preset fancy");
+            new net.minecraft.client.gui.screen.ChatScreen("").sendMessage("/overflight preset fancy", false);
         }
         if (ticks == 14) {
             // The server command, answered by the integrated server over the mod's channel.
