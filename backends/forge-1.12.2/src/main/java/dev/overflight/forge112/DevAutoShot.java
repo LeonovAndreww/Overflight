@@ -80,6 +80,17 @@ public final class DevAutoShot {
             handled = net.minecraftforge.client.ClientCommandHandler.instance.executeCommand(mc.player, "/overflight get");
             Overflight112.LOG.info("Command get handled: " + handled);
         }
+        if (ticks == 45) {
+            mc.displayGuiScreen(new ConfigScreen(null));
+        }
+        if (ticks == 50 && mc.currentScreen instanceof ConfigScreen) {
+            Overflight112.LOG.info("Autoshot: config screenshot");
+            ScreenShotHelper.saveScreenshot(mc.gameDir, mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
+        }
+        if (ticks == 54 && mc.currentScreen instanceof ConfigScreen) {
+            // Type a value and press Done the way a player would.
+            Overflight112.LOG.info("Config screen result: " + ((ConfigScreen) mc.currentScreen).selfTest("maxAircraft", "37"));
+        }
         if (ticks == 140) {
             Overflight112.LOG.info("Manual flights: " + SkyRenderer.get().manualTraffic().size());
             Overflight112.LOG.info("Sky quads: " + SkyRenderer.get().lastQuadCount());
