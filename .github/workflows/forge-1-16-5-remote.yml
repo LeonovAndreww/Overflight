@@ -38,11 +38,13 @@ jobs:
         working-directory: backends/forge-1.16.5
         run: |
           mkfifo ../../console
-          exec 3<>../../console
+          # Keeps the write end open so the server never reads EOF and later steps can write.
+          (tail -f /dev/null > ../../console) &
+          exec 3>../../console
           timeout 2400 ./gradlew runServer --no-daemon -PkeepDevShot \
             -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64 < ../../console > ../../server.log 2>&1 &
           for i in $(seq 1 240); do grep -q "Done (" ../../server.log && break; sleep 5; done
-          grep -q "Done (" ../../server.log
+          grep -q "Done (" ../../server.log || { tail -100 ../../server.log; exit 1; }
           echo "time set ${{ github.event.inputs.time }}" >&3
           (
             for i in $(seq 1 600); do grep -q "joined the game" ../../server.log && break; sleep 2; done
@@ -63,7 +65,7 @@ jobs:
           grep -q "Airspace request received: 1 flight" ../../client.log
       - name: Stop server
         if: always()
-        run: echo stop >> console || true
+        run: timeout 10 sh -c 'echo stop > console' || true
       - if: always()
         uses: actions/upload-artifact@v4
         with:
