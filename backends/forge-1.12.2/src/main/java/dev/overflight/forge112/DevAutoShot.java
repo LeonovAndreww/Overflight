@@ -25,7 +25,7 @@ public final class DevAutoShot {
     private int waited;
 
     public static void installIfAsked() {
-        File flag = new File(Minecraft.getMinecraft().mcDataDir, "overflight-autoshot");
+        File flag = new File(Minecraft.getMinecraft().gameDir, "overflight-autoshot");
         if (flag.exists()) {
             Overflight112.LOG.info("Autoshot armed");
             MinecraftForge.EVENT_BUS.register(new DevAutoShot());
@@ -91,7 +91,7 @@ public final class DevAutoShot {
         }
         if (ticks == 140 || ticks == 180) {
             Overflight112.LOG.info("Autoshot: screenshot " + (++shots));
-            ScreenShotHelper.saveScreenshot(mc.mcDataDir, mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
+            ScreenShotHelper.saveScreenshot(mc.gameDir, mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
             mc.player.rotationPitch = -30f;
         }
         if (ticks == 220) {
@@ -102,7 +102,7 @@ public final class DevAutoShot {
 
     private static long startTime(Minecraft mc) {
         try {
-            String text = new String(java.nio.file.Files.readAllBytes(new File(mc.mcDataDir, "overflight-autoshot").toPath()),
+            String text = new String(java.nio.file.Files.readAllBytes(new File(mc.gameDir, "overflight-autoshot").toPath()),
                 java.nio.charset.StandardCharsets.UTF_8).trim();
             java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d{1,6}").matcher(text);
             if (m.find()) {

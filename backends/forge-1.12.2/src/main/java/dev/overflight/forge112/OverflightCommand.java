@@ -72,7 +72,7 @@ public final class OverflightCommand extends CommandBase {
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) {
+    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws net.minecraft.command.CommandException {
         if (args.length == 0) {
             throw new WrongUsageException(getUsage(sender));
         }
@@ -119,7 +119,7 @@ public final class OverflightCommand extends CommandBase {
         }
     }
 
-    private static void set(ICommandSender sender, SkyRenderer renderer, String[] args) {
+    private static void set(ICommandSender sender, SkyRenderer renderer, String[] args) throws net.minecraft.command.CommandException {
         if (args.length != 3 || !ConfigOptions.TYPES.containsKey(args[1])) {
             throw new WrongUsageException("/overflight set <" + String.join("|", ConfigOptions.TYPES.keySet()) + "> <value>");
         }
@@ -143,7 +143,7 @@ public final class OverflightCommand extends CommandBase {
         say(sender, args[1] + " = " + ConfigOptions.read(c, args[1]), TextFormatting.GREEN);
     }
 
-    private static void preset(ICommandSender sender, SkyRenderer renderer, String[] args) {
+    private static void preset(ICommandSender sender, SkyRenderer renderer, String[] args) throws net.minecraft.command.CommandException {
         if (args.length != 2) {
             throw new WrongUsageException("/overflight preset <realistic|fancy|chemtrail|custom>");
         }
@@ -206,7 +206,7 @@ public final class OverflightCommand extends CommandBase {
         }
     }
 
-    private static void probe(ICommandSender sender, SkyRenderer renderer, String[] args) {
+    private static void probe(ICommandSender sender, SkyRenderer renderer, String[] args) throws net.minecraft.command.CommandException {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.world == null || mc.player == null) {
             say(sender, "Not in a world.", TextFormatting.RED);
@@ -231,7 +231,7 @@ public final class OverflightCommand extends CommandBase {
             TextFormatting.WHITE);
     }
 
-    private static void spawn(ICommandSender sender, SkyRenderer renderer, String[] args) {
+    private static void spawn(ICommandSender sender, SkyRenderer renderer, String[] args) throws net.minecraft.command.CommandException {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.world == null || mc.player == null) {
             say(sender, "Not in a world.", TextFormatting.RED);
