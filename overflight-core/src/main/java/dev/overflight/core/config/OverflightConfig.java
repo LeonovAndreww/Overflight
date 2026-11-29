@@ -394,13 +394,19 @@ public final class OverflightConfig {
         }
     }
 
+    private static final double MAX_MIX_WEIGHT = 1.0e6;
+
     /** A NaN weight would poison the sum the catalog rolls against. */
     private void dropBadMixWeights() {
         java.util.Iterator<Map.Entry<String, Double>> it = traffic.mix.entrySet().iterator();
         while (it.hasNext()) {
-            Double w = it.next().getValue();
+            Map.Entry<String, Double> entry = it.next();
+            Double w = entry.getValue();
             if (w == null || w.isNaN() || w.isInfinite()) {
                 it.remove();
+            } else if (w.doubleValue() > MAX_MIX_WEIGHT) {
+                // Weights are relative; a huge one only risks the catalog's sum overflowing to infinity.
+                entry.setValue(MAX_MIX_WEIGHT);
             }
         }
     }

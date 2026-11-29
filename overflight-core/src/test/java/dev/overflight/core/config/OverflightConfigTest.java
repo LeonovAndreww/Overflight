@@ -107,6 +107,16 @@ class OverflightConfigTest {
     }
 
     @Test
+    void hugeMixWeightsAreCapped() {
+        OverflightConfig c = new OverflightConfig();
+        c.traffic.mix.put("bizjet", 1.0e308);
+        c.traffic.mix.put("regional_jet", 1.0e308);
+        c.sanitise();
+        assertEquals(1.0e6, c.traffic.mix.get("bizjet"), 0.0);
+        assertEquals(1.0e6, c.traffic.mix.get("regional_jet"), 0.0);
+    }
+
+    @Test
     void nullSectionsAndBadMixWeightsAreRepaired() {
         OverflightConfig c = new OverflightConfig();
         c.traffic = null;
