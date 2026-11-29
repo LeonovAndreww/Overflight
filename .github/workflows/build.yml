@@ -472,9 +472,13 @@ jobs:
           build-root-directory: backends/forge-1.12.2
       - name: Prepare server directory
         run: |
-          mkdir -p backends/forge-1.12.2/run/server
-          echo "eula=true" > backends/forge-1.12.2/run/server/eula.txt
-          printf 'online-mode=false\nlevel-type=FLAT\n' > backends/forge-1.12.2/run/server/server.properties
+          # RetroFuturaGradle decides from these files whether to ask on the console; which directory the server
+          # runs in depends on its version, so both get them.
+          for d in run run/server; do
+            mkdir -p backends/forge-1.12.2/$d
+            echo "eula=true" > backends/forge-1.12.2/$d/eula.txt
+            printf 'online-mode=false\nlevel-type=FLAT\n' > backends/forge-1.12.2/$d/server.properties
+          done
       - name: Run server
         working-directory: backends/forge-1.12.2
         run: |
