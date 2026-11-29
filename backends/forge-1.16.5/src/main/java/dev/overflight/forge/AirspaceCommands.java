@@ -6,10 +6,13 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.overflight.core.traffic.AircraftCatalog;
+import dev.overflight.core.traffic.AirspaceLog;
 import dev.overflight.core.traffic.AircraftType;
 import dev.overflight.core.traffic.Flight;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.fml.event.server.FMLServerStoppedEvent;
 import net.minecraft.command.CommandSource;
 import net.minecraft.command.Commands;
 import net.minecraft.util.text.ITextComponent;
@@ -34,6 +37,8 @@ import java.util.List;
  */
 public final class AirspaceCommands {
     private static final AircraftCatalog CATALOG = AircraftCatalog.defaults();
+    private static final org.apache.logging.log4j.Logger LOGGER =
+            org.apache.logging.log4j.LogManager.getLogger(OverflightCommon.MOD_ID);
     /**
      * The same bar as /time or /weather. 26.2 replaced numeric permission levels
      * with named checks, and gamemaster is where the old level two landed.
@@ -41,10 +46,42 @@ public final class AirspaceCommands {
     private static final int PERMISSION =
             2;
 
+    /** What has been put in the sky on this server, for players who join later. */
+    private static final AirspaceLog LOG = new AirspaceLog();
+
     private AirspaceCommands() {}
 
     public static void register() {
         MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> build(event.getDispatcher()));
+        // A player who joins after the operator asked still gets the aircraft. The Forge
+        // handshake has already told us whether their client has the channel.
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (event.getPlayer() instanceof ServerPlayerEntity) {
+                replay((ServerPlayerEntity) event.getPlayer());
+            }
+        });
+        // The log belongs to one server run; a singleplayer world reopened in the same game
+        // must not inherit another world's aircraft.
+        MinecraftForge.EVENT_BUS.addListener((FMLServerStoppedEvent event) -> LOG.clear());
+    }
+
+    private static void replay(ServerPlayerEntity player) {
+        if (!AirspaceNet.canReach(player)) {
+            return;
+        }
+        int replayed = 0;
+        for (AirspaceLog.Request request : LOG.active(gameTick(player.getServer()))) {
+            AirspaceNet.send(player, AirspacePayload.spawn(request));
+            replayed++;
+        }
+        if (replayed > 0) {
+            LOGGER.info("Replayed {} airspace request(s) to {}", replayed,
+                    player.getGameProfile().getName());
+        }
+    }
+
+    private static long gameTick(MinecraftServer server) {
+        return server == null ? AirspacePayload.NO_TICK : server.overworld().getGameTime();
     }
 
     private static void build(CommandDispatcher<CommandSource> dispatcher) {
@@ -135,9 +172,11 @@ public final class AirspaceCommands {
         }
 
         Vector3d at = source.getPosition();
-        AirspacePayload payload = new AirspacePayload(AirspacePayload.ACTION_SPAWN, typeId,
-                at.x, at.z, flightLevel, heading, condition.ordinal(), count, formation);
-        int reached = broadcast(source.getServer(), payload);
+        MinecraftServer server = source.getServer();
+        AirspaceLog.Request request = new AirspaceLog.Request(typeId, at.x, at.z, flightLevel,
+                heading, condition.ordinal(), count, formation, gameTick(server));
+        LOG.record(request);
+        int reached = broadcast(server, AirspacePayload.spawn(request));
 
         source.sendSuccess(new net.minecraft.util.text.StringTextComponent(message + " for " + reached
                 + " player" + (reached == 1 ? "" : "s")), true);
@@ -151,6 +190,7 @@ public final class AirspaceCommands {
 
     private static int clear(CommandContext<CommandSource> context) {
         CommandSource source = context.getSource();
+        LOG.clear();
         int reached = broadcast(source.getServer(), AirspacePayload.clearAll());
         source.sendSuccess(new net.minecraft.util.text.StringTextComponent(
                 "Cleared hand-placed aircraft for " + reached + " player"

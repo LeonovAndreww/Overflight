@@ -1,7 +1,8 @@
 name: forge-1-16-5-remote
 
 # Forge 1.16.5 client joining a dedicated server with the mod; a server-side /airspace spawn
-# must reach the client over the mod's channel. Manual only.
+# must reach the client over the mod's channel, and one issued before the client joined must be
+# replayed to it on login. Manual only.
 on:
   workflow_dispatch:
     inputs:
@@ -42,6 +43,8 @@ jobs:
           for i in $(seq 1 240); do grep -q "Done (" ../../server.log && break; sleep 5; done
           grep -q "Done (" ../../server.log || { tail -100 ../../server.log; exit 1; }
           python3 ../../tools/rcon.py 25575 ci "time set ${{ github.event.inputs.time }}"
+          # Before anyone is online: only the replay on login can bring this convoy to the client.
+          python3 ../../tools/rcon.py 25575 ci "airspace convoy 3 airliner_narrowbody line"
           setsid nohup bash -c '
             for i in $(seq 1 600); do grep -q "joined the game" ../../server.log && break; sleep 2; done
             sleep 3
@@ -59,6 +62,8 @@ jobs:
           grep -q "Remote join: true" ../../client.log
           grep -q "Sky hook seen: true" ../../client.log
           grep -q "Airspace request received: 1 flight" ../../client.log
+          grep -q "Airspace request received: 3 flight" ../../client.log
+          grep -q "Replayed 1 airspace request" ../../server.log
       - name: Stop server
         if: always()
         run: python3 tools/rcon.py 25575 ci stop || true
