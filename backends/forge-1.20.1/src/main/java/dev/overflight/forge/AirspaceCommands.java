@@ -7,9 +7,12 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.overflight.core.traffic.AircraftCatalog;
 import dev.overflight.core.traffic.AircraftType;
+import dev.overflight.core.traffic.AirspaceLog;
 import dev.overflight.core.traffic.Flight;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -19,6 +22,8 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Collection;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Server commands: the sky as everyone sees it.
@@ -41,10 +46,43 @@ public final class AirspaceCommands {
     private static final int PERMISSION =
             2;
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(OverflightCommon.MOD_ID);
+
+    /** What has been put in the sky on this server, for players who join later. */
+    private static final AirspaceLog LOG = new AirspaceLog();
+
     private AirspaceCommands() {}
 
     public static void register() {
         MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> build(event.getDispatcher()));
+        // A player who joins after the operator asked still gets the aircraft. The channels
+        // were agreed before login, so the server already knows whether their client has ours.
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                replay(player);
+            }
+        });
+        // The log belongs to one server run; a singleplayer world reopened in the same game
+        // must not inherit another world's aircraft.
+        MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> LOG.clear());
+    }
+
+    private static void replay(ServerPlayer player) {
+        if (!AirspaceNet.canReach(player)) {
+            return;
+        }
+        List<AirspaceLog.Request> active = LOG.active(gameTick(player.getServer()));
+        for (AirspaceLog.Request request : active) {
+            AirspaceNet.send(player, AirspacePayload.spawn(request));
+        }
+        if (!active.isEmpty()) {
+            LOGGER.info("Replayed {} airspace request(s) to {}", active.size(),
+                    player.getScoreboardName());
+        }
+    }
+
+    private static long gameTick(MinecraftServer server) {
+        return server == null ? AirspacePayload.NO_TICK : server.overworld().getGameTime();
     }
 
     private static void build(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -135,9 +173,11 @@ public final class AirspaceCommands {
         }
 
         Vec3 at = source.getPosition();
-        AirspacePayload payload = new AirspacePayload(AirspacePayload.ACTION_SPAWN, typeId,
-                at.x, at.z, flightLevel, heading, condition.ordinal(), count, formation);
-        int reached = broadcast(source.getServer(), payload);
+        MinecraftServer server = source.getServer();
+        AirspaceLog.Request request = new AirspaceLog.Request(typeId, at.x, at.z, flightLevel,
+                heading, condition.ordinal(), count, formation, gameTick(server));
+        LOG.record(request);
+        int reached = broadcast(server, AirspacePayload.spawn(request));
 
         source.sendSuccess(() -> Component.literal(message + " for " + reached
                 + " player" + (reached == 1 ? "" : "s")), true);
@@ -151,6 +191,7 @@ public final class AirspaceCommands {
 
     private static int clear(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
+        LOG.clear();
         int reached = broadcast(source.getServer(), AirspacePayload.clearAll());
         source.sendSuccess(() -> Component.literal(
                 "Cleared hand-placed aircraft for " + reached + " player"
