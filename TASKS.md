@@ -128,6 +128,8 @@
 
 - `TrailMeshBuilder`, `TrailPuffBuilder` — просмотрены 28.11.2026 (проход 120): найдено одно — нулевой/NaN/бесконечный `pixelAngle` (свёрнутое окно) давал NaN во всех вершинах; исправлено `TrailSettings.safePixelAngle()`, тест `degeneratePixelAngle`. Мелочь без правки: у хешей `hash(index, seed, 90+k)`/`99+k` в «кошачьих хвостах» номера свойств пересекаются с `hash(0, seed, 90/94/99)` только при index==0 — на практике незаметно. Остальные классы ядра теперь все просмотрены.
 
+- `AircraftCatalog`, `AircraftType`, `TrailSettings` — просмотрены 28.11.2026 (проход 130): `withWeights` пропускал вес NaN (суммарный вес становился NaN, `pick` всегда возвращал последний тип) — исправлено, тест `AircraftCatalogTest`; ядро просмотрено целиком.
+
 - `Noise`, `MeshBuffer`, `SkyProjection` — просмотрены 27.11.2026 (проход 76): ошибок нет, добавлены `NoiseTest` и `MeshBufferTest` (5 тестов).
 
 Найденное исправлять отдельными `fix:` коммитами.
