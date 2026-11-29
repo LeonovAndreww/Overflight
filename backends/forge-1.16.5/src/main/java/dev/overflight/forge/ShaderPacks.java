@@ -178,11 +178,16 @@ public final class ShaderPacks {
             Class<?> type = Class.forName(API_CLASS);
             api = type.getMethod("getInstance").invoke(null);
             inUse = type.getMethod("isShaderPackInUse");
-            sunPathRotation = type.getMethod("getSunPathRotation");
         } catch (ReflectiveOperationException | RuntimeException e) {
             resolveError = e.toString();
             api = null;
             inUse = null;
+            sunPathRotation = null;
+        }
+        // Older ports (Oculus) lack this one; that must not hide the methods above.
+        try {
+            sunPathRotation = Class.forName(API_CLASS).getMethod("getSunPathRotation");
+        } catch (ReflectiveOperationException | RuntimeException e) {
             sunPathRotation = null;
         }
     }
