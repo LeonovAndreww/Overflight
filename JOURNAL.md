@@ -713,3 +713,9 @@
 ## 2026-11-29 (проход 135) — агент, принудительные рейсы в автотесте Fabric 1.16.5
 - DevAutoShot 1.16.5: на тике 5 ставит 3 ручных рейса (`Overflight.spawn`, FL320–380, с запада за ~3 км от камеры). Клиент под Xvfb (JDK 21, timeout 600): `Sky hook seen: true`, 5,5→11,8 тыс. квадов, кадр 2 — тонкие бледные следы видны справа вверху на фоне облаков; кадр 3 (закат у горизонта) — рейсы уже ушли, следов нет. Вывод: конвейер 1.16.5 следы рисует; закрыто.
 - Не проверено: ночь, команды, сеть, Iris/OptiFine, Java 8. JVM-сирот нет. Дальше: Forge 1.16.5 (через CI) или шейдеры 1.12.2.
+
+## 2026-11-29 (проход 136) — агент, Fabric 1.16.5 на настоящей Java 8
+- Поставлен `openjdk-8-jdk-headless` (/usr/lib/jvm/java-8-openjdk-amd64); из системных alternatives убран (`update-alternatives --remove-all java`), чтобы `java` в PATH не появился.
+- Gradle-запуск на Java 8 не годится (Loom отдаёт `@argfile`, Java 8 его не понимает). Рецепт: init-скрипт печатает classpath (`-classpath` строкой 2 в `backends/fabric-1.16.5/build/loom-cache/argFiles/runClient` после `runClient`), затем `xvfb-run /usr/lib/jvm/java-8-openjdk-amd64/bin/java -Dfabric.dli.config=.gradle/loom-cache/projects/backends/fabric-1.16.5/launch.cfg -Dfabric.dli.env=client -Dfabric.dli.main=net.fabricmc.loader.impl.launch.knot.KnotClient -classpath "$CP" net.fabricmc.devlaunchinjector.Main --quickPlaySingleplayer "New World"` из каталога run.
+- Результат: в логе `java.util...1.8.0_514`, `Sky hook seen: true`, Sky quads 5696→13059, 3 кадра (закат, просмотрен кадр 3); единственное исключение — OpenAL (нет аудио на сервере). Код не менял. JVM-сирот нет.
+- Не проверено: ночь, команды, сеть, Iris/OptiFine, релизный jar вне dev. Дальше: Forge 1.16.5 или шейдеры 1.12.2 (через CI).
