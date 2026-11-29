@@ -670,3 +670,8 @@
 - Новый ручной CI-job `forge-1-12-2-release`: собирает релизный jar (проверяет, что DevAutoShot в нём нет), ставит настоящий Forge 1.12.2 через portablemc + MixinBooter 12.3 с Modrinth, запускает под Xvfb/llvmpipe 7 минут.
 - Проверка: run 46209953818, job зелёный; в логе MixinBooter подхватил манифест мода, `Overflight client initialised`, мод в списке из 6, ошибок миксина/NoClassDefFound нет. Содержимое jar просмотрено: refmap с SRG-именем `func_174976_a`, `MixinConfigs` в манифесте.
 - Не проверено: сама отрисовка следов в релизной сборке (нет мира, DevAutoShot вырезан). Дальше: экран настроек и `/airspace` для 1.12.2.
+
+## 2026-11-28 (проход 127) — агент, экран настроек Forge 1.12.2
+- Порт `ConfigScreen` и `GuiFactory` (IModGuiFactory 1.12: hasConfigGui/createConfigGui, `guiFactory` в @Mod). DevAutoShot открывает экран, снимает кадр, вводит maxAircraft=37 и жмёт Done.
+- Проверка: CI run 46211550558, jobs `forge-1-12-2` и `forge-1-12-2-client` зелёные, в логе `Config screen result: maxAircraft=37 message=`, скриншот экрана просмотрен (все поля, кнопки, пресет на месте). Кнопка Config в списке модов в реальном Forge не проверялась (job release её не нажимает).
+- Дальше: `/airspace` и сеть для 1.12.2 (серверная часть, сейчас мод clientSideOnly).
