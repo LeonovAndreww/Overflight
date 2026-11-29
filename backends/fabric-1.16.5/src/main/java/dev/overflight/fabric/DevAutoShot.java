@@ -55,6 +55,15 @@ final class DevAutoShot {
             runOnServer(client, "time set " + startTime(client));
             runOnServer(client, "weather clear");
         }
+        if (ticks == 5) {
+            // Hand-placed flights that start a few km west of the camera and pass over it
+            // within ~15 s, so the shots always have fresh trails in view.
+            double x = client.player.getX() + 9000.0;
+            double z = client.player.getZ();
+            dev.overflight.api.Overflight.spawn("airliner_narrowbody", x, z, 350, 90.0, null);
+            dev.overflight.api.Overflight.spawn("airliner_widebody", x, z + 700.0, 380, 90.0, null);
+            dev.overflight.api.Overflight.spawn("airliner_narrowbody", x, z - 700.0, 320, 90.0, null);
+        }
         if (ticks >= 2 && ticks < 330) {
             client.player.yRot = ticks < 300 ? 0.0f : 90.0f;
             client.player.xRot = ticks < 300 ? -70.0f : -15.0f;
