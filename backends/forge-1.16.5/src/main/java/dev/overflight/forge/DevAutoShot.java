@@ -116,7 +116,7 @@ final class DevAutoShot {
         }
         if (ticks >= 2 && ticks < 330) {
             client.player.yRot = ticks < 300 ? 0.0f : 90.0f;
-            client.player.xRot = ticks < 300 ? -70.0f : -15.0f;
+            client.player.xRot = ticks < 300 ? -84.0f : -15.0f;
         } else if (ticks >= 340 && ticks < 520) {
             // Mid-elevation views east/west along the flight line, where trails and the
             // shader pack's clouds overlap (the shots above look straight up or at the horizon).
@@ -129,6 +129,9 @@ final class DevAutoShot {
         if (ticks == 220) {
             shoot(client, "1-with-world");
             renderer.config().graphics.drawInSky = true;
+        }
+        if (ticks == 250) {
+            shoot(client, "1b-zenith-250");
         }
         if (ticks == 290) {
             LOGGER.info("Sky hook seen: {}", renderer.skyHookSeen());
