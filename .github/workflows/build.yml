@@ -162,7 +162,7 @@ jobs:
       - name: Prepare run directory
         run: |
           mkdir -p backends/forge-1.20.1/run/shaderpacks backends/forge-1.20.1/run/config
-          echo 12000 > backends/forge-1.20.1/run/overflight-autoshot
+          echo "12000 140" > backends/forge-1.20.1/run/overflight-autoshot
           echo "onboardAccessibility:false" > backends/forge-1.20.1/run/options.txt
           curl -fsSL -o backends/forge-1.20.1/run/shaderpacks/BSL_v10.1.zip https://cdn.modrinth.com/data/Q1vvjJYV/versions/3WGx0wKu/BSL_v10.1.zip
           printf "shaderPack=BSL_v10.1.zip\nenableShaders=true\n" > backends/forge-1.20.1/run/config/oculus.properties
