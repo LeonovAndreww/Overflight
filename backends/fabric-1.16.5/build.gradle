@@ -1,0 +1,77 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+base.archivesName = 'overflight-fabric-' + minecraft_version_1165
+group = rootProject.group
+version = rootProject.version
+
+// 1.16.5 predates the RenderPipeline renderer, so unlike 1.16.51 it keeps its
+// own copy of the backend sources and shares only the core and the resources.
+
+sourceSets.main.java.srcDir project(':overflight-core').file('src/main/java')
+sourceSets.main.resources.srcDir project(':overflight-core').file('src/main/resources')
+// The shared resources, less the contrail vertex shader: 1.16.5 has no
+// sample_lightmap.glsl to import, so it keeps its own copy in this backend's
+// resources.
+def sharedResources = tasks.register('sharedResources', Sync) {
+	from rootProject.file('common/resources')
+	exclude 'assets/overflight/shaders/**'
+	exclude 'overflight.mixins.json'
+	into layout.buildDirectory.dir('shared-resources')
+}
+sourceSets.main.resources.srcDir sharedResources
+// Fabric API 0.46 (1.16.5) resolves a dev-environment mod through ModContainer.getRootPath(),
+// which with separate class and resource directories returns only the first, so the
+// mod's assets were not found. One output directory for both avoids that.
+sourceSets.main.java.destinationDirectory = sourceSets.main.output.resourcesDir
+
+repositories {
+	maven { name = 'Cloth Config'; url = 'https://maven.shedaniel.me/' }
+	maven { name = 'Mod Menu'; url = 'https://maven.terraformersmc.com/releases/' }
+}
+
+loom {
+	mods {
+		"overflight" {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${minecraft_version_1165}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${loader_version_1165}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version_1165}"
+
+	modImplementation("me.shedaniel.cloth:cloth-config-fabric:${cloth_config_version_1165}") {
+		exclude(group: 'net.fabricmc.fabric-api')
+	}
+	modCompileOnly "com.terraformersmc:modmenu:${mod_menu_version_1165}"
+
+}
+
+processResources {
+	inputs.property 'version', project.version
+	filesMatching('fabric.mod.json') {
+		expand 'version': project.version
+	}
+}
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(17)
+	}
+}
+
+// Dev-only screenshot hook; OverflightClient loads it reflectively, so release
+// jars simply do without it. runClient/runServer use the class directories.
+tasks.named('jar') {
+	exclude '**/DevAutoShot*.class'
+}
+
+// The game runs on Java 8; build with 17 but emit Java 8 bytecode.
+tasks.withType(JavaCompile).configureEach {
+	options.release = 8
+}

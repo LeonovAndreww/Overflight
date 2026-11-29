@@ -695,3 +695,8 @@
 - Новый бэкенд `backends/fabric-1.17.1` (копия 1.18.2): правки API — `Options.renderDistance`, `Biome` без `value()`, миксин `renderSky` без `Camera`/`foggy`, зависимость от id `fabric`; в dev один каталог для классов и ресурсов (иначе текстуры не находились — `getRootPath` Fabric API 0.46).
 - Проверка: `:backends:fabric-1.17.1:build` и тесты ядра зелёные, в jar нет DevAutoShot; клиент под Xvfb (timeout, мир сгенерирован `runServer`): хук неба сработал, 0 FileNotFound, 3 скриншота, на кадре тонкие светлые следы (просмотрен). JVM-сирот нет.
 - Не проверено: ночь/закат, команды, сеть, Iris, релизный jar вне dev. Дальше: Forge 1.16.5/1.6.4 или шейдеры 1.12.2.
+
+## 2026-11-29 (проход 132) — агент, Fabric 1.16.5
+- Новый бэкенд `backends/fabric-1.16.5` (копия 1.17.1): без core-шейдеров, рисование через `RenderSystem.pushMatrix/multMatrix` + `Tesselator` (GL_QUADS, POSITION_TEX_COLOR), сброс GL-состояния (alpha test, fog, lighting, texture unit 0); `renderSky(PoseStack, float)`; log4j вместо slf4j; запись payload вместо `record`, `options.release = 8` (ядро и бэкенд без Java 9+ API).
+- Проверка: `:backends:fabric-1.16.5:build` зелёный, в jar нет DevAutoShot; мир сгенерирован `runServer`; клиент под Xvfb (timeout 600): `Sky hook seen: true`, Sky quads 5–14 тыс., скриншот DevAutoShot (в 1.16.5 `Screenshot.grab(File,int,int,RenderTarget,Consumer)` — добавлено в DevAutoShot). Скриншоты просмотрены: следы очень тонкие и слабые, видны только после autocontrast у горизонта и рядом с солнцем; на небе над головой закрыты облаками. JVM-сирот нет.
+- Не проверено: ночь/закат, команды, сеть, запуск на настоящей Java 8, релизный jar вне dev. Дальше: Forge 1.16.5 или шейдеры 1.12.2.
