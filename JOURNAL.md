@@ -739,3 +739,8 @@
 ## 2026-11-29 (проход 140) — агент, Oculus на Forge
 - Нашёл по jar Oculus 1.16.5-1.4.8 (Modrinth): мод-id там `oculus`, а `ShaderPacks.resolve()` в Forge 1.16.5 и 1.20.1 искал только `iris` — под Oculus «шейдерпак активен» всегда было бы false (оболочка неба не отодвигалась, туман не отключался). Теперь принимаются оба id; API-класс `net.irisshaders.iris.api.v0.IrisApi` в Oculus есть. В 1.4.8 нет `IrisProgram`/`assignPipeline` — выбор программы там просто не сработает (код это переживает).
 - Проверено: `compileJava` Forge 1.16.5 (JDK17) зелёный. Не проверено: в игре (Oculus требует Rubidium 0.2.13 — CI-job с ними не делал), 1.20.1 не собирал (правка идентична). Дальше: CI-job 1.16.5 с Rubidium+Oculus+пак.
+
+## 2026-11-29 (проход 141) — агент, Oculus на Forge 1.16.5 в игре
+- Gradle: `-PoculusRuntime` подтягивает Rubidium 0.2.13 + Oculus 1.16.5-1.4.8 с Modrinth maven (fg.deobf); DevAutoShot логирует `Shader pack in use`. Новый ручной workflow `forge-1-16-5-oculus` (BSL 10.1.8, `config/oculus.properties`).
+- Run 46253765322 зелёный: в логе `Using shaderpack: BSL_v10.1.8.zip`, `Shader pack in use: true`, `Sky hook seen: true` — правка detect Oculus из прохода 140 подтверждена в игре. Локально только compileJava (JDK17), JVM-сирот нет.
+- Не проверено: цвет следов под BSL (камера DevAutoShot в кроне дерева, кадры бесполезны), 1.20.1. Дальше: поднять камеру в DevAutoShot 1.16.5 и снять следы под BSL.
