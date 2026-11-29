@@ -117,6 +117,11 @@ final class DevAutoShot {
         if (ticks >= 2 && ticks < 330) {
             client.player.yRot = ticks < 300 ? 0.0f : 90.0f;
             client.player.xRot = ticks < 300 ? -70.0f : -15.0f;
+        } else if (ticks >= 340 && ticks < 520) {
+            // Mid-elevation views east/west along the flight line, where trails and the
+            // shader pack's clouds overlap (the shots above look straight up or at the horizon).
+            client.player.yRot = ticks < 430 ? 270.0f : 90.0f;
+            client.player.xRot = ticks < 380 || (ticks >= 430 && ticks < 480) ? -40.0f : -22.0f;
         }
         if (ticks == 150) {
             renderer.config().graphics.drawInSky = false;
@@ -136,7 +141,11 @@ final class DevAutoShot {
             LOGGER.info("Sky quads: {}", renderer.lastQuadCount());
             shoot(client, "3-horizon-with-sky");
         }
-        if (ticks == 400) {
+        if (ticks == 370 || ticks == 420 || ticks == 470 || ticks == 510) {
+            LOGGER.info("Sky quads: {}", renderer.lastQuadCount());
+            shoot(client, "4-mid-" + ticks);
+        }
+        if (ticks == 530) {
             LOGGER.info("Autoshot: done");
             client.stop();
         }
