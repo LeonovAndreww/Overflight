@@ -55,9 +55,60 @@ public final class OverflightCommands {
         this.renderer = renderer;
     }
 
+    /**
+     * Forge 1.16.5 has no client-side command registry, so the mod keeps its own
+     * dispatcher and answers chat lines that start with {@code /overflight}
+     * before they would be sent to the server.
+     */
+    private final CommandDispatcher<CommandSource> dispatcher = new CommandDispatcher<>();
+
     public void register() {
+        build(dispatcher);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
-                (net.minecraftforge.client.event.RegisterClientCommandsEvent event) -> build(event.getDispatcher()));
+                (net.minecraftforge.client.event.ClientChatEvent event) -> {
+                    String line = event.getMessage();
+                    if (line.equals("/overflight") || line.startsWith("/overflight ")) {
+                        event.setCanceled(true);
+                        run(line.substring(1));
+                    }
+                });
+    }
+
+    /** Runs one command line, with the player as its source; errors go to the chat. */
+    void run(String line) {
+        net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
+        net.minecraft.client.entity.player.ClientPlayerEntity player = minecraft.player;
+        if (player == null) {
+            return;
+        }
+        net.minecraft.command.ICommandSource sink = new net.minecraft.command.ICommandSource() {
+            @Override
+            public void sendMessage(net.minecraft.util.text.ITextComponent text, java.util.UUID sender) {
+                minecraft.gui.getChat().addMessage(text);
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        CommandSource source = new CommandSource(sink, player.position(), player.getRotationVector(), null, 4,
+                "Overflight", new net.minecraft.util.text.StringTextComponent("Overflight"), null, player);
+        try {
+            dispatcher.execute(line, source);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            source.sendFailure(new net.minecraft.util.text.StringTextComponent(e.getMessage()));
+        }
     }
 
     private void build(CommandDispatcher<CommandSource> dispatcher) {
