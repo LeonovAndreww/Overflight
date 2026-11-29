@@ -153,7 +153,8 @@ public final class ShaderPacks {
 
     private static void resolve() {
         resolved = true;
-        irisPresent = ModList.get().isLoaded("iris");
+        // Forge has no Iris of its own: the port is Oculus (mod id "oculus"), same API classes.
+        irisPresent = ModList.get().isLoaded("iris") || ModList.get().isLoaded("oculus");
         if (!irisPresent) {
             return;
         }
