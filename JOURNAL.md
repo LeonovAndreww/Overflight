@@ -700,3 +700,7 @@
 - Новый бэкенд `backends/fabric-1.16.5` (копия 1.17.1): без core-шейдеров, рисование через `RenderSystem.pushMatrix/multMatrix` + `Tesselator` (GL_QUADS, POSITION_TEX_COLOR), сброс GL-состояния (alpha test, fog, lighting, texture unit 0); `renderSky(PoseStack, float)`; log4j вместо slf4j; запись payload вместо `record`, `options.release = 8` (ядро и бэкенд без Java 9+ API).
 - Проверка: `:backends:fabric-1.16.5:build` зелёный, в jar нет DevAutoShot; мир сгенерирован `runServer`; клиент под Xvfb (timeout 600): `Sky hook seen: true`, Sky quads 5–14 тыс., скриншот DevAutoShot (в 1.16.5 `Screenshot.grab(File,int,int,RenderTarget,Consumer)` — добавлено в DevAutoShot). Скриншоты просмотрены: следы очень тонкие и слабые, видны только после autocontrast у горизонта и рядом с солнцем; на небе над головой закрыты облаками. JVM-сирот нет.
 - Не проверено: ночь/закат, команды, сеть, запуск на настоящей Java 8, релизный jar вне dev. Дальше: Forge 1.16.5 или шейдеры 1.12.2.
+
+## 2026-11-29 (проход 133) — агент, проверка заката на Fabric 1.16.5
+- Клиент под Xvfb (timeout 600, 12000 тиков): хук сработал, Sky quads 5683→13256, 3 кадра просмотрены: на кадре у солнца след не виден (небо, облака, закат нормальные). Кода не менял. Сирот JVM нет.
+- Дальше: сравнить яркость/альфу следов 1.16.5 с 1.17.1 при тех же условиях (рейс над камерой, `/overflight spawn`), затем Forge 1.16.5.
