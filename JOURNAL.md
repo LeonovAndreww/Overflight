@@ -660,3 +660,8 @@
 - Новый бэкенд `backends/forge-1.12.2`: RetroFuturaGradle 2.0.6, MixinBooter 12.3 (миксин на `RenderGlobal.renderSky(FI)V` + refmap), SkyRenderer/SkyHook/ConfigIo/ConfigOptions/команда перенесены с 1.7.10 (API 1.12: Vec3d, Biome, BufferBuilder, CommandBase.execute), ядро подключено исходниками. CI-jobs `forge-1-12-2` (сборка) и `forge-1-12-2-client` (ручной, Xvfb+llvmpipe).
 - Проверка: сборка зелёная (run 46205690906); в игре run 46206224748: мод загружен, `Sky hook seen: true`, `Command status/spawn/list/probe/set/preset/get handled: 1`, `sky rendering failed` нет; на кадре (просмотрен) тонкие слабые следы на ванильном небе. Первая попытка падала: DevAutoShot вырезан из jar, а dev-клиент берёт jar — теперь загрузка рефлексией и `-PkeepDevShot`.
 - Не сделано: экран настроек, `/airspace`+сеть, API-класс, шейдеры, запуск релизного jar, выделенный сервер. Заметка: `workflow_dispatch` запускает ВСЕ ручные job'ы сразу.
+
+## 2026-11-28 (проход 125) — агент, API-класс для Forge 1.12.2
+- В `backends/forge-1.12.2` добавлен `dev.overflight.api.Overflight` (порт из 1.7.10: `theWorld`→`world`), `ClientInit` вызывает `Overflight.install(SkyRenderer.get())`.
+- Проверка: CI job `forge-1-12-2` зелёный (первый заход упал на `theWorld` — исправлено). Локально собрать нельзя: нет Zulu 8 для toolchain. В игре вызовы API не проверялись (ручной client-job запускает все ручные job'ы сразу, ради этого не гонял).
+- Дальше: экран настроек и `/airspace` для 1.12.2; запуск релизного jar без `-PkeepDevShot`.

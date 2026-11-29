@@ -190,7 +190,7 @@
   `IRenderHandler`.
 
 ### T3.3 Forge 1.5.2 / 1.6.4 и (Legacy) Fabric для 1.7.x
-**Forge 1.12.2 — ЧАСТИЧНО 28.11.2026 (проход 124):** `backends/forge-1.12.2` (RFG 2.0.6 + MixinBooter 12.3, Java 8), в игре на CI (run 46206224748): `Sky hook seen: true`, клиентская команда `/overflight` (status/spawn/list/probe/set/preset/get), на кадре тонкие следы. Нет: экрана настроек, `/airspace` и сети, API-класса, шейдерпаков (Optifine/Iris-аналога для 1.12.2 — Optifine), релизного jar в игре (DevAutoShot вырезан, но запуск без `-PkeepDevShot` не проверялся), выделенного сервера (мод `clientSideOnly`).
+**Forge 1.12.2 — ЧАСТИЧНО 28.11.2026 (проход 124):** `backends/forge-1.12.2` (RFG 2.0.6 + MixinBooter 12.3, Java 8), в игре на CI (run 46206224748): `Sky hook seen: true`, клиентская команда `/overflight` (status/spawn/list/probe/set/preset/get), на кадре тонкие следы. API-класс `dev.overflight.api.Overflight` добавлен (проход 125, собирается в CI, вызовы в игре не делались). Нет: экрана настроек, `/airspace` и сети, шейдерпаков (Optifine/Iris-аналога для 1.12.2 — Optifine), релизного jar в игре (DevAutoShot вырезан, но запуск без `-PkeepDevShot` не проверялся), выделенного сервера (мод `clientSideOnly`).
 Изучить, как собирают моды для этих версий сейчас: Legacy Fabric, Ornithe, RFG. Искать
 форумы и репозитории живых модов.
 
