@@ -8,7 +8,7 @@ import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 
 /** Forge 1.12.2 entry point (needs MixinBooter). The simulation and the mesh builders come from overflight-core. */
 @Mod(modid = Overflight112.MODID, version = Tags.VERSION, name = "Overflight", acceptedMinecraftVersions = "[1.12.2]",
-    clientSideOnly = true, acceptableRemoteVersions = "*")
+    clientSideOnly = true, acceptableRemoteVersions = "*", guiFactory = "dev.overflight.forge112.GuiFactory")
 public class Overflight112 {
 
     public static final String MODID = "overflight";
