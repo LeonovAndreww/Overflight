@@ -71,6 +71,18 @@ Overflight now also builds for Fabric on 1.21.1. The sky and the ordinary draw
 path both show trails in the game; the shader-pack integration is not available
 there, and the sky-light colour is approximated from the sky colour.
 
+### Late joiners see the same aircraft
+
+Aircraft put up with `/airspace` are replayed to players who join afterwards,
+on every backend: the server keeps the requests with the game tick they were
+issued at, and the joining client builds the same flights from that tick. A
+client of this version on an older server still works (the tick is optional on
+the wire). On Fabric 1.21.1/26.x and NeoForge the channel is now
+`overflight:airspace_v2`: there a payload is decoded with the packet, and a 0.2.0
+client would have been disconnected for the extra bytes, so mixed 0.2.0/0.3.0
+setups simply show no hand-placed aircraft there. Checked on CI with a client
+joining a dedicated server: Fabric 1.20.1/1.21.1/26.2, Forge 1.16.5/1.12.2/1.7.10.
+
 ### Trails drawn with the sky
 
 Trails can now be drawn right after the sun and moon, in the sky's own pass, so
