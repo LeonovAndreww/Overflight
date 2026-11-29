@@ -680,3 +680,8 @@
 - Порт `AirspaceMessage/Net/Client/Command` с 1.7.10; мод больше не `clientSideOnly`, клиентская часть вызывается только при `Side.CLIENT`; команда `/airspace` регистрируется на `FMLServerStartingEvent`; тик клиента разбирает очередь запросов.
 - Проверка: CI run 46213167974 — client-job: `Server command handled: 1`, `Airspace request received: 1 flight(s)`, `Manual flights: 4`. Новый ручной job `forge-1-12-2-server` (run 46219441351, зелёный после трёх правок: RFG на `runServer` спрашивает про online-mode и EULA — решается заранее созданными eula.txt/server.properties и в `run`, и в `run/server`): сервер стартует, `/airspace spawn|convoy|clear` и ошибка неверного типа отвечают через консоль, NoClassDefFound нет. Release-job тоже зелёный.
 - Не проверено: клиент, подключённый к выделенному серверу 1.12.2 (аналог `forge-1-7-10-remote`), шейдерпаки. Дальше: remote-job для 1.12.2.
+
+## 2026-11-29 (проход 129) — агент, клиент 1.12.2 на выделенном сервере
+- DevAutoShot 1.12.2 научен флагу `remote` (подключение к 127.0.0.1:25565, ожидание рейсов с сервера); новый ручной CI-job `forge-1-12-2-remote` (сервер `runServer` с консольной `/airspace spawn`, затем клиент).
+- Проверка: CI run 46220132175, все job'ы зелёные. В client.log: `Remote join: true`, `Airspace request received: 1 flight(s)`, `Manual flights: 4`, `Sky quads: 5398`; в server.log: `Developer joined the game`, `Put a airliner_widebody over the sky for everyone`. Скриншот просмотрен: небо отрисовано, слабая тонкая полоса следа справа вверху.
+- Не проверено: шейдерпаки на 1.12.2 (нет Angelica-аналога в job), реальный Forge-клиент к серверу вне dev-окружения. Дальше: порт 1.12.2 по пунктам T3.3 (1.5.2/1.6.4) или Angelica/шейдеры для 1.12.2 (Optifine-аналога нет, проверить возможность).
