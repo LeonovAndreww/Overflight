@@ -1,5 +1,6 @@
 package dev.overflight.neoforge;
 
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.overflight.core.render.MeshBuffer;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -21,6 +22,8 @@ final class SkyRenderHooks {
 	static void register(SkyRenderer renderer) {
 		// Extraction happens at the head of the level renderer (see the mixin);
 		// only the fallback draw is an event.
+		// Hand-placed flights belong to the world they were made in.
+		NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> renderer.manualTraffic().clear());
 		NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
 			if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
 				draw(renderer, event.getModelViewMatrix());
