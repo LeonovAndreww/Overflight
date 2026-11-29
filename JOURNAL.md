@@ -861,3 +861,6 @@
 
 ## 2026-11-29 (проход 174) — агент, ревью TrailSampler/TrafficGenerator
 - Нашёл зависание: NaN во времени кадра в `TrailSampler.sample` давал бесконечный цикл с ростом списка. Исправлено (проверка через отрицание), тест `nanTimeIsEmpty` (таймаут 10 с). `:overflight-core:test` на JDK21 зелёный (TrailSamplerTest 14 тестов). `TrafficGenerator` просмотрен — ошибок нет. В игре не проверял. JVM-сирот нет. Дальше: ревью `TrailPuffBuilder`/`OverflightConfig` на похожие NaN-пути.
+
+## 2026-11-29 (проход 175) — агент, ревью TrailPuffBuilder
+- Нашёл зависание: нулевая/отрицательная/NaN `crowWavelengthWingspans` (плохой конфиг) давала шаг ≤ 0 в `coils` и бесконечный цикл; плюс неконечное `emitTime` в точках следа. Добавлены защиты в `TrailPuffBuilder.build`/`coils`, тест `badSettingsTerminate` (60 рейсов × 3 значения + inf). Без правки тест виснет (проверено, убит по timeout), с правкой `:overflight-core:test` на JDK21 зелёный. В игре не проверял. JVM-сирот нет. Дальше: `OverflightConfig` — загрузка/зажим значений из файла.

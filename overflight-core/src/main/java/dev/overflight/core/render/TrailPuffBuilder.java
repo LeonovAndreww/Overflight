@@ -96,6 +96,10 @@ public final class TrailPuffBuilder {
 
         double newest = points.get(0).emitTime;
         double oldest = points.get(points.size() - 1).emitTime;
+        // A walk down an infinite or NaN time line would never end.
+        if (!(Math.abs(newest) < 1.0e12) || !(Math.abs(oldest) < 1.0e12)) {
+            return;
+        }
 
         if (hash(0, flightSeed, 90) < COILING_SHARE) {
             coils(trail, newest, oldest, forwardX, forwardZ, red, green, blue, soot,
@@ -390,6 +394,10 @@ public final class TrailPuffBuilder {
         double wavelength = settings.crowWavelengthWingspans * trail.flight.type.wingspanM
                 * (1.0 + 0.4 * hash(0, seed, 99));
         double fine = wavelength / COIL_SAMPLES / speed;
+        // Zero, negative or NaN spacing (a bad config) would walk for ever.
+        if (!(fine > 1.0e-4)) {
+            return;
+        }
         double turnSign = hash(0, seed, 94) < 0.5 ? 1.0 : -1.0;
         // The same side the spreading goes to, so the coil sits in the band.
         double sideSign = ((seed * 0x9E3779B97F4A7C15L) & (1L << 33)) != 0 ? 1.0 : -1.0;

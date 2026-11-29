@@ -120,4 +120,29 @@ class TrailPuffBuilderTest {
         }
         return false;
     }
+
+    @Test
+    @DisplayName("a nonsense coil wavelength or time ends instead of looping for ever")
+    @org.junit.jupiter.api.Timeout(20)
+    void badSettingsTerminate() {
+        Flight flight = overhead(0.0);
+        AircraftType type = AircraftCatalog.defaults().byId("airliner_widebody");
+        for (double w : new double[] {0.0, -6.7, Double.NaN}) {
+            TrailSettings settings = new TrailSettings();
+            settings.crowWavelengthWingspans = w;
+            // Several flights, so some of them are among the coiling ones.
+            for (long id = 1; id <= 60; id++) {
+                Flight f = new Flight(id, type, flight.startX, flight.startZ, flight.heading,
+                        flight.altitudeM, flight.groundSpeedMs, 0.0, 3600.0, 0, 1);
+                Trail trail = sampler.sample(f, 1800.0, true, true, settings);
+                builder.build(trail, 0, 64, 0, 0.3, 0.8, 0.5, 1.0, 1.0, 1.0, 1.0,
+                        projection, settings, new MeshBuffer());
+            }
+        }
+        TrailSettings settings = new TrailSettings();
+        Trail trail = sampler.sample(flight, 1800.0, true, true, settings);
+        trail.points.get(0).emitTime = Double.POSITIVE_INFINITY;
+        builder.build(trail, 0, 64, 0, 0.3, 0.8, 0.5, 1.0, 1.0, 1.0, 1.0,
+                projection, settings, new MeshBuffer());
+    }
 }
