@@ -1,5 +1,6 @@
 package dev.overflight.forge;
 
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.overflight.core.render.MeshBuffer;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
@@ -21,6 +22,8 @@ final class SkyRenderHooks {
 	static void register(SkyRenderer renderer) {
 		// Extraction happens at the head of the level renderer (see the mixin);
 		// only the fallback draw is an event.
+		// Hand-placed flights belong to the world they were made in.
+		MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggedOutEvent event) -> renderer.manualTraffic().clear());
 		MinecraftForge.EVENT_BUS.addListener((RenderWorldLastEvent event) -> draw(renderer, event));
 	}
 
