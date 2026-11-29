@@ -855,3 +855,6 @@
 
 ## 2026-11-29 (проход 172) — агент, эхо строя в convoy
 - Исправил найденное в проходе 171: `FlightRequests.normaliseFormation` (line/echelon/vee) в ядре, сообщения `convoy` во всех бэкендах (fabric, forge 1.7.10/1.12.2/1.16.5/1.20.1, neoforge) показывают реально применённый строй. Тест `normaliseFormation` добавлен. Проверено: `:overflight-core:test` и compileJava fabric-26.2, fabric-1.20.1 (JDK 21/17/25 из ~/jdks, `-Porg.gradle.java.installations.paths`) — BUILD SUCCESSFUL. Forge/1.7.10/1.12.2 и остальные fabric — только через CI. В игре не проверял. JVM-сирот нет.
+
+## 2026-11-29 (проход 173) — агент, NaN в AircraftMeshBuilder
+- Просмотрел `Scattering` (ошибок нет) и `AircraftMeshBuilder`: NaN в координатах камеры проходил проверку дальности (`range > MAX || range < 1` для NaN ложно) и давал NaN-вершины. Условие переписано через отрицание, тест `nanInputsDrawNothing`. `:overflight-core:test` на JDK21 зелёный. В игре не проверял. JVM-сирот нет.
