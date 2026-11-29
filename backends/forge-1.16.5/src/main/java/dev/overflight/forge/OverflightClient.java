@@ -63,6 +63,7 @@ public class OverflightClient {
 			return;
 		}
 
+		LOGGER.info("Airspace request received: {} flight(s)", payload.count());
 		AircraftType type = CATALOG.byId(payload.typeId());
 		ClientWorld level = net.minecraft.client.Minecraft.getInstance().level;
 		if (type == null || level == null) {
