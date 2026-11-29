@@ -206,7 +206,8 @@ public final class TrailMeshBuilder {
                 float shade = (float) Scattering.shade(scatter);
                 // Overlapping strands would otherwise pile up into something
                 // denser than the trail ever was.
-                float cap = (float) settings.alphaCap;
+                // NaN would win every Math.min and poison the colour.
+                float cap = settings.alphaCap == settings.alphaCap ? (float) settings.alphaCap : 0.0f;
                 float alpha0 = (float) (Math.min(cap, clamp01((float) (p0.opacity * glow
                         * share(p0, strands) * spineOpacity(p0, trail.flight)))) * cover0
                         * SkyProjection.haze(d0));

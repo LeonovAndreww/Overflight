@@ -14,6 +14,7 @@ import java.lang.reflect.Field;
 import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Every trail setting, one at a time, set to something a hand-edited config could
@@ -50,6 +51,18 @@ class HostileSettingsTest {
                 }
             }
         }
+        assertTrue(BAD.isEmpty(), BAD.toString());
+    }
+
+    private static final java.util.Set<String> BAD = new java.util.TreeSet<>();
+
+    private static void assertFinite(MeshBuffer mesh, String label) {
+        for (int i = 0; i < mesh.quadCount() * 12; i++) {
+            if (!Float.isFinite(mesh.positions()[i])) { BAD.add(label + " position"); break; }
+        }
+        for (int i = 0; i < mesh.quadCount() * 16; i++) {
+            if (!Float.isFinite(mesh.colours()[i])) { BAD.add(label + " colour"); break; }
+        }
     }
 
     private static void run(Flight flight, TrailSettings settings, SkyProjection projection,
@@ -57,8 +70,10 @@ class HostileSettingsTest {
         assertTimeoutPreemptively(Duration.ofSeconds(20), () -> {
             for (double time : new double[] {600.0, 1800.0}) {
                 Trail trail = new TrailSampler().sample(flight, time, true, true, settings);
+                MeshBuffer mesh = new MeshBuffer();
                 new TrailPuffBuilder().build(trail, 0, 64, 0, 0.3, 0.8, 0.5, 1.0, 1.0, 1.0, 1.0,
-                        projection, settings, new MeshBuffer());
+                        projection, settings, mesh);
+                assertFinite(mesh, label);
             }
         }, label);
     }

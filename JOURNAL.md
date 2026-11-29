@@ -923,3 +923,6 @@
 
 ## 2026-11-29 (проход 194) — агент, ревью FlightRequests/TrafficGenerator/TrailSampler
 - Нашёл: `TrafficGenerator.collect` с отрицательным `maxAircraft` (публичный API) бросал IllegalArgumentException в `new ArrayList(maxAircraft)`. Теперь отрицательное значение = 0 (пустое небо), тест `negativeCapIsEmpty` (без правки падает). Остальное в трёх файлах без ошибок. Проверка: `:overflight-core:test` на JDK21 (`JAVA_HOME=$HOME/jdks/jdk21`, не `~`) зелёный; java-сирот нет. CI не запускал.
+
+## 2026-11-29 (проход 195) — агент, ревью второй половины TrailPuffBuilder, SkyProjection, MeshBuffer
+- Нашёл: `alphaCap=NaN` (недостижимо через конфиг, `sanitise` его зажимает) давал NaN в цвете вершин спрайтов и лент — `Math.min` с NaN возвращает NaN. Теперь NaN-кап = 0 в `TrailPuffBuilder` и `TrailMeshBuilder`. `HostileSettingsTest` теперь проверяет и конечность вершин спрайтов при любом одиночном «злом» значении настроек (раньше только завершение). Для ленточного билдера та же проверка падает на ещё ~15 полях при NaN/∞ — не чинил: из конфига такое не попадает (`sanitise`, тест прохода 192). `SkyProjection`, `MeshBuffer`, coils/fibres/streaks — ошибок нет. Проверка: `:overflight-core:test` на JDK21 зелёный; java-сирот нет. В игре/CI не проверял.
