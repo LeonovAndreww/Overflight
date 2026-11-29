@@ -142,15 +142,25 @@ public final class TrafficGenerator {
             // than fading. Over the whole leg the number does not move at all
             // while the observer stands still, so membership only changes as
             // legs begin and end, which is where trails begin and end anyway.
-            Collections.sort(found, new Comparator<Flight>() {
+            // Each key is worked out once, not at every comparison; the sort is
+            // stable, so ties keep their order exactly as before.
+            List<Ranked> ranked = new ArrayList<Ranked>(found.size());
+            for (int i = 0; i < found.size(); i++) {
+                Flight f = found.get(i);
+                ranked.add(new Ranked(f,
+                        f.closestApproach(f.startTimeS, f.startTimeS + f.durationS, cx, cz)));
+            }
+            Collections.sort(ranked, new Comparator<Ranked>() {
                 @Override
-                public int compare(Flight a, Flight b) {
-                    return Double.compare(
-                            a.closestApproach(a.startTimeS, a.startTimeS + a.durationS, cx, cz),
-                            b.closestApproach(b.startTimeS, b.startTimeS + b.durationS, cx, cz));
+                public int compare(Ranked a, Ranked b) {
+                    return Double.compare(a.distance, b.distance);
                 }
             });
-            return new ArrayList<Flight>(found.subList(0, maxAircraft));
+            List<Flight> nearest = new ArrayList<Flight>(maxAircraft);
+            for (int i = 0; i < maxAircraft; i++) {
+                nearest.add(ranked.get(i).flight);
+            }
+            return nearest;
         }
         return found;
     }
@@ -204,6 +214,16 @@ public final class TrafficGenerator {
             }
         }
         return out;
+    }
+
+    private static final class Ranked {
+        final Flight flight;
+        final double distance;
+
+        Ranked(Flight flight, double distance) {
+            this.flight = flight;
+            this.distance = distance;
+        }
     }
 
     private static final class CellSlot {
