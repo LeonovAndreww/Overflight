@@ -37,4 +37,12 @@ class ScatteringTest {
         assertEquals(1.0, Scattering.shade(2.0), 1e-9);
         assertEquals(1.0, Scattering.shade(4.0), 1e-9);
     }
+
+    @Test
+    void nanAngleStaysFinite() {
+        double b = Scattering.brightness(Double.NaN, 0.0);
+        assertTrue(b >= 0.55 && b <= 4.0);
+        double sh = Scattering.shade(Double.NaN);
+        assertTrue(sh >= 0.76 && sh <= 1.0);
+    }
 }

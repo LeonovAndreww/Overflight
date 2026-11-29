@@ -801,3 +801,6 @@
 
 ## 2026-11-29 (проход 154) — агент, ревью Illumination
 - `Illumination.clamp01(NaN)` возвращал NaN, и `sunlight/warmth/tint*` при NaN-высоте солнца (вырожденное направление) давали NaN во всех цветах следа. Теперь NaN → 0; тест `nanElevationStaysFinite` падал без правки и проходит с ней; `:overflight-core:test` целиком зелёный (JDK21). Остальной `Illumination` перечитан, формулы без замечаний. JVM-сирот нет.
+
+## 2026-11-29 (проход 155) — агент, ревью Scattering
+- `Scattering.clamp` пропускал NaN (cosViewSun из нулевого вектора) в яркость и белизну следа. Теперь NaN → нижняя граница; тест `nanAngleStaysFinite`. `:overflight-core:test` зелёный (JDK21). SkyProjection и FlightRequests перечитаны — замечаний нет. JVM-сирот нет.
