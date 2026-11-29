@@ -1,0 +1,53 @@
+name: forge-1-16-5-client
+
+# Starts the Forge 1.16.5 client on a software GL renderer, makes a world, takes screenshots.
+# Manual only, and a workflow of its own so a run does not start every other manual job.
+on:
+  workflow_dispatch:
+    inputs:
+      time:
+        description: 'World time (ticks) for the shots'
+        default: '12000'
+
+jobs:
+  # Starts the Forge 1.16.5 client on a software GL renderer, makes a world, takes screenshots. Manual only.
+  forge-1-16-5-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+          build-root-directory: backends/forge-1.16.5
+      - name: Install Mesa and Xvfb
+        run: sudo apt-get update || true; sudo apt-get install -y xvfb x11-xserver-utils libgl1-mesa-dri mesa-utils libopenal1
+      - name: Prepare run directory
+        run: |
+          mkdir -p backends/forge-1.16.5/run
+          echo "${{ github.event.inputs.time }}" > backends/forge-1.16.5/run/overflight-autoshot
+          touch backends/forge-1.16.5/run/overflight-autoshot-newworld
+          echo "onboardAccessibility:false" > backends/forge-1.16.5/run/options.txt
+      - name: Run client
+        working-directory: backends/forge-1.16.5
+        shell: bash
+        run: |
+          set -o pipefail
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" \
+            ./gradlew runClient --no-daemon -PkeepDevShot -PclothRuntime \
+            -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64 | tee ../../client.log
+          grep -q "Sky hook seen: true" ../../client.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-1-16-5-client
+          path: |
+            client.log
+            backends/forge-1.16.5/run/screenshots/
+            backends/forge-1.16.5/run/logs/
