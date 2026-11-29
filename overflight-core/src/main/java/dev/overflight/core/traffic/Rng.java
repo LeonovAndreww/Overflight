@@ -9,6 +9,9 @@ package dev.overflight.core.traffic;
  * moment be recomputed on demand.
  */
 public final class Rng {
+    /** Upper bound on the mean of a {@link #poisson} draw. */
+    public static final double MAX_MEAN = 10000.0;
+
     private long state;
 
     public Rng(long seed) {
@@ -73,8 +76,15 @@ public final class Rng {
      * would quietly cap the traffic rather than fail.
      */
     public int poisson(double mean) {
-        if (mean <= 0.0) {
+        // Negated so NaN draws nothing too; without it NaN fell through to the
+        // product walk and always drew 256.
+        if (!(mean > 0.0)) {
             return 0;
+        }
+        // A mean this high is already a misconfiguration; an infinite one used to
+        // come back as Integer.MAX_VALUE departures for the caller to build.
+        if (mean > MAX_MEAN) {
+            mean = MAX_MEAN;
         }
         if (mean > 20.0) {
             double drawn = mean + StrictMath.sqrt(mean) * gaussian();
