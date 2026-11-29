@@ -66,7 +66,7 @@ final class DevAutoShot {
             runOnServer(client, "time set " + startTime(client));
             runOnServer(client, "weather clear");
             // Above the trees and the clouds' shadows: the spawn point of a fresh world is often in a forest.
-            runOnServer(client, "tp @s ~ 200 ~");
+            runOnServer(client, "tp @s ~ " + cameraHeight(client) + " ~");
         }
         // Network and command check: /airspace on the server must reach this client over the mod channel.
         if (ticks == 5) {
@@ -200,15 +200,23 @@ final class DevAutoShot {
 
     /** Game time to shoot at: the flag file may hold a tick number, default 1000. */
     private static String startTime(Minecraft client) {
+        String[] words = flagWords(client);
+        return words.length > 0 && words[0].matches("\\d{1,6}") ? words[0] : "1000";
+    }
+
+    /** Height of the camera: the second word of the flag file, default 200 (a shader pack's clouds may sit there). */
+    private static String cameraHeight(Minecraft client) {
+        String[] words = flagWords(client);
+        return words.length > 1 && words[1].matches("\\d{1,3}") ? words[1] : "200";
+    }
+
+    private static String[] flagWords(Minecraft client) {
         try {
             String text = Files.readString(client.gameDirectory.toPath().resolve("overflight-autoshot")).trim();
-            if (text.matches("\\d{1,6}")) {
-                return text;
-            }
+            return text.isEmpty() ? new String[0] : text.split("\\s+");
         } catch (java.io.IOException ignored) {
-            // fall through to the default
+            return new String[0];
         }
-        return "1000";
     }
 
     /** By reflection, since every version names its screenshot method differently. */
