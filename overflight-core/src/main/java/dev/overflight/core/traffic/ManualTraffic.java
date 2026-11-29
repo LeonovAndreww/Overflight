@@ -12,11 +12,17 @@ import java.util.List;
  * their aircraft into.
  */
 public final class ManualTraffic {
+    /** Upper bound on stored flights, so repeated requests cannot grow memory without limit. */
+    public static final int MAX_FLIGHTS = 256;
+
     private final List<Flight> flights = new ArrayList<Flight>();
 
     /** Puts an aircraft into the sky. Returns it so a caller can report the id. */
     public synchronized Flight add(Flight flight) {
         flights.add(flight);
+        while (flights.size() > MAX_FLIGHTS) {
+            flights.remove(0); // oldest request goes first
+        }
         return flight;
     }
 
