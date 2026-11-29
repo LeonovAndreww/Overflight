@@ -740,11 +740,11 @@ public final class SkyRenderer {
         return skyPhaseSeen;
     }
 
-    static void emit(MeshBuffer mesh, MatrixStack.Pose pose, IVertexBuilder consumer) {
+    static void emit(MeshBuffer mesh, MatrixStack.Entry pose, IVertexBuilder consumer) {
         emit(mesh, pose, consumer, additive());
     }
 
-    static void emit(MeshBuffer mesh, MatrixStack.Pose pose, IVertexBuilder consumer,
+    static void emit(MeshBuffer mesh, MatrixStack.Entry pose, IVertexBuilder consumer,
                      boolean premultiply) {
         float[] positions = mesh.positions();
         float[] uvs = mesh.uvs();
