@@ -179,6 +179,7 @@ public final class Illumination {
     }
 
     private static double clamp01(double value) {
-        return value < 0.0 ? 0.0 : (value > 1.0 ? 1.0 : value);
+        // NaN (a degenerate sun direction) falls to 0 rather than poisoning every colour.
+        return value > 0.0 ? (value < 1.0 ? value : 1.0) : 0.0;
     }
 }

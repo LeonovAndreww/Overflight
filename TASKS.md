@@ -130,6 +130,7 @@
 
 - `AircraftCatalog`, `AircraftType`, `TrailSettings` — просмотрены 28.11.2026 (проход 130): `withWeights` пропускал вес NaN (суммарный вес становился NaN, `pick` всегда возвращал последний тип) — исправлено, тест `AircraftCatalogTest`; ядро просмотрено целиком.
 
+- `Illumination` — просмотрен 29.11.2026 (проход 154): NaN в `clamp01` портил цвет, исправлено + тест.
 - `Noise`, `MeshBuffer`, `SkyProjection` — просмотрены 27.11.2026 (проход 76): ошибок нет, добавлены `NoiseTest` и `MeshBufferTest` (5 тестов).
 
 - `ManualTraffic` — тест добавлен 29.11.2026 (проход 148, 4 теста: окно следа, remove/clear, `overhead`); без тестов остались только контейнеры данных; `AircraftMeshBuilder` — тест добавлен 29.11.2026 (проход 149, 5 тестов).
