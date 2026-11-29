@@ -63,7 +63,7 @@ public final class AircraftCatalog {
             AircraftType t = types.get(i);
             Double override = weights.get(t.id);
             double weight = override == null ? t.weight : override.doubleValue();
-            if (weight <= 0.0) {
+            if (!(weight > 0.0) || Double.isInfinite(weight)) {
                 continue;
             }
             adjusted.add(new AircraftType(t.id, weight, t.minFlightLevel, t.maxFlightLevel,
