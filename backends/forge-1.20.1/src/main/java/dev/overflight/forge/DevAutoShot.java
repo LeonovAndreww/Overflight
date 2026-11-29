@@ -58,6 +58,10 @@ final class DevAutoShot {
             return;
         }
         ticks++;
+        // Creative flight keeps the camera at the teleported height instead of dropping into a tree.
+        if (client.player.getAbilities().mayfly) {
+            client.player.getAbilities().flying = true;
+        }
         if (ticks == 1) {
             renderer.config().preset = "fancy";
             renderer.config().traffic.preset = "busy";
