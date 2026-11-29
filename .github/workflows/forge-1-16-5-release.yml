@@ -36,7 +36,9 @@ jobs:
           ls backends/forge-1.16.5/build/libs
           cp backends/forge-1.16.5/build/libs/overflight-forge-1.16.5-0.2.0.jar ~/.minecraft/mods/
           unzip -l ~/.minecraft/mods/overflight-forge-1.16.5-0.2.0.jar | grep -c DevAutoShot && exit 1 || true
-          unzip -p ~/.minecraft/mods/overflight-forge-1.16.5-0.2.0.jar overflight.refmap.json | head -c 600
+          unzip -l ~/.minecraft/mods/overflight-forge-1.16.5-0.2.0.jar | grep -i -E "refmap|mixins"
+          unzip -p ~/.minecraft/mods/overflight-forge-1.16.5-0.2.0.jar overflight.refmap.json | tee refmap.json | head -c 1500
+          grep -q "func_" refmap.json
           echo "onboardAccessibility:false" > ~/.minecraft/options.txt
       - name: Run client on Forge 1.16.5
         run: |
