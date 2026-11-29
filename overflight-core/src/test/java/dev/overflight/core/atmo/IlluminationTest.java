@@ -199,4 +199,20 @@ class IlluminationTest {
         assertEquals(1.0, out[1], 1.0e-9);
         assertEquals(1.0, out[2], 1.0e-9);
     }
+
+    @Test
+    @DisplayName("a NaN sun elevation gives finite light and colour")
+    void nanElevationStaysFinite() {
+        double[] out = new double[3];
+        double sun = Illumination.sunlight(Double.NaN);
+        double warm = Illumination.warmth(Double.NaN);
+        Illumination.tint(sun, warm, out);
+        for (double c : out) {
+            assertTrue(Double.isFinite(c), "tint channel " + c);
+        }
+        Illumination.tintFromSky(sun, 0x80FF8040, 0xFF78A7FF, 0xFFFFFFFF, out);
+        for (double c : out) {
+            assertTrue(Double.isFinite(c), "tintFromSky channel " + c);
+        }
+    }
 }
