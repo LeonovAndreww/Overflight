@@ -191,7 +191,7 @@ public final class Overflight {
 
     private static WorldClient level() {
         Minecraft client = Minecraft.getMinecraft();
-        return client == null ? null : client.theWorld;
+        return client == null ? null : client.world;
     }
 
     private static double timeOf(WorldClient level) {
