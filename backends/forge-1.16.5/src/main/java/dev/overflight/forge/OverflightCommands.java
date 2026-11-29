@@ -17,11 +17,11 @@ import dev.overflight.core.traffic.FlightRequests;
 import dev.overflight.core.traffic.ManualTraffic;
 import dev.overflight.core.trail.Trail;
 import dev.overflight.core.trail.TrailSampler;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.command.CommandSource;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.math.vector.Vector3d;
 
 import java.util.List;
 import java.util.Locale;
@@ -60,8 +60,8 @@ public final class OverflightCommands {
                 (net.minecraftforge.client.event.RegisterClientCommandsEvent event) -> build(event.getDispatcher()));
     }
 
-    private void build(CommandDispatcher<CommandSourceStack> dispatcher) {
-        SuggestionProvider<CommandSourceStack> typeNames = (context, builder) -> {
+    private void build(CommandDispatcher<CommandSource> dispatcher) {
+        SuggestionProvider<CommandSource> typeNames = (context, builder) -> {
             List<AircraftType> types = CATALOG.types();
             for (int i = 0; i < types.size(); i++) {
                 builder.suggest(types.get(i).id);
@@ -180,9 +180,9 @@ public final class OverflightCommands {
                                         DoubleArgumentType.getDouble(context, "value"))))));
     }
 
-    private int status(CommandContext<CommandSourceStack> context) {
-        CommandSourceStack source = context.getSource();
-        ClientLevel level = Compat.levelOf(source);
+    private int status(CommandContext<CommandSource> context) {
+        CommandSource source = context.getSource();
+        ClientWorld level = Compat.levelOf(source);
         double timeS = timeOf(level);
 
         head(source, "Overflight status");
@@ -223,11 +223,11 @@ public final class OverflightCommands {
         return 1;
     }
 
-    private int list(CommandContext<CommandSourceStack> context) {
-        CommandSourceStack source = context.getSource();
-        ClientLevel level = Compat.levelOf(source);
+    private int list(CommandContext<CommandSource> context) {
+        CommandSource source = context.getSource();
+        ClientWorld level = Compat.levelOf(source);
         double timeS = timeOf(level);
-        Vec3 eye = source.getPosition();
+        Vector3d eye = source.getPosition();
         long seed = SkyRenderer.seedForLevel(level);
         float rain = level.getRainLevel(1.0f);
 
@@ -260,10 +260,10 @@ public final class OverflightCommands {
             Trail trail = SAMPLER.sample(flight, timeS, forms, persists, renderer.trailSettings());
 
             String verdict = !forms ? "no trail" : (persists ? "persistent" : "short");
-            ChatFormatting colour = !forms ? ChatFormatting.DARK_GRAY
-                    : (persists ? ChatFormatting.AQUA : ChatFormatting.GRAY);
+            TextFormatting colour = !forms ? TextFormatting.DARK_GRAY
+                    : (persists ? TextFormatting.AQUA : TextFormatting.GRAY);
 
-            Compat.feedback(source, new net.minecraft.network.chat.TextComponent(String.format(Locale.ROOT,
+            Compat.feedback(source, new net.minecraft.util.text.StringTextComponent(String.format(Locale.ROOT,
                     "  %-20s FL%03d  %5.0f km  %03.0f°  %4.1f° up  RH %3.0f%%  %s (%d pts)",
                     flight.type.id, (int) Math.round(flight.altitudeM / 30.48),
                     ground / 1000.0, bearing, elevation, rh * 100.0, verdict,
@@ -272,11 +272,11 @@ public final class OverflightCommands {
         return 1;
     }
 
-    private int probe(CommandContext<CommandSourceStack> context, int flightLevel) {
-        CommandSourceStack source = context.getSource();
-        ClientLevel level = Compat.levelOf(source);
+    private int probe(CommandContext<CommandSource> context, int flightLevel) {
+        CommandSource source = context.getSource();
+        ClientWorld level = Compat.levelOf(source);
         double timeS = timeOf(level);
-        Vec3 eye = source.getPosition();
+        Vector3d eye = source.getPosition();
 
         double altitude = Isa.flightLevelToMetres(flightLevel);
         double temperature = Isa.temperature(altitude);
@@ -305,18 +305,18 @@ public final class OverflightCommands {
         return 1;
     }
 
-    private int spawn(CommandContext<CommandSourceStack> context, String typeId,
+    private int spawn(CommandContext<CommandSource> context, String typeId,
                       int flightLevel, Flight.Condition condition) {
-        CommandSourceStack source = context.getSource();
+        CommandSource source = context.getSource();
         AircraftType type = CATALOG.byId(typeId);
         if (type == null) {
-            source.sendFailure(new net.minecraft.network.chat.TextComponent("No such aircraft type: " + typeId));
+            source.sendFailure(new net.minecraft.util.text.StringTextComponent("No such aircraft type: " + typeId));
             return 0;
         }
 
-        ClientLevel level = Compat.levelOf(source);
+        ClientWorld level = Compat.levelOf(source);
         double timeS = timeOf(level);
-        Vec3 eye = source.getPosition();
+        Vector3d eye = source.getPosition();
 
         int level100 = flightLevel > 0 ? flightLevel
                 : (type.minFlightLevel + type.maxFlightLevel) / 2;
@@ -342,18 +342,18 @@ public final class OverflightCommands {
         return 1;
     }
 
-    private int convoy(CommandContext<CommandSourceStack> context, int count,
+    private int convoy(CommandContext<CommandSource> context, int count,
                        String typeId, String formation) {
-        CommandSourceStack source = context.getSource();
+        CommandSource source = context.getSource();
         AircraftType type = CATALOG.byId(typeId);
         if (type == null) {
-            source.sendFailure(new net.minecraft.network.chat.TextComponent("No such aircraft type: " + typeId));
+            source.sendFailure(new net.minecraft.util.text.StringTextComponent("No such aircraft type: " + typeId));
             return 0;
         }
 
-        ClientLevel level = Compat.levelOf(source);
+        ClientWorld level = Compat.levelOf(source);
         double timeS = timeOf(level);
-        Vec3 eye = source.getPosition();
+        Vector3d eye = source.getPosition();
         int flightLevel = (type.minFlightLevel + type.maxFlightLevel) / 2;
         double altitude = Isa.flightLevelToMetres(flightLevel);
         double speed = type.trueAirspeed(Isa.temperature(altitude));
@@ -372,14 +372,14 @@ public final class OverflightCommands {
     }
 
     /** Who is flying, which is a separate question from how the sky looks. */
-    private int trafficPreset(CommandContext<CommandSourceStack> context, String name) {
-        CommandSourceStack source = context.getSource();
+    private int trafficPreset(CommandContext<CommandSource> context, String name) {
+        CommandSource source = context.getSource();
         boolean known = false;
         for (String candidate : TRAFFIC_PRESETS) {
             known |= candidate.equalsIgnoreCase(name);
         }
         if (!known) {
-            source.sendFailure(new net.minecraft.network.chat.TextComponent("Not a traffic preset. Known: "
+            source.sendFailure(new net.minecraft.util.text.StringTextComponent("Not a traffic preset. Known: "
                     + String.join(", ", TRAFFIC_PRESETS)));
             return 0;
         }
@@ -396,10 +396,10 @@ public final class OverflightCommands {
         return 1;
     }
 
-    private int preset(CommandContext<CommandSourceStack> context, String name) {
-        CommandSourceStack source = context.getSource();
+    private int preset(CommandContext<CommandSource> context, String name) {
+        CommandSource source = context.getSource();
         if (!isKnownPreset(name)) {
-            source.sendFailure(new net.minecraft.network.chat.TextComponent("Not a preset. Known: "
+            source.sendFailure(new net.minecraft.util.text.StringTextComponent("Not a preset. Known: "
                     + String.join(", ", PRESETS)));
             return 0;
         }
@@ -432,8 +432,8 @@ public final class OverflightCommands {
      * Where the line falls depends on the render distance and on which mods are
      * drawing, so it is worth being able to find it by eye in a few seconds.
      */
-    private int shell(CommandContext<CommandSourceStack> context, double blocks) {
-        CommandSourceStack source = context.getSource();
+    private int shell(CommandContext<CommandSource> context, double blocks) {
+        CommandSource source = context.getSource();
         OverflightConfig config = renderer.config();
         config.graphics.shellRadius = blocks;
         // An explicit radius means an explicit radius.
@@ -447,8 +447,8 @@ public final class OverflightCommands {
         return 1;
     }
 
-    private int reload(CommandContext<CommandSourceStack> context) {
-        CommandSourceStack source = context.getSource();
+    private int reload(CommandContext<CommandSource> context) {
+        CommandSource source = context.getSource();
         OverflightConfig config = ConfigIo.load();
         renderer.applyConfig(config);
         head(source, "Reloaded config");
@@ -468,11 +468,11 @@ public final class OverflightCommands {
         return false;
     }
 
-    private int clear(CommandContext<CommandSourceStack> context) {
+    private int clear(CommandContext<CommandSource> context) {
         int removed = renderer.manualTraffic().clear();
-        Compat.feedback(context.getSource(), new net.minecraft.network.chat.TextComponent(
+        Compat.feedback(context.getSource(), new net.minecraft.util.text.StringTextComponent(
                 "Removed " + removed + " manual flight" + (removed == 1 ? "" : "s"))
-                .withStyle(ChatFormatting.YELLOW));
+                .withStyle(TextFormatting.YELLOW));
         return 1;
     }
 
@@ -488,24 +488,24 @@ public final class OverflightCommands {
      */
     private boolean diagnosing;
 
-    private boolean diagnosing(CommandSourceStack source) {
+    private boolean diagnosing(CommandSource source) {
         return diagnosing;
     }
 
-    private int diagnostics(CommandContext<CommandSourceStack> context) {
+    private int diagnostics(CommandContext<CommandSource> context) {
         diagnosing = !diagnosing;
-        CommandSourceStack source = context.getSource();
+        CommandSource source = context.getSource();
         if (diagnosing) {
-            Compat.feedback(source, new net.minecraft.network.chat.TextComponent(
+            Compat.feedback(source, new net.minecraft.util.text.StringTextComponent(
                     "Diagnostics on: debug, rendertype and depth are available.")
-                    .withStyle(ChatFormatting.YELLOW));
+                    .withStyle(TextFormatting.YELLOW));
             note(source, "debug paints the whole sky magenta, which tells missing "
                     + "geometry apart from geometry too faint to see.");
         } else {
             SkyRenderer.renderTypeChoice("auto");
             renderer.debugSolid(false);
-            Compat.feedback(source, new net.minecraft.network.chat.TextComponent("Diagnostics off, and back to normal drawing.")
-                    .withStyle(ChatFormatting.YELLOW));
+            Compat.feedback(source, new net.minecraft.util.text.StringTextComponent("Diagnostics off, and back to normal drawing.")
+                    .withStyle(TextFormatting.YELLOW));
         }
         return 1;
     }
@@ -518,19 +518,19 @@ public final class OverflightCommands {
      * simply hard to make out are the same picture. Magenta at full opacity is
      * not.
      */
-    private int debug(CommandContext<CommandSourceStack> context) {
+    private int debug(CommandContext<CommandSource> context) {
         boolean on = !renderer.debugSolid();
         renderer.debugSolid(on);
-        Compat.feedback(context.getSource(), new net.minecraft.network.chat.TextComponent(on
+        Compat.feedback(context.getSource(), new net.minecraft.util.text.StringTextComponent(on
                 ? "Debug drawing on: every quad is solid magenta. If the sky is still "
                         + "empty, the geometry is not reaching the screen."
                 : "Debug drawing off.")
-                .withStyle(ChatFormatting.LIGHT_PURPLE));
+                .withStyle(TextFormatting.LIGHT_PURPLE));
         return 1;
     }
 
-    private int renderTypeShow(CommandContext<CommandSourceStack> context) {
-        CommandSourceStack source = context.getSource();
+    private int renderTypeShow(CommandContext<CommandSource> context) {
+        CommandSource source = context.getSource();
         head(source, "Render type");
         field(source, "in use", SkyRenderer.renderTypeChoice());
         note(source, "auto picks emissive under a shader pack and eyes without one. "
@@ -539,16 +539,16 @@ public final class OverflightCommands {
         return 1;
     }
 
-    private int renderType(CommandContext<CommandSourceStack> context, String name) {
+    private int renderType(CommandContext<CommandSource> context, String name) {
         for (String known : SkyRenderer.RENDER_TYPES) {
             if (known.equals(name)) {
                 SkyRenderer.renderTypeChoice(name);
-                Compat.feedback(context.getSource(), new net.minecraft.network.chat.TextComponent(
-                        "Drawing through " + name).withStyle(ChatFormatting.YELLOW));
+                Compat.feedback(context.getSource(), new net.minecraft.util.text.StringTextComponent(
+                        "Drawing through " + name).withStyle(TextFormatting.YELLOW));
                 return 1;
             }
         }
-        context.getSource().sendFailure(new net.minecraft.network.chat.TextComponent(
+        context.getSource().sendFailure(new net.minecraft.util.text.StringTextComponent(
                 "Unknown render type. One of: " + String.join(", ", SkyRenderer.RENDER_TYPES)));
         return 0;
     }
@@ -560,27 +560,27 @@ public final class OverflightCommands {
      * depth back. The last is what every vanilla type that draws our geometry
      * does, and the first two are what the two that draw nothing have in common.
      */
-    private int depth(CommandContext<CommandSourceStack> context, String mode) {
+    private int depth(CommandContext<CommandSource> context, String mode) {
         if (!SkyRenderer.skyDepth(mode)) {
-            context.getSource().sendFailure(new net.minecraft.network.chat.TextComponent(
+            context.getSource().sendFailure(new net.minecraft.util.text.StringTextComponent(
                     "Unknown depth mode. One of: off, test, write"));
             return 0;
         }
-        Compat.feedback(context.getSource(), new net.minecraft.network.chat.TextComponent("Depth " + mode)
-                .withStyle(ChatFormatting.YELLOW));
+        Compat.feedback(context.getSource(), new net.minecraft.util.text.StringTextComponent("Depth " + mode)
+                .withStyle(TextFormatting.YELLOW));
         return 1;
     }
 
     /** {@code /overflight skyprogram <program>}: which shader pack program draws sky-phase trails. */
-    private com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> skyProgramCommand() {
-        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> command =
+    private com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSource> skyProgramCommand() {
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSource> command =
                 Compat.literal("skyprogram").requires(this::diagnosing);
         for (ShaderPacks.SkyProgram program : ShaderPacks.SkyProgram.values()) {
             command.then(Compat.literal(program.id).executes(context -> {
                 ShaderPacks.skyProgram(program);
-                Compat.feedback(context.getSource(), new net.minecraft.network.chat.TextComponent(
+                Compat.feedback(context.getSource(), new net.minecraft.util.text.StringTextComponent(
                         "Sky-phase trails drawn with the " + program.id + " program")
-                        .withStyle(ChatFormatting.YELLOW));
+                        .withStyle(TextFormatting.YELLOW));
                 return 1;
             }));
         }
@@ -591,7 +591,7 @@ public final class OverflightCommands {
      * Switches between drawing with the sky and drawing with the world's
      * translucent geometry, so the two can be compared on the spot.
      */
-    private int skyPhase(CommandContext<CommandSourceStack> context, boolean on) {
+    private int skyPhase(CommandContext<CommandSource> context, boolean on) {
         renderer.config().graphics.drawInSky = on;
         String state = on ? "Trails drawn with the sky"
                 : "Trails drawn with the world's translucent geometry";
@@ -599,34 +599,34 @@ public final class OverflightCommands {
             state = "Sky drawing on, but the game has not called the sky hook yet;"
                     + " trails stay with the world until it does";
         }
-        Compat.feedback(context.getSource(), new net.minecraft.network.chat.TextComponent(state).withStyle(ChatFormatting.YELLOW));
+        Compat.feedback(context.getSource(), new net.minecraft.util.text.StringTextComponent(state).withStyle(TextFormatting.YELLOW));
         return 1;
     }
 
-    private int density(CommandContext<CommandSourceStack> context, double value) {
+    private int density(CommandContext<CommandSource> context, double value) {
         renderer.densityPerHour(value);
-        Compat.feedback(context.getSource(), new net.minecraft.network.chat.TextComponent(String.format(Locale.ROOT,
+        Compat.feedback(context.getSource(), new net.minecraft.util.text.StringTextComponent(String.format(Locale.ROOT,
                 "Traffic density set to %.1f flights/hour per 1000x1000 km", value))
-                .withStyle(ChatFormatting.YELLOW));
+                .withStyle(TextFormatting.YELLOW));
         return 1;
     }
 
-    private static double timeOf(ClientLevel level) {
+    private static double timeOf(ClientWorld level) {
         return level.getGameTime() / TICKS_PER_SECOND;
     }
 
-    private static void head(CommandSourceStack source, String text) {
-        Compat.feedback(source, new net.minecraft.network.chat.TextComponent(text)
-                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+    private static void head(CommandSource source, String text) {
+        Compat.feedback(source, new net.minecraft.util.text.StringTextComponent(text)
+                .withStyle(TextFormatting.GOLD, TextFormatting.BOLD));
     }
 
-    private static void field(CommandSourceStack source, String name, String value) {
-        Compat.feedback(source, new net.minecraft.network.chat.TextComponent("  " + name + ": ")
-                .withStyle(ChatFormatting.GRAY)
-                .append(new net.minecraft.network.chat.TextComponent(value).withStyle(ChatFormatting.WHITE)));
+    private static void field(CommandSource source, String name, String value) {
+        Compat.feedback(source, new net.minecraft.util.text.StringTextComponent("  " + name + ": ")
+                .withStyle(TextFormatting.GRAY)
+                .append(new net.minecraft.util.text.StringTextComponent(value).withStyle(TextFormatting.WHITE)));
     }
 
-    private static void note(CommandSourceStack source, String text) {
-        Compat.feedback(source, new net.minecraft.network.chat.TextComponent("  " + text).withStyle(ChatFormatting.YELLOW));
+    private static void note(CommandSource source, String text) {
+        Compat.feedback(source, new net.minecraft.util.text.StringTextComponent("  " + text).withStyle(TextFormatting.YELLOW));
     }
 }

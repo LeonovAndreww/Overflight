@@ -1,6 +1,6 @@
 package dev.overflight.forge;
 
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.PacketBuffer;
 
 /**
  * What a server tells its clients about the sky.
@@ -82,17 +82,17 @@ public final class AirspacePayload {
     public static final int ACTION_SPAWN = 0;
     public static final int ACTION_CLEAR = 1;
 
-    public static AirspacePayload read(FriendlyByteBuf buffer) {
+    public static AirspacePayload read(PacketBuffer buffer) {
         return new AirspacePayload(buffer);
     }
 
-    private AirspacePayload(FriendlyByteBuf buffer) {
+    private AirspacePayload(PacketBuffer buffer) {
         this(buffer.readVarInt(), buffer.readUtf(64), buffer.readDouble(), buffer.readDouble(),
                 buffer.readVarInt(), buffer.readDouble(), buffer.readVarInt(),
                 buffer.readVarInt(), buffer.readUtf(16));
     }
 
-    void write(FriendlyByteBuf buffer) {
+    void write(PacketBuffer buffer) {
         buffer.writeVarInt(action);
         buffer.writeUtf(typeId, 64);
         buffer.writeDouble(overX);

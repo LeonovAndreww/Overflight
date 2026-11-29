@@ -1,14 +1,14 @@
 package dev.overflight.forge;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
+import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.WorldVertexBufferUploader;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.renderer.Tessellator;
 import org.lwjgl.opengl.GL11;
 import dev.overflight.core.render.MeshBuffer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ResourceLocation;
 
 /**
  * Draws finished sky geometry during the game's sky rendering, the way 1.19.4
@@ -46,11 +46,11 @@ public final class SkyDraw {
 		}
 		RenderSystem.depthMask(false);
 		RenderSystem.disableCull();
-		BufferBuilder builder = Tesselator.getInstance().getBuilder();
-		builder.begin(GL11.GL_QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+		BufferBuilder builder = Tessellator.getInstance().getBuilder();
+		builder.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
 		SkyRenderer.emitSky(mesh, builder);
 		builder.end();
-		BufferUploader.end(builder);
+		WorldVertexBufferUploader.end(builder);
 		RenderSystem.enableCull();
 		RenderSystem.enableAlphaTest();
 		RenderSystem.depthMask(true);

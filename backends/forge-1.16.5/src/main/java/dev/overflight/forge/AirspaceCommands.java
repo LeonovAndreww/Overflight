@@ -10,12 +10,12 @@ import dev.overflight.core.traffic.AircraftType;
 import dev.overflight.core.traffic.Flight;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.Component;
+import net.minecraft.command.CommandSource;
+import net.minecraft.command.Commands;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.util.math.vector.Vector3d;
 
 import java.util.Collection;
 import java.util.List;
@@ -47,7 +47,7 @@ public final class AirspaceCommands {
         MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> build(event.getDispatcher()));
     }
 
-    private static void build(CommandDispatcher<CommandSourceStack> dispatcher) {
+    private static void build(CommandDispatcher<CommandSource> dispatcher) {
         dispatcher.register(Commands.literal("airspace")
                 .requires(source -> source.hasPermission(PERMISSION))
                 .then(Commands.literal("spawn")
@@ -112,46 +112,46 @@ public final class AirspaceCommands {
                 .then(Commands.literal("clear").executes(AirspaceCommands::clear)));
     }
 
-    private static int spawn(CommandContext<CommandSourceStack> context, String typeId,
+    private static int spawn(CommandContext<CommandSource> context, String typeId,
                              int flightLevel, double heading, Flight.Condition condition) {
         return send(context, typeId, flightLevel, heading, condition, 1, "line",
                 "Put a " + typeId + " over the sky");
     }
 
-    private static int convoy(CommandContext<CommandSourceStack> context, int count,
+    private static int convoy(CommandContext<CommandSource> context, int count,
                               String typeId, String formation) {
         return send(context, typeId, 0, 90.0, Flight.Condition.NORMAL, count, formation,
                 "Put a " + formation + " of " + count + " " + typeId + " over the sky");
     }
 
-    private static int send(CommandContext<CommandSourceStack> context, String typeId,
+    private static int send(CommandContext<CommandSource> context, String typeId,
                             int flightLevel, double heading, Flight.Condition condition,
                             int count, String formation, String message) {
-        CommandSourceStack source = context.getSource();
+        CommandSource source = context.getSource();
         if (CATALOG.byId(typeId) == null) {
-            source.sendFailure(new net.minecraft.network.chat.TextComponent("No such aircraft type: " + typeId));
+            source.sendFailure(new net.minecraft.util.text.StringTextComponent("No such aircraft type: " + typeId));
             return 0;
         }
 
-        Vec3 at = source.getPosition();
+        Vector3d at = source.getPosition();
         AirspacePayload payload = new AirspacePayload(AirspacePayload.ACTION_SPAWN, typeId,
                 at.x, at.z, flightLevel, heading, condition.ordinal(), count, formation);
         int reached = broadcast(source.getServer(), payload);
 
-        source.sendSuccess(new net.minecraft.network.chat.TextComponent(message + " for " + reached
+        source.sendSuccess(new net.minecraft.util.text.StringTextComponent(message + " for " + reached
                 + " player" + (reached == 1 ? "" : "s")), true);
         if (reached == 0) {
-            source.sendSuccess(new net.minecraft.network.chat.TextComponent(
+            source.sendSuccess(new net.minecraft.util.text.StringTextComponent(
                     "Nobody on this server has Overflight installed, so nobody will see it."),
                     false);
         }
         return 1;
     }
 
-    private static int clear(CommandContext<CommandSourceStack> context) {
-        CommandSourceStack source = context.getSource();
+    private static int clear(CommandContext<CommandSource> context) {
+        CommandSource source = context.getSource();
         int reached = broadcast(source.getServer(), AirspacePayload.clearAll());
-        source.sendSuccess(new net.minecraft.network.chat.TextComponent(
+        source.sendSuccess(new net.minecraft.util.text.StringTextComponent(
                 "Cleared hand-placed aircraft for " + reached + " player"
                         + (reached == 1 ? "" : "s")), true);
         return 1;
@@ -162,9 +162,9 @@ public final class AirspaceCommands {
         if (server == null) {
             return 0;
         }
-        Collection<ServerPlayer> players = server.getPlayerList().getPlayers();
+        Collection<ServerPlayerEntity> players = server.getPlayerList().getPlayers();
         int reached = 0;
-        for (ServerPlayer player : players) {
+        for (ServerPlayerEntity player : players) {
             if (AirspaceNet.canReach(player)) {
                 AirspaceNet.send(player, payload);
                 reached++;

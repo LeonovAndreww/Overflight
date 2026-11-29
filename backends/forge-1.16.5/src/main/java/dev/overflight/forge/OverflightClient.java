@@ -6,7 +6,7 @@ import dev.overflight.core.traffic.AircraftCatalog;
 import dev.overflight.core.traffic.AircraftType;
 import dev.overflight.core.traffic.Flight;
 import dev.overflight.core.traffic.FlightRequests;
-import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.world.ClientWorld;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
 
@@ -64,7 +64,7 @@ public class OverflightClient {
 		}
 
 		AircraftType type = CATALOG.byId(payload.typeId());
-		ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+		ClientWorld level = net.minecraft.client.Minecraft.getInstance().level;
 		if (type == null || level == null) {
 			return;
 		}
