@@ -363,7 +363,7 @@ public final class OverflightCommands {
         }
 
         head(source, "Convoy of " + count + " " + type.id);
-        field(source, "formation", formation.toLowerCase(Locale.ROOT));
+        field(source, "formation", dev.overflight.core.traffic.FlightRequests.normaliseFormation(formation));
         field(source, "level", "FL" + flightLevel);
         note(source, "Coming in from the west, overhead in about "
                 + FlightRequests.secondsToOverhead(type, flightLevel) + " s.");

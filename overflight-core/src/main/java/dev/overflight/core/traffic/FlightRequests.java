@@ -33,6 +33,17 @@ public final class FlightRequests {
         return !Double.isNaN(v) && !Double.isInfinite(v);
     }
 
+    /** The formation {@link #build} will actually use: line, vee or echelon; anything else is a vee. */
+    public static String normaliseFormation(String formation) {
+        if ("line".equalsIgnoreCase(formation)) {
+            return "line";
+        }
+        if ("echelon".equalsIgnoreCase(formation)) {
+            return "echelon";
+        }
+        return "vee";
+    }
+
     /**
      * @param flightLevel hundreds of feet, or 0 for the middle of the type's band
      * @param formation   line, vee or echelon; anything else is treated as a vee

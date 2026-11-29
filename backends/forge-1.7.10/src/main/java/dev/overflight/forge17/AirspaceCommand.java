@@ -92,7 +92,7 @@ public final class AirspaceCommand extends CommandBase {
             message.count = parseIntBounded(sender, args[1], 1, 24);
             message.formation = args.length > 3 ? args[3] : "vee";
             AirspaceNet.CHANNEL.sendToAll(message);
-            say(sender, "Put a " + message.formation + " of " + message.count + " " + message.typeId
+            say(sender, "Put a " + dev.overflight.core.traffic.FlightRequests.normaliseFormation(message.formation) + " of " + message.count + " " + message.typeId
                 + " over the sky for everyone.");
         } else {
             throw new WrongUsageException(getCommandUsage(sender));
