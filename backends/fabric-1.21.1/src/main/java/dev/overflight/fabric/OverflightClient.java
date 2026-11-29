@@ -7,6 +7,7 @@ import dev.overflight.core.traffic.AircraftType;
 import dev.overflight.core.traffic.Flight;
 import dev.overflight.core.traffic.FlightRequests;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.multiplayer.ClientLevel;
 import org.slf4j.Logger;
@@ -40,6 +41,10 @@ public class OverflightClient implements ClientModInitializer {
 		} catch (ReflectiveOperationException e) {
 			throw new IllegalStateException("DevAutoShot hook failed", e);
 		}
+
+		// Hand-placed flights belong to the world they were requested in: leaving must not carry them
+		// into the next server or save, where the clock is different and they would hang about or vanish.
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> renderer.manualTraffic().clear());
 
 		ClientPlayNetworking.registerGlobalReceiver(AirspacePayload.TYPE,
 				(payload, context) -> context.client().execute(() -> receive(payload)));
