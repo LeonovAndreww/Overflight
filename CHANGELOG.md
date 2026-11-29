@@ -25,6 +25,13 @@ and ignores the vertex alpha, so there trails are blended additively with the
 alpha folded into the brightness. Sildur's Vibrant Lite paints nothing in its
 textured-sky program, so trails do not show under it.
 
+### Minecraft 1.16.5
+
+Overflight also builds for Fabric on 1.16.5 (Java 8+, bytecode 8, built with 17).
+No core shaders there: trails are drawn through the fixed-function pipeline from
+the `renderSky` tail (`RenderSystem` matrix stack, `Tesselator`). Fabric API
+0.42, Cloth Config 4, log4j instead of slf4j.
+
 ### Minecraft 1.17.1
 
 Overflight also builds for Fabric on 1.17.1 (Java 16+), a copy of the 1.18.2

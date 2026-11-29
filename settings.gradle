@@ -32,6 +32,7 @@ if (!settings.hasProperty('withForge')) {
 	include 'backends:fabric-1.19.4'
 	include 'backends:fabric-1.18.2'
 	include 'backends:fabric-1.17.1'
+	include 'backends:fabric-1.16.5'
 }
 // NeoForge backend: sources written but never compiled (moddev decompiles Minecraft with
 // vineflower; that does not finish on the server in 40 min at -Xmx1400m). Opt in with -PwithNeoForge.
