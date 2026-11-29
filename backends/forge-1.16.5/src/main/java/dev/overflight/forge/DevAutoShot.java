@@ -89,6 +89,22 @@ final class DevAutoShot {
             dev.overflight.api.Overflight.spawn("airliner_widebody", x, z + 700.0, 380, 90.0, null);
             dev.overflight.api.Overflight.spawn("airliner_narrowbody", x, z - 700.0, 320, 90.0, null);
         }
+        if (ticks == 10) {
+            // The client command goes through the chat, as a player's would.
+            client.player.chat("/overflight preset chemtrail");
+        }
+        if (ticks == 12) {
+            LOGGER.info("Command preset handled: {}", renderer.config().preset);
+            client.player.chat("/overflight preset fancy");
+        }
+        if (ticks == 14) {
+            // The server command, answered by the integrated server over the mod's channel.
+            runOnServer(client, "airspace spawn airliner_narrowbody 350");
+        }
+        if (ticks == 20) {
+            LOGGER.info("Command preset restored: {}, manual flights: {}", renderer.config().preset,
+                    renderer.manualTraffic().size());
+        }
         if (ticks >= 2 && ticks < 330) {
             client.player.yRot = ticks < 300 ? 0.0f : 90.0f;
             client.player.xRot = ticks < 300 ? -70.0f : -15.0f;
