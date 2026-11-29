@@ -920,3 +920,6 @@
 
 ## 2026-11-29 (проход 193) — агент, ревью ManualTraffic/TrailSettings/AircraftCatalog/TrailPuffBuilder
 - Нашёл: публичный конструктор `AircraftCatalog` принимал пустой список, и `pick` падал позже с IndexOutOfBounds. Теперь IllegalArgumentException сразу + тест. Остальное (ManualTraffic, TrailSettings, начало TrailPuffBuilder) без ошибок. Проверка: `:overflight-core:test` на JDK21 зелёный. Не проверено в игре/CI (изменение только в ядре, поведение дефолтов не менялось). JVM-сирот нет.
+
+## 2026-11-29 (проход 194) — агент, ревью FlightRequests/TrafficGenerator/TrailSampler
+- Нашёл: `TrafficGenerator.collect` с отрицательным `maxAircraft` (публичный API) бросал IllegalArgumentException в `new ArrayList(maxAircraft)`. Теперь отрицательное значение = 0 (пустое небо), тест `negativeCapIsEmpty` (без правки падает). Остальное в трёх файлах без ошибок. Проверка: `:overflight-core:test` на JDK21 (`JAVA_HOME=$HOME/jdks/jdk21`, не `~`) зелёный; java-сирот нет. CI не запускал.

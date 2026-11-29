@@ -24,6 +24,13 @@ class TrafficGeneratorTest {
     private final TrafficGenerator generator = new TrafficGenerator(AircraftCatalog.defaults());
 
     @Test
+    @DisplayName("a negative cap from the public API gives an empty sky, not an exception")
+    void negativeCapIsEmpty() {
+        assertTrue(generator.collect(SEED, 12345.0, 0.0, 0.0, RADIUS, 45.0, -5).isEmpty());
+        assertTrue(generator.collect(SEED, 12345.0, 0.0, 0.0, RADIUS, 45.0, 0).isEmpty());
+    }
+
+    @Test
     @DisplayName("the same question always gives the same sky")
     void deterministic() {
         List<Flight> first = generator.collect(SEED, 12345.0, 0.0, 0.0, RADIUS, 45.0, 64);
