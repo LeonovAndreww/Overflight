@@ -116,7 +116,20 @@ trails. Notes per pack are in `docs/shaderpacks.md`.
 ### Speed
 
 While the camera stands still, the last frame's trail quads are reused for up
-to 40 ms instead of being rebuilt.
+to 40 ms instead of being rebuilt. Picking the nearest flights each frame is
+several times cheaper, which matters with a long trail window.
+
+### Fixes
+
+- Flights you placed by hand with `/overflight spawn` are forgotten when you
+  leave a world or a server, so they no longer show up in the next one.
+- `/airspace spawn <type>` without a flight level flies in the type's usual
+  band, not always low at FL50.
+- Bad numbers (NaN, infinity, huge values) in the config, in commands, in
+  network requests or in the public API are rejected or clamped instead of
+  hanging the game or blanking the trails.
+- The config is written atomically, and an unreadable one is kept as `.bad`
+  before the next save replaces it.
 
 ### Presets and settings
 
