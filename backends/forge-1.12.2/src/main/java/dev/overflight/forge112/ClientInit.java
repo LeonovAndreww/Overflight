@@ -10,6 +10,13 @@ final class ClientInit {
     static void run() {
         ClientCommandHandler.instance.registerCommand(new OverflightCommand());
         SkyRenderer.get();
-        DevAutoShot.installIfAsked();
+        try {
+            // Not in the shipped jar: only the dev client that CI runs has it.
+            Class.forName("dev.overflight.forge112.DevAutoShot").getMethod("installIfAsked").invoke(null);
+        } catch (ClassNotFoundException e) {
+            // normal in a release jar
+        } catch (ReflectiveOperationException e) {
+            Overflight112.LOG.error("Could not start the test hook", e);
+        }
     }
 }
