@@ -294,6 +294,7 @@ class ships in the Fabric 1.18.2–26.2, Forge 1.20.1, NeoForge 1.21.1 and Forge
 | 1.19.4 | Fabric | `backends:fabric-1.19.4` |
 | 1.18.2 | Fabric | `backends:fabric-1.18.2` |
 | 1.16.5 | Fabric | `backends:fabric-1.16.5` (Java 8+; fixed-function drawing; sky hook and thin trails checked in game) |
+| 1.16.5 | Forge | `backends/forge-1.16.5` (a separate Gradle project: ForgeGradle 5 on Gradle 7.6, Java 8; CI jobs `forge-1-16-5`, `forge-1-16-5-client`, `forge-1-16-5-release`; in game on CI: sky hook, trails, `/overflight` through the chat, `/airspace` over the channel; release jar loads in a real Forge 36.2 install) |
 | 1.17.1 | Fabric | `backends:fabric-1.17.1` (Java 16+; sky hook and trails checked in game) |
 | 1.20.1 | Forge | `backends:forge-1.20.1` (built with `gradle -PwithForge` on Gradle 8, see CI; runs in game on CI: sky hook, trails, commands and network checked) |
 | 1.21.1 | NeoForge | `backends:neoforge-1.21.1` (built with `-PwithNeoForge`, see CI; runs in game on CI: sky hook, trails, commands and network checked) |

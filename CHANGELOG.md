@@ -32,6 +32,10 @@ No core shaders there: trails are drawn through the fixed-function pipeline from
 the `renderSky` tail (`RenderSystem` matrix stack, `Tesselator`). Fabric API
 0.42, Cloth Config 4, log4j instead of slf4j.
 
+There is a Forge 1.16.5 build too (`backends/forge-1.16.5`, its own Gradle project).
+Forge 1.16.5 has no client command registry, so `/overflight` is answered from the
+chat line before it reaches the server; `/airspace` works over the mod's channel.
+
 ### Minecraft 1.17.1
 
 Overflight also builds for Fabric on 1.17.1 (Java 16+), a copy of the 1.18.2
