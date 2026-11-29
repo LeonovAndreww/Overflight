@@ -132,6 +132,7 @@ public final class TrafficGenerator {
             }
         }
 
+        maxAircraft = Math.max(maxAircraft, 0);
         if (found.size() > maxAircraft) {
             final double cx = centreX;
             final double cz = centreZ;
