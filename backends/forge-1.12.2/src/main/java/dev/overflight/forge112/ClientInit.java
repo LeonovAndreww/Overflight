@@ -1,13 +1,25 @@
 package dev.overflight.forge112;
 
 import net.minecraftforge.client.ClientCommandHandler;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 /** Client-only start-up, kept apart from the mod class so that it is only loaded where Minecraft's client exists. */
-final class ClientInit {
+public final class ClientInit {
 
     private ClientInit() {}
 
+    /** Applies the airspace requests that arrived on the network thread, on the client thread. */
+    @SubscribeEvent
+    public void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) {
+            AirspaceClient.drain();
+        }
+    }
+
     static void run() {
+        MinecraftForge.EVENT_BUS.register(new ClientInit());
         ClientCommandHandler.instance.registerCommand(new OverflightCommand());
         dev.overflight.api.Overflight.install(SkyRenderer.get());
         try {
