@@ -57,6 +57,8 @@ public class OverflightClient implements ClientModInitializer {
 	private static final int MAX_PER_REQUEST = 24;
 	/** The most requested aircraft in the sky at once. */
 	private static final int MAX_MANUAL_FLIGHTS = 256;
+	/** How far ahead of this client's clock a request's issue tick may be and still be believed. */
+	private static final long MAX_TICK_LEAD = 20L * 60L;
 
 	/**
 	 * An operator put something in the sky. The request travels, not the
@@ -88,7 +90,13 @@ public class OverflightClient implements ClientModInitializer {
 		// 0 means "the middle of the type's band"; FlightRequests resolves it.
 		int flightLevel = payload.flightLevel() <= 0 ? 0 : Math.max(50, Math.min(payload.flightLevel(), 700));
 
-		double timeS = level.getGameTime() / TICKS_PER_SECOND;
+		// Built at the moment the operator asked, not when this client heard: a request replayed to
+		// a player who joined later must give the flights everyone else already has. A tick from the
+		// future (clock skew beyond a minute, or a forged packet) falls back to this client's clock.
+		long now = level.getGameTime();
+		long issued = payload.issuedTick();
+		long tick = issued >= 0 && issued <= now + MAX_TICK_LEAD ? issued : now;
+		double timeS = tick / TICKS_PER_SECOND;
 		Flight.Condition[] conditions = Flight.Condition.values();
 		int index = payload.condition();
 		Flight.Condition condition = index >= 0 && index < conditions.length
@@ -98,7 +106,7 @@ public class OverflightClient implements ClientModInitializer {
 		// the same aircraft the same thing and a later clear removes all of them.
 		long idBase = ((long) payload.typeId().hashCode() << 20)
 				^ Double.doubleToLongBits(payload.overX())
-				^ (long) level.getGameTime();
+				^ tick;
 
 		List<Flight> flights = FlightRequests.build(type, payload.overX(), payload.overZ(),
 				flightLevel, payload.headingDeg(), condition,
@@ -106,6 +114,7 @@ public class OverflightClient implements ClientModInitializer {
 		for (int i = 0; i < flights.size(); i++) {
 			renderer.manualTraffic().add(flights.get(i));
 		}
+		LOGGER.info("Airspace request received: {} flight(s), issued at tick {}", flights.size(), tick);
 	}
 
 	/** The live renderer, or null before the client has finished starting. */
