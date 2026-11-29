@@ -128,6 +128,19 @@ class OverflightConfigTest {
 
     /** The settings screen saves a config that was already preset-applied, and the next start applies the preset again. */
     @Test
+    void humidityDriftAndWeatherAreClamped() {
+        OverflightConfig c = new OverflightConfig();
+        c.atmosphere.driftSpeedMs = Double.NaN;
+        c.atmosphere.weatherInfluence = 1.0e9;
+        c.sanitise();
+        org.junit.jupiter.api.Assertions.assertEquals(0.0, c.atmosphere.driftSpeedMs);
+        org.junit.jupiter.api.Assertions.assertEquals(2.0, c.atmosphere.weatherInfluence);
+        c.atmosphere.driftSpeedMs = Double.POSITIVE_INFINITY;
+        c.sanitise();
+        org.junit.jupiter.api.Assertions.assertEquals(500.0, c.atmosphere.driftSpeedMs);
+    }
+
+    @Test
     void applyingTwiceChangesNothing() throws Exception {
         for (String look : new String[] {"realistic", "fancy", "chemtrail", "custom"}) {
             for (String traffic : new String[] {"modern", "busy", "quiet", "coldwar", "abandoned", "custom"}) {

@@ -349,6 +349,8 @@ public final class OverflightConfig {
         atmosphere.biomeInfluence = clamp(atmosphere.biomeInfluence, 0.0, 2.0);
         atmosphere.patchSizeM = clamp(atmosphere.patchSizeM, 1000.0, 5.0e6);
         atmosphere.evolutionSeconds = clamp(atmosphere.evolutionSeconds, 1.0, 1.0e6);
+        atmosphere.driftSpeedMs = clamp(atmosphere.driftSpeedMs, 0.0, 500.0);
+        atmosphere.weatherInfluence = clamp(atmosphere.weatherInfluence, 0.0, 2.0);
         trails.maxSkyCover = clamp(trails.maxSkyCover, 0.0, 1.0);
         trails.persistenceMultiplier = clamp(trails.persistenceMultiplier, 0.0, 100.0);
         trails.fibres = (int) clamp(trails.fibres, 1, 8);
