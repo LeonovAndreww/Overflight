@@ -161,15 +161,8 @@ final class DevAutoShot {
 
     /** Game time to shoot at: the flag file may hold a tick number, default 1000. */
     private static String startTime(Minecraft client) {
-        try {
-            String text = flagText(client).replace("remote", "").trim();
-            if (text.matches("\\d{1,6}")) {
-                return text;
-            }
-        } catch (java.io.IOException ignored) {
-            // fall through to the default
-        }
-        return "1000";
+        String text = flagText(client).replace("remote", "").trim();
+        return text.matches("\\d{1,6}") ? text : "1000";
     }
 
     /** By reflection, since every version names its screenshot method differently. */
