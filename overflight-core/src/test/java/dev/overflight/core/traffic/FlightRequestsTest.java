@@ -77,4 +77,12 @@ class FlightRequestsTest {
         traffic.add(f);
         assertEquals(1, traffic.clear());
     }
+
+    @Test
+    @DisplayName("an absurd count from the network is capped, not allocated")
+    void countIsCapped() {
+        List<Flight> flights = FlightRequests.build(TYPE, 0.0, 0.0, 350, 0.0,
+                Flight.Condition.NORMAL, Integer.MAX_VALUE, "vee", 0.0, 1L);
+        assertEquals(FlightRequests.MAX_COUNT, flights.size());
+    }
 }
