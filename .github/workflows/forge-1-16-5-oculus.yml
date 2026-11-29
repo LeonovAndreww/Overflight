@@ -34,8 +34,8 @@ jobs:
           touch backends/forge-1.16.5/run/overflight-autoshot-newworld
           echo "onboardAccessibility:false" > backends/forge-1.16.5/run/options.txt
           mkdir -p backends/forge-1.16.5/run/shaderpacks backends/forge-1.16.5/run/config
-          curl -fsSL -o backends/forge-1.16.5/run/shaderpacks/BSL_v10.1.8.zip https://cdn.modrinth.com/data/Q1vvjJYV/versions/Y68yiql9/BSL_v10.1.8.zip
-          printf 'shaderPack=BSL_v10.1.8.zip\nenableShaders=true\n' > backends/forge-1.16.5/run/config/oculus.properties
+          curl -fsSL -o backends/forge-1.16.5/run/shaderpacks/BSL_v10.1.zip https://cdn.modrinth.com/data/Q1vvjJYV/versions/3WGx0wKu/BSL_v10.1.zip
+          printf 'shaderPack=BSL_v10.1.zip\nenableShaders=true\n' > backends/forge-1.16.5/run/config/oculus.properties
       - name: Run client
         working-directory: backends/forge-1.16.5
         shell: bash
