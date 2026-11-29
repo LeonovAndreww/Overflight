@@ -68,6 +68,18 @@ class RngTest {
         }
     }
 
+    @Test
+    @DisplayName("a non-finite mean neither draws a crowd nor hangs the caller")
+    void poissonNonFinite() {
+        Rng rng = new Rng(13L);
+        assertEquals(0, rng.poisson(Double.NaN));
+        assertEquals(0, rng.poisson(Double.NEGATIVE_INFINITY));
+        for (int i = 0; i < 100; i++) {
+            int drawn = rng.poisson(Double.POSITIVE_INFINITY);
+            assertTrue(drawn >= 0 && drawn < 2 * Rng.MAX_MEAN, "drew " + drawn);
+        }
+    }
+
     private static void assertMean(double mean, double tolerance) {
         Rng rng = new Rng(Double.doubleToLongBits(mean));
         long total = 0;
