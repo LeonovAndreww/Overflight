@@ -655,3 +655,8 @@
 - Построчно сверены `SkyRenderer` в fabric-1.18.2/1.19.4/1.20.1/1.21.1/26.2 и forge-1.20.1: расхождения только в API (ResourceLocation, vertex-builder, RenderType, fov); логика одинакова. В 1.18.2 исправлен комментарий и скобки (эффекта Darkness до 1.19 нет).
 - Проверка: `:backends:fabric-1.18.2:compileJava` проходит (JDK21), java-процессов не осталось.
 - Дальше: реальных открытых задач без реального GPU нет; Voxy и клик «Save» в Cloth Config остаются непроверенными.
+
+## 2026-11-28 (проход 124) — агент, порт Forge 1.12.2
+- Новый бэкенд `backends/forge-1.12.2`: RetroFuturaGradle 2.0.6, MixinBooter 12.3 (миксин на `RenderGlobal.renderSky(FI)V` + refmap), SkyRenderer/SkyHook/ConfigIo/ConfigOptions/команда перенесены с 1.7.10 (API 1.12: Vec3d, Biome, BufferBuilder, CommandBase.execute), ядро подключено исходниками. CI-jobs `forge-1-12-2` (сборка) и `forge-1-12-2-client` (ручной, Xvfb+llvmpipe).
+- Проверка: сборка зелёная (run 46205690906); в игре run 46206224748: мод загружен, `Sky hook seen: true`, `Command status/spawn/list/probe/set/preset/get handled: 1`, `sky rendering failed` нет; на кадре (просмотрен) тонкие слабые следы на ванильном небе. Первая попытка падала: DevAutoShot вырезан из jar, а dev-клиент берёт jar — теперь загрузка рефлексией и `-PkeepDevShot`.
+- Не сделано: экран настроек, `/airspace`+сеть, API-класс, шейдеры, запуск релизного jar, выделенный сервер. Заметка: `workflow_dispatch` запускает ВСЕ ручные job'ы сразу.
