@@ -118,10 +118,10 @@ final class DevAutoShot {
             client.player.yRot = ticks < 300 ? 0.0f : 90.0f;
             client.player.xRot = ticks < 300 ? -84.0f : -15.0f;
         } else if (ticks >= 340 && ticks < 520) {
-            // Mid-elevation views east/west along the flight line, where trails and the
-            // shader pack's clouds overlap (the shots above look straight up or at the horizon).
-            client.player.yRot = ticks < 430 ? 270.0f : 90.0f;
-            client.player.xRot = ticks < 380 || (ticks >= 430 && ticks < 480) ? -40.0f : -22.0f;
+            // Mid-elevation views aimed at the trail of the nearest hand-placed flight,
+            // where trails and the shader pack's clouds overlap (the shots above look
+            // straight up or at the horizon).
+            aimAtNearestTrail(client, renderer);
         }
         if (ticks == 150) {
             renderer.config().graphics.drawInSky = false;
@@ -152,6 +152,38 @@ final class DevAutoShot {
             LOGGER.info("Autoshot: done");
             client.stop();
         }
+    }
+
+    /**
+     * Turns the camera to a point 1.5 km behind the nearest airborne hand-placed
+     * flight, at the height of its trail, so the shot catches trail against sky.
+     */
+    private static void aimAtNearestTrail(Minecraft client, SkyRenderer renderer) {
+        double timeS = client.level.getGameTime() / 20.0;
+        double px = client.player.getX();
+        double pz = client.player.getZ();
+        dev.overflight.core.traffic.Flight best = null;
+        double bestD = Double.MAX_VALUE;
+        for (dev.overflight.core.traffic.Flight f : renderer.manualTraffic().collect(timeS, 60.0)) {
+            if (!f.airborneAt(timeS)) {
+                continue;
+            }
+            double d = f.horizontalDistanceFrom(timeS, px, pz);
+            if (d < bestD) {
+                bestD = d;
+                best = f;
+            }
+        }
+        if (best == null) {
+            return;
+        }
+        double back = 1500.0 / Math.max(1.0, best.groundSpeedMs);
+        double tx = best.xAt(timeS - back) - px;
+        double tz = best.zAt(timeS - back) - pz;
+        double ty = best.altitudeM - client.player.getEyeY();
+        double horiz = Math.sqrt(tx * tx + tz * tz);
+        client.player.yRot = (float) (Math.toDegrees(Math.atan2(-tx, tz)));
+        client.player.xRot = (float) (-Math.toDegrees(Math.atan2(ty, Math.max(1.0, horiz))));
     }
 
     /**
