@@ -98,7 +98,12 @@ public final class TrafficGenerator {
         }
         // Lazily, so that a one-off question about somewhere else does not
         // throw away what the renderer will want again next frame.
-        if (departures.size() > CACHE_LIMIT) {
+        // The limit grows with the window: a long trail window needs more cells
+        // than the fixed limit, and sweeping the whole map every frame just to
+        // find nothing outside the window cost more than the lookups did.
+        long wanted = (2 * CELL_REACH + 1) * (2 * CELL_REACH + 1)
+                * Math.max(1L, lastSlot - firstSlot + 1);
+        if (departures.size() > Math.max((long) CACHE_LIMIT, 2 * wanted)) {
             forgetOutside(centreCellX, centreCellZ, firstSlot, lastSlot);
         }
 
