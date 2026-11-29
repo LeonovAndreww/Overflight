@@ -45,7 +45,7 @@ public final class Scattering {
      */
     public static double shade(double brightness) {
         double t = (brightness - 0.55) / (2.0 - 0.55);
-        t = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
+        t = t > 0.0 ? (t > 1.0 ? 1.0 : t) : 0.0;
         return 0.76 + 0.24 * t * t * (3.0 - 2.0 * t);
     }
 
@@ -56,6 +56,8 @@ public final class Scattering {
     }
 
     private static double clamp(double v, double min, double max) {
-        return v < min ? min : (v > max ? max : v);
+        // NaN (a degenerate view or sun direction) falls to the floor rather than
+        // spreading through every colour of the trail.
+        return v > min ? (v > max ? max : v) : min;
     }
 }
