@@ -643,7 +643,7 @@ public final class TrailPuffBuilder {
     }
 
     private static double clamp01(double v) {
-        return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
+        return v != v ? 0.0 : (v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v));
     }
 
     private static float clamp01f(float v) {

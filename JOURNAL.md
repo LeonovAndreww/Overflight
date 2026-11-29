@@ -804,3 +804,6 @@
 
 ## 2026-11-29 (проход 155) — агент, ревью Scattering
 - `Scattering.clamp` пропускал NaN (cosViewSun из нулевого вектора) в яркость и белизну следа. Теперь NaN → нижняя граница; тест `nanAngleStaysFinite`. `:overflight-core:test` зелёный (JDK21). SkyProjection и FlightRequests перечитаны — замечаний нет. JVM-сирот нет.
+
+## 2026-11-29 (проход 156) — агент, ревью NaN в остальных clamp
+- Тот же класс ошибки, что в проходах 154–155: `SkyProjection.haze` (Math.max/min пропускают NaN), `TrailPuffBuilder.clamp01`, `HumidityField.clamp` возвращали NaN. Теперь NaN → нижняя граница/0; тест `hazeNanDistance`. `:overflight-core:test` на JDK21 зелёный, JVM-сирот нет. В игре не проверялось (чистая математика ядра).
