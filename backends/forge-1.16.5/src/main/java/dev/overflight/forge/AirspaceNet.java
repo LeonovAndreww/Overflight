@@ -1,7 +1,7 @@
 package dev.overflight.forge;
 
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraftforge.fml.network.NetworkDirection;
 import net.minecraftforge.fml.network.NetworkEvent;
 import net.minecraftforge.fml.network.NetworkRegistry;
@@ -39,11 +39,11 @@ final class AirspaceNet {
 	}
 
 	/** Whether this player's client has the channel, and so can be sent the request. */
-	static boolean canReach(ServerPlayer player) {
+	static boolean canReach(ServerPlayerEntity player) {
 		return CHANNEL.isRemotePresent(player.connection.connection);
 	}
 
-	static void send(ServerPlayer player, AirspacePayload payload) {
+	static void send(ServerPlayerEntity player, AirspacePayload payload) {
 		CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), payload);
 	}
 }

@@ -3,7 +3,7 @@ package dev.overflight.forge;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
+import net.minecraft.util.ScreenShotHelper;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
 
@@ -44,21 +44,21 @@ final class DevAutoShot {
     private static void tick(Minecraft client) {
         SkyRenderer renderer = OverflightClient.renderer();
         // 1.19.4 has no --quickPlaySingleplayer, so open the dev world from the title screen.
-        if (!opened && client.level == null && client.screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
+        if (!opened && client.level == null && client.screen instanceof net.minecraft.client.gui.screen.MainMenuScreen) {
             opened = true;
             if (Files.exists(client.gameDirectory.toPath().resolve("overflight-autoshot-newworld"))) {
                 // A clean checkout (CI) has no world: make a creative one.
                 freshWorld = true;
-                net.minecraft.core.RegistryAccess.RegistryHolder holder = net.minecraft.core.RegistryAccess.builtin();
-                net.minecraft.world.level.LevelSettings settings = new net.minecraft.world.level.LevelSettings(
-                        "Autoshot", net.minecraft.world.level.GameType.CREATIVE, false,
-                        net.minecraft.world.Difficulty.PEACEFUL, true, new net.minecraft.world.level.GameRules(),
-                        net.minecraft.world.level.DataPackConfig.DEFAULT);
+                net.minecraft.util.registry.DynamicRegistries.Impl holder = net.minecraft.util.registry.DynamicRegistries.builtin();
+                net.minecraft.world.WorldSettings settings = new net.minecraft.world.WorldSettings(
+                        "Autoshot", net.minecraft.world.GameType.CREATIVE, false,
+                        net.minecraft.world.Difficulty.PEACEFUL, true, new net.minecraft.world.GameRules(),
+                        net.minecraft.util.datafix.codec.DatapackCodec.DEFAULT);
                 client.createLevel("Autoshot", settings, holder,
-                        net.minecraft.world.level.levelgen.WorldGenSettings.makeDefault(
-                                holder.registryOrThrow(net.minecraft.core.Registry.DIMENSION_TYPE_REGISTRY),
-                                holder.registryOrThrow(net.minecraft.core.Registry.BIOME_REGISTRY),
-                                holder.registryOrThrow(net.minecraft.core.Registry.NOISE_GENERATOR_SETTINGS_REGISTRY)));
+                        net.minecraft.world.gen.settings.DimensionGeneratorSettings.makeDefault(
+                                holder.registryOrThrow(net.minecraft.util.registry.Registry.DIMENSION_TYPE_REGISTRY),
+                                holder.registryOrThrow(net.minecraft.util.registry.Registry.BIOME_REGISTRY),
+                                holder.registryOrThrow(net.minecraft.util.registry.Registry.NOISE_GENERATOR_SETTINGS_REGISTRY)));
             } else {
                 client.loadLevel("New World");
             }
@@ -144,12 +144,12 @@ final class DevAutoShot {
         LOGGER.info("Autoshot {}", name);
         try {
             try {
-                Screenshot.class.getMethod("grab", Minecraft.class, boolean.class)
+                ScreenShotHelper.class.getMethod("grab", Minecraft.class, boolean.class)
                         .invoke(null, client, false);
             } catch (NoSuchMethodException older) {
                 Object target = Minecraft.class.getMethod("getMainRenderTarget").invoke(client);
                 java.util.function.Consumer<Object> ignore = message -> { };
-                for (java.lang.reflect.Method method : Screenshot.class.getMethods()) {
+                for (java.lang.reflect.Method method : ScreenShotHelper.class.getMethods()) {
                     if (method.getName().equals("grab") && method.getParameterCount() == 3) {
                         method.invoke(null, client.gameDirectory, target, ignore);
                         return;

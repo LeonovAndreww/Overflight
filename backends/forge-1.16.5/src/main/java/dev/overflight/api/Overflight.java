@@ -7,9 +7,9 @@ import dev.overflight.core.traffic.AircraftCatalog;
 import dev.overflight.core.traffic.AircraftType;
 import dev.overflight.core.traffic.Flight;
 import dev.overflight.core.traffic.ManualTraffic;
-import dev.overflight.fabric.SkyRenderer;
+import dev.overflight.forge.SkyRenderer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.world.ClientWorld;
 
 import java.util.Collections;
 import java.util.List;
@@ -84,7 +84,7 @@ public final class Overflight {
      * position at any moment, past or future, and it will answer.
      */
     public static List<Flight> flightsNear(double x, double z, double radiusM) {
-        ClientLevel level = level();
+        ClientWorld level = level();
         if (renderer == null || level == null) {
             return Collections.emptyList();
         }
@@ -115,7 +115,7 @@ public final class Overflight {
      */
     public static Flight spawn(String typeId, double overX, double overZ, int flightLevel,
                                double headingDeg, Flight.Condition condition) {
-        ClientLevel level = level();
+        ClientWorld level = level();
         AircraftType type = CATALOG.byId(typeId);
         if (renderer == null || level == null || type == null) {
             return null;
@@ -147,7 +147,7 @@ public final class Overflight {
      * What the air is doing at a point, and what an aircraft would leave there.
      */
     public static Air airAt(double x, double z, int flightLevel) {
-        ClientLevel level = level();
+        ClientWorld level = level();
         double altitude = Isa.flightLevelToMetres(flightLevel);
         double temperature = Isa.temperature(altitude);
         double pressure = Isa.pressure(altitude);
@@ -190,12 +190,12 @@ public final class Overflight {
         }
     }
 
-    private static ClientLevel level() {
+    private static ClientWorld level() {
         Minecraft client = Minecraft.getInstance();
         return client == null ? null : client.level;
     }
 
-    private static double timeOf(ClientLevel level) {
+    private static double timeOf(ClientWorld level) {
         return level.getGameTime() / TICKS_PER_SECOND;
     }
 }

@@ -1,8 +1,8 @@
 package dev.overflight.forge;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.biome.Biome;
+import net.minecraft.client.world.ClientWorld;
 
 /**
  * How hard the ground below is pushing air upwards.
@@ -37,7 +37,7 @@ public final class SurfaceConvection {
 		return current;
 	}
 
-	public void update(ClientLevel level, double x, double y, double z, long gameTime) {
+	public void update(ClientWorld level, double x, double y, double z, long gameTime) {
 		if (level == null || gameTime - lastSampledTick < INTERVAL_TICKS) {
 			return;
 		}
@@ -67,7 +67,7 @@ public final class SurfaceConvection {
 	 */
 	private static double convectionOf(Biome biome) {
 		double temperature = biome.getBaseTemperature();
-		if (biome.getPrecipitation() != net.minecraft.world.level.biome.Biome.Precipitation.NONE) {
+		if (biome.getPrecipitation() != net.minecraft.world.biome.Biome.RainType.NONE) {
 			// Warmer and wetter carries more moisture higher.
 			double warmth = clamp((temperature - 0.4) / 0.7, 0.0, 1.0);
 			return 0.62 + 0.28 * warmth;

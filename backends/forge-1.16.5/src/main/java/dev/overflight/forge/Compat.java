@@ -3,9 +3,9 @@ package dev.overflight.forge;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
-import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.command.CommandSource;
+import net.minecraft.command.Commands;
+import net.minecraft.client.world.ClientWorld;
 
 /** The handful of names that differ between game versions, for Forge 1.16.5. */
 final class Compat {
@@ -16,25 +16,25 @@ final class Compat {
 	private Compat() {}
 
 	/** Ticks since the world began, on the overworld's clock. */
-	static long dayTime(ClientLevel level) {
+	static long dayTime(ClientWorld level) {
 		return level.getDayTime();
 	}
 
 	/** Chat feedback for a command, not broadcast to operators. */
-	static void feedback(CommandSourceStack source, net.minecraft.network.chat.Component text) {
+	static void feedback(CommandSource source, net.minecraft.util.text.ITextComponent text) {
 		source.sendSuccess(text, false);
 	}
 
 	/** The world a client command was run in. */
-	static ClientLevel levelOf(CommandSourceStack source) {
+	static ClientWorld levelOf(CommandSource source) {
 		return net.minecraft.client.Minecraft.getInstance().level;
 	}
 
-	static LiteralArgumentBuilder<CommandSourceStack> literal(String name) {
+	static LiteralArgumentBuilder<CommandSource> literal(String name) {
 		return Commands.literal(name);
 	}
 
-	static <T> RequiredArgumentBuilder<CommandSourceStack, T> argument(
+	static <T> RequiredArgumentBuilder<CommandSource, T> argument(
 			String name, ArgumentType<T> type) {
 		return Commands.argument(name, type);
 	}
@@ -45,11 +45,11 @@ final class Compat {
 	 * and the sky light. This version has no sky-light colour of its own, so
 	 * the sky's colour lightened toward white stands in for it.
 	 */
-	static void skyColours(net.minecraft.client.multiplayer.ClientLevel level,
-			net.minecraft.client.Camera camera, float partialTick, int[] out) {
+	static void skyColours(net.minecraft.client.world.ClientWorld level,
+			net.minecraft.client.renderer.ActiveRenderInfo camera, float partialTick, int[] out) {
 		float[] glow = level.effects().getSunriseColor(level.getTimeOfDay(partialTick), partialTick);
 		out[0] = glow == null ? 0 : argb(glow[3], glow[0], glow[1], glow[2]);
-		net.minecraft.world.phys.Vec3 sky = level.getSkyColor(camera.getBlockPosition(), partialTick);
+		net.minecraft.util.math.vector.Vector3d sky = level.getSkyColor(camera.getBlockPosition(), partialTick);
 		out[1] = argb(1.0f, (float) sky.x, (float) sky.y, (float) sky.z);
 		out[2] = argb(1.0f, 0.5f + 0.5f * (float) sky.x, 0.5f + 0.5f * (float) sky.y,
 				0.5f + 0.5f * (float) sky.z);

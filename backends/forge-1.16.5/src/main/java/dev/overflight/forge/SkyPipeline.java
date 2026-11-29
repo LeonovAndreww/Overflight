@@ -1,7 +1,7 @@
 package dev.overflight.forge;
 
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ResourceLocation;
 
 /**
  * The render type the ordinary (non-sky) path draws through on 1.19.4.

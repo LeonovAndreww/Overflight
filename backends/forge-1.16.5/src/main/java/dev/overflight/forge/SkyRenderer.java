@@ -1,7 +1,7 @@
 package dev.overflight.forge;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.blaze3d.vertex.IVertexBuilder;
 import dev.overflight.core.atmo.HumidityField;
 import dev.overflight.core.atmo.Illumination;
 import dev.overflight.core.atmo.Isa;
@@ -20,14 +20,14 @@ import dev.overflight.core.trail.SkyCover;
 import dev.overflight.core.trail.Trail;
 import dev.overflight.core.trail.TrailSampler;
 import dev.overflight.core.trail.TrailSettings;
-import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.DimensionType;
+import net.minecraft.util.math.vector.Vector3d;
 
 import java.util.List;
 
@@ -206,7 +206,7 @@ public final class SkyRenderer {
         return lastQuadCount;
     }
 
-    public static long seedForLevel(ClientLevel level) {
+    public static long seedForLevel(ClientWorld level) {
         return seedFor(level);
     }
 
@@ -221,7 +221,7 @@ public final class SkyRenderer {
      * context is the one thing that differs between game versions. Everything
      * here is the same on all of them.
      */
-    public void extract(ClientLevel level, Camera camera, float partialTick) {
+    public void extract(ClientWorld level, ActiveRenderInfo camera, float partialTick) {
         frame++;
         if (!config.enabled || level == null || camera == null) {
             // Restart the fade clock: after a long pause the next frame's dt
@@ -250,7 +250,7 @@ public final class SkyRenderer {
         // together see the same aircraft without a packet passing between them.
         double timeS = (level.getGameTime() + partialTick) / TICKS_PER_SECOND;
 
-        Vec3 eye = camera.getPosition();
+        Vector3d eye = camera.getPosition();
         double rain = level.getRainLevel(partialTick);
         surface.update(level, eye.x, eye.y, eye.z, level.getGameTime());
         double convection = surface.value();
@@ -297,9 +297,9 @@ public final class SkyRenderer {
                 ? 1.0f : 0.0f;
         // Blindness swallows the sky in fog too (the Darkness effect only
         // exists from 1.19).
-        if (camera.getEntity() instanceof net.minecraft.world.entity.LivingEntity
-                && ((net.minecraft.world.entity.LivingEntity) camera.getEntity())
-                        .hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) {
+        if (camera.getEntity() instanceof net.minecraft.entity.LivingEntity
+                && ((net.minecraft.entity.LivingEntity) camera.getEntity())
+                        .hasEffect(net.minecraft.potion.Effects.BLINDNESS)) {
             submerged = 0.0f;
         }
         long now = System.nanoTime();
@@ -421,9 +421,9 @@ public final class SkyRenderer {
      * so that sprites off screen are not built and nothing is drawn thinner
      * than a pixel.
      */
-    private void aimAt(Camera camera) {
+    private void aimAt(ActiveRenderInfo camera) {
         Minecraft client = Minecraft.getInstance();
-        com.mojang.math.Vector3f forward = camera.getLookVector();
+        net.minecraft.util.math.vector.Vector3f forward = camera.getLookVector();
         double fov = Math.toRadians(client.options.fov);
         double height = Math.max(client.getWindow().getHeight(), 1);
         double aspect = client.getWindow().getWidth() / height;
@@ -674,7 +674,7 @@ public final class SkyRenderer {
      * Vertices for the sky-phase pipeline: position, texture coordinate and
      * colour, already relative to the camera, which is how the sky is drawn.
      */
-    static void emitSky(MeshBuffer mesh, VertexConsumer consumer) {
+    static void emitSky(MeshBuffer mesh, IVertexBuilder consumer) {
         float[] positions = mesh.positions();
         float[] uvs = mesh.uvs();
         float[] colours = mesh.colours();
@@ -740,11 +740,11 @@ public final class SkyRenderer {
         return skyPhaseSeen;
     }
 
-    static void emit(MeshBuffer mesh, PoseStack.Pose pose, VertexConsumer consumer) {
+    static void emit(MeshBuffer mesh, MatrixStack.Pose pose, IVertexBuilder consumer) {
         emit(mesh, pose, consumer, additive());
     }
 
-    static void emit(MeshBuffer mesh, PoseStack.Pose pose, VertexConsumer consumer,
+    static void emit(MeshBuffer mesh, MatrixStack.Pose pose, IVertexBuilder consumer,
                      boolean premultiply) {
         float[] positions = mesh.positions();
         float[] uvs = mesh.uvs();
@@ -760,7 +760,7 @@ public final class SkyRenderer {
             // the colour gives back the faintness, and leaving alpha at one
             // keeps every fragment clear of the 0.1 cutout.
             float scale = premultiply ? alpha : 1.0f;
-            VertexConsumer vertex = consumer
+            IVertexBuilder vertex = consumer
                     .vertex(pose.pose(), positions[p], positions[p + 1], positions[p + 2])
                     .color(colours[c] * scale, colours[c + 1] * scale,
                             colours[c + 2] * scale, premultiply ? 1.0f : alpha)
@@ -794,7 +794,7 @@ public final class SkyRenderer {
      * dimension, so the ambient sky already agrees everywhere without the server
      * needing this mod at all.
      */
-    private static long seedFor(ClientLevel level) {
+    private static long seedFor(ClientWorld level) {
         return level.dimension().location().toString().hashCode() * 0x9E3779B97F4A7C15L;
     }
 }
