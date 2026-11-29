@@ -7,6 +7,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AircraftCatalogTest {
     @Test
@@ -30,5 +31,11 @@ class AircraftCatalogTest {
         }
         // 18 of ~94 -> about 19 %; the broken version always returned the last type.
         assertEquals(0.19, widebody / 4000.0, 0.04);
+    }
+
+    @Test
+    void emptyCatalogIsRejectedUpFront() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new AircraftCatalog(new java.util.ArrayList<AircraftType>()));
     }
 }
