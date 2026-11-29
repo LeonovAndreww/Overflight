@@ -28,6 +28,9 @@ public final class Flight {
     public final int formationSize;
     /** What the aircraft is doing to its exhaust. Ordinary traffic is always {@link Condition#NORMAL}. */
     public final Condition condition;
+    /** sin and cos of the heading, kept because every frame asks for them for every flight. */
+    private final double sinHeading;
+    private final double cosHeading;
 
     /**
      * Whether the aircraft is flying normally or trailing something other than
@@ -64,6 +67,8 @@ public final class Flight {
         this.formationIndex = formationIndex;
         this.formationSize = formationSize;
         this.condition = condition;
+        this.sinHeading = StrictMath.sin(heading);
+        this.cosHeading = StrictMath.cos(heading);
     }
 
     public boolean airborneAt(double timeS) {
@@ -76,12 +81,12 @@ public final class Flight {
     }
 
     public double xAt(double timeS) {
-        return startX + StrictMath.sin(heading) * distanceAt(timeS);
+        return startX + sinHeading * distanceAt(timeS);
     }
 
     /** North is negative Z in Minecraft, hence the sign. */
     public double zAt(double timeS) {
-        return startZ - StrictMath.cos(heading) * distanceAt(timeS);
+        return startZ - cosHeading * distanceAt(timeS);
     }
 
     /**
@@ -109,8 +114,8 @@ public final class Flight {
             return Double.MAX_VALUE;
         }
 
-        double dirX = StrictMath.sin(heading) * groundSpeedMs;
-        double dirZ = -StrictMath.cos(heading) * groundSpeedMs;
+        double dirX = sinHeading * groundSpeedMs;
+        double dirZ = -cosHeading * groundSpeedMs;
         double offsetX = startX - x;
         double offsetZ = startZ - z;
 
