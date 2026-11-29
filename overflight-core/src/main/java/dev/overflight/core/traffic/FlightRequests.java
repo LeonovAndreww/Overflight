@@ -24,7 +24,14 @@ public final class FlightRequests {
     /** Same ceiling as the commands; a packet from a server is not trusted to respect it. */
     public static final int MAX_COUNT = 24;
 
+    /** Highest flight level a request may ask for (FL600, above any aircraft type). */
+    public static final int MAX_FLIGHT_LEVEL = 600;
+
     private FlightRequests() {}
+
+    private static boolean finite(double v) {
+        return !Double.isNaN(v) && !Double.isInfinite(v);
+    }
 
     /**
      * @param flightLevel hundreds of feet, or 0 for the middle of the type's band
@@ -35,12 +42,13 @@ public final class FlightRequests {
                                      Flight.Condition condition, int count,
                                      String formation, double timeS, long idBase) {
         List<Flight> flights = new ArrayList<Flight>();
-        if (type == null || count < 1) {
+        if (type == null || count < 1 || !finite(overX) || !finite(overZ)
+                || !finite(headingDeg) || !finite(timeS)) {
             return flights;
         }
 
         count = Math.min(count, MAX_COUNT);
-        int level = flightLevel > 0 ? flightLevel
+        int level = flightLevel > 0 ? Math.min(flightLevel, MAX_FLIGHT_LEVEL)
                 : (type.minFlightLevel + type.maxFlightLevel) / 2;
         double altitude = Isa.flightLevelToMetres(level);
         double speed = type.trueAirspeed(Isa.temperature(altitude));
@@ -79,7 +87,7 @@ public final class FlightRequests {
 
     /** Seconds until the leader reaches the point it was aimed at. */
     public static long secondsToOverhead(AircraftType type, int flightLevel) {
-        int level = flightLevel > 0 ? flightLevel
+        int level = flightLevel > 0 ? Math.min(flightLevel, MAX_FLIGHT_LEVEL)
                 : (type.minFlightLevel + type.maxFlightLevel) / 2;
         double altitude = Isa.flightLevelToMetres(level);
         double speed = type.trueAirspeed(Isa.temperature(altitude));

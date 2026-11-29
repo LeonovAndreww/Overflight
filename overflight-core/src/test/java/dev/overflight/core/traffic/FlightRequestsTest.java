@@ -85,4 +85,20 @@ class FlightRequestsTest {
                 Flight.Condition.NORMAL, Integer.MAX_VALUE, "vee", 0.0, 1L);
         assertEquals(FlightRequests.MAX_COUNT, flights.size());
     }
+
+    @Test
+    @DisplayName("absurd flight level and non-finite numbers give finite flights or none")
+    void hostileNumbers() {
+        List<Flight> high = FlightRequests.build(TYPE, 0.0, 0.0, Integer.MAX_VALUE, 0.0,
+                Flight.Condition.NORMAL, 3, "vee", 0.0, 1L);
+        assertEquals(3, high.size());
+        for (Flight f : high) {
+            assertTrue(Double.isFinite(f.xAt(0.0)) && Double.isFinite(f.zAt(0.0)));
+        }
+        assertTrue(FlightRequests.build(TYPE, Double.NaN, 0.0, 350, 0.0,
+                Flight.Condition.NORMAL, 1, "vee", 0.0, 1L).isEmpty());
+        assertTrue(FlightRequests.build(TYPE, 0.0, 0.0, 350, Double.POSITIVE_INFINITY,
+                Flight.Condition.NORMAL, 1, "vee", 0.0, 1L).isEmpty());
+        assertTrue(FlightRequests.secondsToOverhead(TYPE, Integer.MAX_VALUE) > 0);
+    }
 }
