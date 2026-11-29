@@ -21,11 +21,14 @@ public class Overflight17 {
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
+        cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new AirspaceReplay());
         proxy.init(event);
     }
 
     @Mod.EventHandler
     public void serverStarting(FMLServerStartingEvent event) {
+        // A singleplayer world reopened in the same game must not inherit another world's aircraft.
+        AirspaceReplay.clear();
         proxy.serverStarting(event);
     }
 }
