@@ -24,8 +24,8 @@ public final class FlightRequests {
     /** Same ceiling as the commands; a packet from a server is not trusted to respect it. */
     public static final int MAX_COUNT = 24;
 
-    /** Highest flight level a request may ask for (FL600, above any aircraft type). */
-    public static final int MAX_FLIGHT_LEVEL = 600;
+    /** Highest flight level a request may ask for; matches the FL ceiling of the commands (50..700). */
+    public static final int MAX_FLIGHT_LEVEL = 700;
 
     private FlightRequests() {}
 
