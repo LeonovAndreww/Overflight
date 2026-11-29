@@ -117,6 +117,7 @@ public class OverflightClient implements ClientModInitializer {
 		for (int i = 0; i < flights.size(); i++) {
 			renderer.manualTraffic().add(flights.get(i));
 		}
+		LOGGER.info("Airspace request received: {} flight(s), issued at tick {}", flights.size(), tick);
 	}
 
 	/** The live renderer, or null before the client has finished starting. */

@@ -23,6 +23,8 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Collection;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Server commands: the sky as everyone sees it.
@@ -44,6 +46,8 @@ public final class AirspaceCommands {
      */
     private static final int PERMISSION =
             2;
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(OverflightCommon.MOD_ID);
 
     /** What has been put in the sky on this server, for players who join later. */
     private static final AirspaceLog LOG = new AirspaceLog();
@@ -70,8 +74,13 @@ public final class AirspaceCommands {
         if (player.hasDisconnected() || !ServerPlayNetworking.canSend(player, AirspacePayload.TYPE)) {
             return;
         }
-        for (AirspaceLog.Request request : LOG.active(gameTick(server))) {
+        List<AirspaceLog.Request> active = LOG.active(gameTick(server));
+        for (AirspaceLog.Request request : active) {
             ServerPlayNetworking.send(player, AirspacePayload.TYPE, AirspacePayload.spawn(request).toBuffer());
+        }
+        if (!active.isEmpty()) {
+            LOGGER.info("Replayed {} airspace request(s) to {}", active.size(),
+                    player.getScoreboardName());
         }
     }
 
