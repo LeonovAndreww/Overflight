@@ -188,7 +188,8 @@ public final class SkyRenderer {
     public void extract(Minecraft mc, float partialTick) {
         WorldClient level = mc.theWorld;
         Entity camera = mc.renderViewEntity;
-        if (!config.enabled || level == null || camera == null) {
+        if (!config.enabled || level == null || camera == null
+                || level.provider.hasNoSky) {
             lastClearNanos = 0L;
             clearMeshes();
             return;
