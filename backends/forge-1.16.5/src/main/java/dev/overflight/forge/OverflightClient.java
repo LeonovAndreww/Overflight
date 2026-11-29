@@ -77,7 +77,8 @@ public class OverflightClient {
 			return;
 		}
 		int count = Math.max(1, Math.min(payload.count(), MAX_PER_REQUEST));
-		int flightLevel = Math.max(50, Math.min(payload.flightLevel(), 700));
+		// 0 means "the middle of the type's band"; FlightRequests resolves it.
+		int flightLevel = payload.flightLevel() <= 0 ? 0 : Math.max(50, Math.min(payload.flightLevel(), 700));
 
 		double timeS = level.getGameTime() / TICKS_PER_SECOND;
 		Flight.Condition[] conditions = Flight.Condition.values();
