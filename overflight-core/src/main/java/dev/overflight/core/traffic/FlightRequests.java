@@ -21,6 +21,9 @@ public final class FlightRequests {
     /** Spacing between formation members, in wingspans. */
     private static final double SPACING_WINGSPANS = 3.0;
 
+    /** Same ceiling as the commands; a packet from a server is not trusted to respect it. */
+    public static final int MAX_COUNT = 24;
+
     private FlightRequests() {}
 
     /**
@@ -36,6 +39,7 @@ public final class FlightRequests {
             return flights;
         }
 
+        count = Math.min(count, MAX_COUNT);
         int level = flightLevel > 0 ? flightLevel
                 : (type.minFlightLevel + type.maxFlightLevel) / 2;
         double altitude = Isa.flightLevelToMetres(level);
