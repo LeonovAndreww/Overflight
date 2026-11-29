@@ -36,9 +36,13 @@ public record AirspacePayload(
 
     // createType() takes a path and puts it under minecraft:, so a mod has to
     // build the identifier itself or end up with a colon inside the path.
+    // "airspace_v2" since the payload gained the issue tick: here a payload is decoded
+    // as part of the packet, and a 0.2.0 client would be disconnected for the bytes it
+    // does not read. Under the new name it simply never hears the request, as if it had
+    // no Overflight, instead of being thrown off the server.
     public static final CustomPacketPayload.Type<AirspacePayload> TYPE =
             new CustomPacketPayload.Type<>(
-                    Identifier.fromNamespaceAndPath(OverflightCommon.MOD_ID, "airspace"));
+                    Identifier.fromNamespaceAndPath(OverflightCommon.MOD_ID, "airspace_v2"));
 
     public static final StreamCodec<FriendlyByteBuf, AirspacePayload> CODEC =
             CustomPacketPayload.codec(AirspacePayload::write, AirspacePayload::new);
