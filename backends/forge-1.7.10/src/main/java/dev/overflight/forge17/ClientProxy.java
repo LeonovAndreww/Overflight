@@ -25,4 +25,10 @@ public class ClientProxy extends CommonProxy {
             AirspaceClient.drain();
         }
     }
+
+    /** Hand-placed flights belong to the world they were made in; the clear goes through the queue, off the network thread. */
+    @SubscribeEvent
+    public void onDisconnect(cpw.mods.fml.common.network.FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
+        AirspaceClient.enqueue(AirspaceMessage.clearAll());
+    }
 }
