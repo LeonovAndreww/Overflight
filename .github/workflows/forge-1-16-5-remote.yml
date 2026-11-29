@@ -1,0 +1,74 @@
+name: forge-1-16-5-remote
+
+# Forge 1.16.5 client joining a dedicated server with the mod; a server-side /airspace spawn
+# must reach the client over the mod's channel. Manual only.
+on:
+  workflow_dispatch:
+    inputs:
+      time:
+        description: 'World time (ticks) for the shots'
+        default: '6000'
+
+jobs:
+  forge-1-16-5-remote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+          build-root-directory: backends/forge-1.16.5
+      - name: Install Mesa and Xvfb
+        run: sudo apt-get update || true; sudo apt-get install -y xvfb x11-xserver-utils libgl1-mesa-dri mesa-utils libopenal1
+      - name: Prepare run directories
+        run: |
+          mkdir -p backends/forge-1.16.5/run backends/forge-1.16.5/run-server
+          echo "eula=true" > backends/forge-1.16.5/run-server/eula.txt
+          printf 'online-mode=false\nlevel-type=flat\ngamemode=creative\nserver-port=25565\n' > backends/forge-1.16.5/run-server/server.properties
+          echo "remote ${{ github.event.inputs.time }}" > backends/forge-1.16.5/run/overflight-autoshot
+          echo "onboardAccessibility:false" > backends/forge-1.16.5/run/options.txt
+      - name: Start server
+        working-directory: backends/forge-1.16.5
+        run: |
+          mkfifo ../../console
+          exec 3<>../../console
+          timeout 2400 ./gradlew runServer --no-daemon -PkeepDevShot \
+            -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64 < ../../console > ../../server.log 2>&1 &
+          for i in $(seq 1 240); do grep -q "Done (" ../../server.log && break; sleep 5; done
+          grep -q "Done (" ../../server.log
+          echo "time set ${{ github.event.inputs.time }}" >&3
+          (
+            for i in $(seq 1 600); do grep -q "joined the game" ../../server.log && break; sleep 2; done
+            sleep 3
+            echo "airspace spawn airliner_widebody 380 90 smoking" >&3
+          ) &
+      - name: Run client
+        working-directory: backends/forge-1.16.5
+        shell: bash
+        run: |
+          set -o pipefail
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" \
+            ./gradlew runClient --no-daemon -PkeepDevShot -PclothRuntime \
+            -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64 | tee ../../client.log || true
+          grep -q "Autoshot: done" ../../client.log
+          grep -q "Remote join: true" ../../client.log
+          grep -q "Sky hook seen: true" ../../client.log
+          grep -q "Airspace request received: 1 flight" ../../client.log
+      - name: Stop server
+        if: always()
+        run: echo stop >> console || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-1-16-5-remote
+          path: |
+            client.log
+            server.log
+            backends/forge-1.16.5/run/screenshots/
