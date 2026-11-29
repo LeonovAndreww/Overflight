@@ -127,6 +127,12 @@ each client builds the same flight with the same code. Positions are never sent
 and nothing is streamed. Players without the mod are skipped, and the command
 says so if that turns out to be everyone.
 
+The server remembers the requests it sent (the last 64, each until its aircraft
+have landed and their trails have had six hours to fade) and replays them to a
+player who joins later. Each request carries the game tick it was issued at, so
+the late joiner builds the same flights, in the same places, as everyone who saw
+it live. `/airspace clear` and a server restart forget them.
+
 ## Configuration
 
 `config/overflight.json`, written on first launch. With Mod Menu and Cloth
