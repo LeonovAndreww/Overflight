@@ -665,3 +665,8 @@
 - В `backends/forge-1.12.2` добавлен `dev.overflight.api.Overflight` (порт из 1.7.10: `theWorld`→`world`), `ClientInit` вызывает `Overflight.install(SkyRenderer.get())`.
 - Проверка: CI job `forge-1-12-2` зелёный (первый заход упал на `theWorld` — исправлено). Локально собрать нельзя: нет Zulu 8 для toolchain. В игре вызовы API не проверялись (ручной client-job запускает все ручные job'ы сразу, ради этого не гонял).
 - Дальше: экран настроек и `/airspace` для 1.12.2; запуск релизного jar без `-PkeepDevShot`.
+
+## 2026-11-28 (проход 126) — агент, релизный jar Forge 1.12.2
+- Новый ручной CI-job `forge-1-12-2-release`: собирает релизный jar (проверяет, что DevAutoShot в нём нет), ставит настоящий Forge 1.12.2 через portablemc + MixinBooter 12.3 с Modrinth, запускает под Xvfb/llvmpipe 7 минут.
+- Проверка: run 46209953818, job зелёный; в логе MixinBooter подхватил манифест мода, `Overflight client initialised`, мод в списке из 6, ошибок миксина/NoClassDefFound нет. Содержимое jar просмотрено: refmap с SRG-именем `func_174976_a`, `MixinConfigs` в манифесте.
+- Не проверено: сама отрисовка следов в релизной сборке (нет мира, DevAutoShot вырезан). Дальше: экран настроек и `/airspace` для 1.12.2.
