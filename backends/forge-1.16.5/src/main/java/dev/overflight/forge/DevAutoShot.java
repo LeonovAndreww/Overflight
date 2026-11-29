@@ -85,8 +85,8 @@ final class DevAutoShot {
             if (freshWorld) {
                 // Above the trees: the spawn point of a fresh world is often in a forest.
                 // Spectator, so the camera hangs there instead of dropping into the crowns.
-                runOnServer(client, "gamemode spectator @s");
-                runOnServer(client, "tp @s ~ 200 ~");
+                runOnServer(client, "gamemode spectator " + client.player.getGameProfile().getName());
+                runOnServer(client, "execute as " + client.player.getGameProfile().getName() + " at @s run tp @s ~ 200 ~");
             }
         }
         if (ticks == 5) {
