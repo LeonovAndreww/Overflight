@@ -113,4 +113,14 @@ class FlightRequestsTest {
         assertEquals(a.get(0).altitudeM, b.get(0).altitudeM, 1e-9);
         assertEquals(dev.overflight.core.atmo.Isa.flightLevelToMetres(700), a.get(0).altitudeM, 1e-6);
     }
+
+    @Test
+    @DisplayName("normaliseFormation maps unknown words to vee, as build does")
+    void normaliseFormation() {
+        assertEquals("line", FlightRequests.normaliseFormation("LINE"));
+        assertEquals("echelon", FlightRequests.normaliseFormation("Echelon"));
+        assertEquals("vee", FlightRequests.normaliseFormation("vee"));
+        assertEquals("vee", FlightRequests.normaliseFormation("foo"));
+        assertEquals("vee", FlightRequests.normaliseFormation(null));
+    }
 }

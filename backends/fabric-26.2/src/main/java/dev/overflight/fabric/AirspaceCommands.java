@@ -123,7 +123,7 @@ public final class AirspaceCommands {
     private static int convoy(CommandContext<CommandSourceStack> context, int count,
                               String typeId, String formation) {
         return send(context, typeId, 0, 90.0, Flight.Condition.NORMAL, count, formation,
-                "Put a " + formation + " of " + count + " " + typeId + " over the sky");
+                "Put a " + dev.overflight.core.traffic.FlightRequests.normaliseFormation(formation) + " of " + count + " " + typeId + " over the sky");
     }
 
     private static int send(CommandContext<CommandSourceStack> context, String typeId,
