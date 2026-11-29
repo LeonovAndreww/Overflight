@@ -224,7 +224,9 @@ public final class SkyRenderer {
      */
     public void extract(ClientLevel level, Camera camera, float partialTick) {
         frame++;
-        if (!config.enabled || level == null || camera == null) {
+        if (!config.enabled || level == null || camera == null
+                || !level.dimensionType().hasSkyLight()) {
+            // No sky in the Nether or the End: nothing to draw trails on.
             // Restart the fade clock: after a long pause the next frame's dt
             // would otherwise jump the fade almost to its target at once.
             lastClearNanos = 0L;
