@@ -481,8 +481,8 @@ jobs:
           mkfifo ../../console
           exec 3<>../../console
           timeout 1500 ./gradlew runServer --no-daemon < ../../console > ../../server.log 2>&1 &
-          # RetroFuturaGradle asks about online mode first.
-          echo n >&3
+          # RetroFuturaGradle asks about online mode and the EULA first.
+          echo n >&3; echo y >&3
           for i in $(seq 1 240); do grep -q "Done (" ../../server.log && break; sleep 5; done
           grep -q "Done (" ../../server.log
           for c in "airspace spawn airliner_narrowbody 350 90" "airspace convoy 3 airliner_narrowbody vee" "airspace clear" "airspace spawn nonsense"; do
