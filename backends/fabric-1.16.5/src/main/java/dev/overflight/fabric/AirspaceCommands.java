@@ -20,9 +20,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Collection;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.List;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -62,11 +66,10 @@ public final class AirspaceCommands {
         // client says it can hear the channel, the requests still in the air are replayed.
         S2CPlayChannelEvents.REGISTER.register((handler, sender, server, channels) -> {
             if (channels.contains(AirspacePayload.TYPE)) {
-                ServerPlayer player = handler.player;
                 // Queued, never run inline: the event can fire while the player is still being
                 // placed (Quilt does), when asking whether they can receive throws. tell()
                 // always waits for the next task slot, unlike execute() on the server thread.
-                server.tell(new TickTask(server.getTickCount(), () -> replay(server, player)));
+                server.tell(new TickTask(server.getTickCount(), () -> replay(server, handler)));
             }
         });
         // The log belongs to one server run; a singleplayer world reopened in the same game
@@ -74,7 +77,15 @@ public final class AirspaceCommands {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> LOG.clear());
     }
 
-    private static void replay(MinecraftServer server, ServerPlayer player) {
+    /**
+     * Connections already given the replay. A client may register its channels more than once
+     * (1.20.1 does it twice on join), and every repeat would double the aircraft. Server thread only.
+     */
+    private static final Set<ServerGamePacketListenerImpl> REPLAYED =
+            Collections.newSetFromMap(new WeakHashMap<ServerGamePacketListenerImpl, Boolean>());
+
+    private static void replay(MinecraftServer server, ServerGamePacketListenerImpl handler) {
+        ServerPlayer player = handler.player;
         // Whatever goes wrong here must not stand between a player and the server.
         try {
             if (player.hasDisconnected() || !ServerPlayNetworking.canSend(player, AirspacePayload.TYPE)) {
@@ -83,6 +94,9 @@ public final class AirspaceCommands {
         } catch (RuntimeException e) {
             LOGGER.warn("Could not tell whether {} can receive airspace requests; not replaying them",
                     player.getScoreboardName(), e);
+            return;
+        }
+        if (!REPLAYED.add(handler)) {
             return;
         }
         List<AirspaceLog.Request> active = LOG.active(gameTick(server));
