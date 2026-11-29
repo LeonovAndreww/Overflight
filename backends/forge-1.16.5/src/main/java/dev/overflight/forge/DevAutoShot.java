@@ -25,6 +25,7 @@ final class DevAutoShot {
     private static int ticks = -1;
     private static boolean opened;
     private static boolean freshWorld;
+    private static boolean remote;
 
     private DevAutoShot() {}
 
@@ -46,7 +47,12 @@ final class DevAutoShot {
         // 1.19.4 has no --quickPlaySingleplayer, so open the dev world from the title screen.
         if (!opened && client.level == null && client.screen instanceof net.minecraft.client.gui.screen.MainMenuScreen) {
             opened = true;
-            if (Files.exists(client.gameDirectory.toPath().resolve("overflight-autoshot-newworld"))) {
+            if (flagText(client).startsWith("remote")) {
+                // A dedicated server on this machine (CI): join it instead of making a world.
+                remote = true;
+                client.setScreen(new net.minecraft.client.gui.screen.ConnectingScreen(
+                        client.screen, client, "127.0.0.1", 25565));
+            } else if (Files.exists(client.gameDirectory.toPath().resolve("overflight-autoshot-newworld"))) {
                 // A clean checkout (CI) has no world: make a creative one.
                 freshWorld = true;
                 net.minecraft.util.registry.DynamicRegistries.Impl holder = net.minecraft.util.registry.DynamicRegistries.builtin();
@@ -69,6 +75,7 @@ final class DevAutoShot {
         }
         ticks++;
         if (ticks == 1) {
+            LOGGER.info("Remote join: {}", remote && client.getSingleplayerServer() == null);
             renderer.config().preset = "fancy";
             renderer.config().traffic.preset = "busy";
             renderer.config().applyPreset();
@@ -126,6 +133,7 @@ final class DevAutoShot {
             shoot(client, "3-horizon-with-sky");
         }
         if (ticks == 400) {
+            LOGGER.info("Autoshot: done");
             client.stop();
         }
     }
@@ -142,10 +150,19 @@ final class DevAutoShot {
         server.execute(() -> server.getCommands().performCommand(server.createCommandSourceStack(), command));
     }
 
+    private static String flagText(Minecraft client) {
+        try {
+            return new String(Files.readAllBytes(client.gameDirectory.toPath().resolve("overflight-autoshot")),
+                    java.nio.charset.StandardCharsets.UTF_8).trim();
+        } catch (java.io.IOException e) {
+            return "";
+        }
+    }
+
     /** Game time to shoot at: the flag file may hold a tick number, default 1000. */
     private static String startTime(Minecraft client) {
         try {
-            String text = new String(Files.readAllBytes(client.gameDirectory.toPath().resolve("overflight-autoshot")), java.nio.charset.StandardCharsets.UTF_8).trim();
+            String text = flagText(client).replace("remote", "").trim();
             if (text.matches("\\d{1,6}")) {
                 return text;
             }
