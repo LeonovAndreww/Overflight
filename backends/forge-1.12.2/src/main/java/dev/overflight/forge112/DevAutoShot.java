@@ -80,6 +80,14 @@ public final class DevAutoShot {
             handled = net.minecraftforge.client.ClientCommandHandler.instance.executeCommand(mc.player, "/overflight get");
             Overflight112.LOG.info("Command get handled: " + handled);
         }
+        if (ticks == 38) {
+            // The server command, over the integrated server and the mod's own channel back to this client.
+            net.minecraft.server.MinecraftServer server = mc.getIntegratedServer();
+            if (server != null) {
+                int ran = server.getCommandManager().executeCommand(server, "airspace spawn airliner_widebody 380 90 smoking");
+                Overflight112.LOG.info("Server command handled: " + ran);
+            }
+        }
         if (ticks == 45) {
             mc.displayGuiScreen(new ConfigScreen(null));
         }
