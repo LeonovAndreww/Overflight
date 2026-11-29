@@ -101,4 +101,16 @@ class FlightRequestsTest {
                 Flight.Condition.NORMAL, 1, "vee", 0.0, 1L).isEmpty());
         assertTrue(FlightRequests.secondsToOverhead(TYPE, Integer.MAX_VALUE) > 0);
     }
+
+    @Test
+    @DisplayName("every level the commands accept (up to FL700) is honoured, not silently lowered")
+    void commandCeilingIsHonoured() {
+        assertEquals(700, FlightRequests.MAX_FLIGHT_LEVEL);
+        List<Flight> a = FlightRequests.build(TYPE, 0.0, 0.0, 700, 0.0,
+                Flight.Condition.NORMAL, 1, "vee", 0.0, 1L);
+        List<Flight> b = FlightRequests.build(TYPE, 0.0, 0.0, 5000, 0.0,
+                Flight.Condition.NORMAL, 1, "vee", 0.0, 1L);
+        assertEquals(a.get(0).altitudeM, b.get(0).altitudeM, 1e-9);
+        assertEquals(dev.overflight.core.atmo.Isa.flightLevelToMetres(700), a.get(0).altitudeM, 1e-6);
+    }
 }
