@@ -93,7 +93,8 @@ public final class AircraftMeshBuilder {
         double dy = y - camY;
         double dz = z - camZ;
         double range = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (range > MAX_RANGE_M || range < 1.0) {
+        // Written so that NaN (a bad camera or time) draws nothing instead of a NaN mesh.
+        if (!(range <= MAX_RANGE_M) || !(range >= 1.0)) {
             return;
         }
 

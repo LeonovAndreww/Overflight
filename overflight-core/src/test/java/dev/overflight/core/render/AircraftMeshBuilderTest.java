@@ -89,4 +89,11 @@ class AircraftMeshBuilderTest {
             }
         }
     }
+
+    @Test
+    @DisplayName("a NaN camera or time draws nothing")
+    void nanInputsDrawNothing() {
+        assertEquals(0, build(flight(), 600.0, Double.NaN, 1.0).quadCount());
+        assertEquals(0, build(flight(), Double.NaN, 0.0, 1.0).quadCount());
+    }
 }
