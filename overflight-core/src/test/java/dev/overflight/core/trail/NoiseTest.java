@@ -32,4 +32,11 @@ class NoiseTest {
         double v = Noise.value(Double.NaN);
         assertTrue(Double.isNaN(v) || (v >= 0.0 && v <= 1.0));
     }
+
+    @org.junit.jupiter.api.Test
+    void nonFiniteInputStaysFinite() {
+        assertEquals(0.5, Noise.value(Double.NaN));
+        assertEquals(0.5, Noise.value(Double.POSITIVE_INFINITY));
+        assertEquals(0.0, Noise.signed(Double.NEGATIVE_INFINITY));
+    }
 }
