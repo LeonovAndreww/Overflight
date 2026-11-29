@@ -1,0 +1,97 @@
+plugins {
+	id 'java'
+	id 'net.minecraftforge.gradle' version '[5.1,5.2)'
+	id 'org.spongepowered.mixin' version '0.7.+'
+}
+
+base.archivesName = 'overflight-forge-1.16.5'
+group = 'dev.overflight'
+version = '0.2.0'
+
+// Forge 1.16.5 with the same rendering sources as the Fabric 1.16.5 backend (fixed-function
+// GL, Mojang names): only the entry points, events, commands and networking differ. It is a
+// project of its own because ForgeGradle 5 needs Gradle 7, and the game runs on Java 8.
+
+sourceSets.main.java.srcDir file('../../overflight-core/src/main/java')
+sourceSets.main.resources.srcDir file('../../overflight-core/src/main/resources')
+// The shared resources, less the contrail vertex shader (1.16.5 has no sample_lightmap.glsl
+// to import, so the Fabric backend keeps its own copy) and the mixin config, which names
+// this backend's package.
+def sharedResources = tasks.register('sharedResources', Sync) {
+	from file('../../common/resources')
+	exclude 'assets/overflight/shaders/**'
+	exclude 'overflight.mixins.json'
+	into layout.buildDirectory.dir('shared-resources')
+}
+sourceSets.main.resources.srcDir sharedResources
+
+repositories {
+	maven { name = 'Cloth Config'; url = 'https://maven.shedaniel.me/' }
+}
+
+minecraft {
+	mappings channel: 'official', version: '1.16.5'
+	runs {
+		client {
+			workingDirectory project.file('run')
+			property 'mixin.env.remapRefMap', 'true'
+			property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+			mods {
+				overflight {
+					source sourceSets.main
+				}
+			}
+		}
+		server {
+			workingDirectory project.file('run-server')
+			property 'mixin.env.remapRefMap', 'true'
+			property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+			args '--nogui'
+			mods {
+				overflight {
+					source sourceSets.main
+				}
+			}
+		}
+	}
+}
+
+mixin {
+	add sourceSets.main, 'overflight.refmap.json'
+	config 'overflight.mixins.json'
+}
+
+dependencies {
+	minecraft 'net.minecraftforge:forge:1.16.5-36.2.42'
+	annotationProcessor 'org.spongepowered:mixin:0.8.4:processor'
+	compileOnly fg.deobf('me.shedaniel.cloth:cloth-config-forge:4.17.132')
+	// Dev client only, for the CI check of the config screen: -PclothRuntime.
+	if (project.hasProperty('clothRuntime')) {
+		runtimeOnly fg.deobf('me.shedaniel.cloth:cloth-config-forge:4.17.132')
+	}
+}
+
+processResources {
+	inputs.property 'version', project.version
+	filesMatching('META-INF/mods.toml') {
+		expand 'version': project.version
+	}
+}
+
+jar {
+	manifest {
+		attributes 'MixinConfigs': 'overflight.mixins.json'
+	}
+	// Dev-only screenshot hook; OverflightClient loads it reflectively, so release
+	// jars simply do without it. runClient/runServer use the class directories.
+	if (!project.hasProperty('keepDevShot')) {
+		exclude '**/DevAutoShot*.class'
+	}
+	finalizedBy 'reobfJar'
+}
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(8)
+	}
+}
