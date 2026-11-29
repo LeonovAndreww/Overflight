@@ -864,3 +864,6 @@
 
 ## 2026-11-29 (проход 175) — агент, ревью TrailPuffBuilder
 - Нашёл зависание: нулевая/отрицательная/NaN `crowWavelengthWingspans` (плохой конфиг) давала шаг ≤ 0 в `coils` и бесконечный цикл; плюс неконечное `emitTime` в точках следа. Добавлены защиты в `TrailPuffBuilder.build`/`coils`, тест `badSettingsTerminate` (60 рейсов × 3 значения + inf). Без правки тест виснет (проверено, убит по timeout), с правкой `:overflight-core:test` на JDK21 зелёный. В игре не проверял. JVM-сирот нет. Дальше: `OverflightConfig` — загрузка/зажим значений из файла.
+
+## 2026-11-29 (проход 176) — агент, фазз настроек следа
+- Перечитал оставшиеся `while` в ядре (TrailSampler, SkyCover, Rng, TrailPuffBuilder) — все ограничены. Добавил `HostileSettingsTest`: каждое поле `TrailSettings` по одному выставляется в NaN/±∞/0/−1/1e-9/1e12 (int — MIN_VALUE…1e6), затем `TrailSampler.sample` + `TrailPuffBuilder.build` на 600 и 1800 с, таймаут 20 с. Зависаний и исключений нет. `:overflight-core:test` на JDK21 зелёный. Не проверено: корректность картинки при таких значениях (только завершение). Осиротевших JVM нет.
