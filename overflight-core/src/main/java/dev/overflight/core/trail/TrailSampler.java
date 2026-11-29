@@ -79,7 +79,9 @@ public final class TrailSampler {
         double legEnd = flight.startTimeS + flight.durationS;
         double newest = Math.min(timeS - onsetAge, legEnd);
         double oldest = Math.max(flight.startTimeS, timeS - longLifetime);
-        if (newest <= oldest) {
+        // Written as a negation so that a NaN time also lands here; with NaN the
+        // loop below never reaches its exit and grows the list without end.
+        if (!(newest > oldest)) {
             return new Trail(flight, points, 0, 0.0, false, soot);
         }
 
