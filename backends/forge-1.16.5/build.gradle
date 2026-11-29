@@ -27,6 +27,11 @@ sourceSets.main.resources.srcDir sharedResources
 
 repositories {
 	maven { name = 'Cloth Config'; url = 'https://maven.shedaniel.me/' }
+	maven {
+		name = 'Modrinth'
+		url = 'https://api.modrinth.com/maven'
+		content { includeGroup 'maven.modrinth' }
+	}
 }
 
 minecraft {
@@ -68,6 +73,11 @@ dependencies {
 	// Dev client only, for the CI check of the config screen: -PclothRuntime.
 	if (project.hasProperty('clothRuntime')) {
 		runtimeOnly fg.deobf('me.shedaniel.cloth:cloth-config-forge:4.17.132')
+	}
+	// Dev client only, for the CI check with a shader loader: -PoculusRuntime.
+	if (project.hasProperty('oculusRuntime')) {
+		runtimeOnly fg.deobf('maven.modrinth:rubidium:0.2.13')
+		runtimeOnly fg.deobf('maven.modrinth:oculus:1.16.5-1.4.8')
 	}
 }
 
