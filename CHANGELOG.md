@@ -6,10 +6,11 @@ Not released yet; the version number is still 0.2.0.
 
 ### Minecraft 1.12.2 (Forge)
 
-A first Forge 1.12.2 build (client only, needs MixinBooter): trails and aircraft
-are drawn at the end of the sky pass and the `/overflight` client command
-(status, spawn, clear, types, list, probe, get, set, preset) works. No settings
-screen, no `/airspace`, and shader packs have not been tried yet.
+A first Forge 1.12.2 build (needs MixinBooter on the client): trails and aircraft
+are drawn at the end of the sky pass, the `/overflight` client command
+(status, spawn, clear, types, list, probe, get, set, preset) and a settings
+screen work, and a dedicated server can run `/airspace spawn|convoy|clear` for
+everyone. Shader packs have not been tried yet.
 
 ### Minecraft 1.7.10 (Forge)
 

@@ -675,3 +675,8 @@
 - Порт `ConfigScreen` и `GuiFactory` (IModGuiFactory 1.12: hasConfigGui/createConfigGui, `guiFactory` в @Mod). DevAutoShot открывает экран, снимает кадр, вводит maxAircraft=37 и жмёт Done.
 - Проверка: CI run 46211550558, jobs `forge-1-12-2` и `forge-1-12-2-client` зелёные, в логе `Config screen result: maxAircraft=37 message=`, скриншот экрана просмотрен (все поля, кнопки, пресет на месте). Кнопка Config в списке модов в реальном Forge не проверялась (job release её не нажимает).
 - Дальше: `/airspace` и сеть для 1.12.2 (серверная часть, сейчас мод clientSideOnly).
+
+## 2026-11-29 (проход 128) — агент, /airspace и сеть для Forge 1.12.2
+- Порт `AirspaceMessage/Net/Client/Command` с 1.7.10; мод больше не `clientSideOnly`, клиентская часть вызывается только при `Side.CLIENT`; команда `/airspace` регистрируется на `FMLServerStartingEvent`; тик клиента разбирает очередь запросов.
+- Проверка: CI run 46213167974 — client-job: `Server command handled: 1`, `Airspace request received: 1 flight(s)`, `Manual flights: 4`. Новый ручной job `forge-1-12-2-server` (run 46219441351, зелёный после трёх правок: RFG на `runServer` спрашивает про online-mode и EULA — решается заранее созданными eula.txt/server.properties и в `run`, и в `run/server`): сервер стартует, `/airspace spawn|convoy|clear` и ошибка неверного типа отвечают через консоль, NoClassDefFound нет. Release-job тоже зелёный.
+- Не проверено: клиент, подключённый к выделенному серверу 1.12.2 (аналог `forge-1-7-10-remote`), шейдерпаки. Дальше: remote-job для 1.12.2.
