@@ -744,3 +744,8 @@
 - Gradle: `-PoculusRuntime` подтягивает Rubidium 0.2.13 + Oculus 1.16.5-1.4.8 с Modrinth maven (fg.deobf); DevAutoShot логирует `Shader pack in use`. Новый ручной workflow `forge-1-16-5-oculus` (BSL 10.1.8, `config/oculus.properties`).
 - Run 46253765322 зелёный: в логе `Using shaderpack: BSL_v10.1.8.zip`, `Shader pack in use: true`, `Sky hook seen: true` — правка detect Oculus из прохода 140 подтверждена в игре. Локально только compileJava (JDK17), JVM-сирот нет.
 - Не проверено: цвет следов под BSL (камера DevAutoShot в кроне дерева, кадры бесполезны), 1.20.1. Дальше: поднять камеру в DevAutoShot 1.16.5 и снять следы под BSL.
+
+## 2026-11-29 (проход 142) — агент, следы под BSL на Forge 1.16.5
+- Причина «камеры в кроне»: `tp @s`/`gamemode @s` из `server.createCommandSourceStack()` не работают — у источника нет сущности. DevAutoShot 1.16.5 теперь адресует игрока по имени (`gamemode spectator <имя>`, `execute as <имя> at @s run tp @s ~ 200 ~`).
+- Run 46254861716 (Oculus 1.4.8 + BSL 10.1.8, время 6000, llvmpipe): камера на высоте 200, на кадрах небо BSL и два белых полупрозрачных следа светлее неба, без чёрного/коричневого; облачные слои BSL в кадр днём не попали. Закрытие следов облаками BSL, закат и ночь под BSL в игре не сняты (время — параметр workflow `time`).
+- Для других бэкендов с тем же `@s` в DevAutoShot (1.16.5 Fabric, 1.17.1, 1.18.2, 1.19.4, 1.20.1, 1.21.1) стоит проверить, что `runOnServer("tp @s …")` на самом деле работает. Локально только compileJava, JVM-сирот нет.
