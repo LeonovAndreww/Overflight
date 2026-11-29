@@ -917,3 +917,6 @@
 
 ## 2026-11-29 (проход 192) — агент, защитный тест конфига
 - Добавил `sanitiseMakesEveryDoubleFinite` (рефлексия по всем double-полям traffic/atmosphere/trails/graphics, NaN/+∞/−∞ → после `sanitise` конечные). Тест прошёл сразу — ошибок в `sanitise` нет, тест охраняет от будущих полей без зажима. Проверка: `:overflight-core:test` на JDK21 зелёный. Остальные клиентские команды (`parseDouble` в 1.7.10/1.12.2, экран настроек) перечитал: NaN/∞ отсекаются. JVM-сирот нет. Ядро и команды больше ревьюить нечего — следующий осмысленный шаг только новые функции или проверка в игре на CI.
+
+## 2026-11-29 (проход 193) — агент, ревью ManualTraffic/TrailSettings/AircraftCatalog/TrailPuffBuilder
+- Нашёл: публичный конструктор `AircraftCatalog` принимал пустой список, и `pick` падал позже с IndexOutOfBounds. Теперь IllegalArgumentException сразу + тест. Остальное (ManualTraffic, TrailSettings, начало TrailPuffBuilder) без ошибок. Проверка: `:overflight-core:test` на JDK21 зелёный. Не проверено в игре/CI (изменение только в ядре, поведение дефолтов не менялось). JVM-сирот нет.

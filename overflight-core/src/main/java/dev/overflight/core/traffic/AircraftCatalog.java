@@ -16,6 +16,9 @@ public final class AircraftCatalog {
     private final double totalWeight;
 
     public AircraftCatalog(List<AircraftType> types) {
+        if (types == null || types.isEmpty()) {
+            throw new IllegalArgumentException("a catalog needs at least one aircraft type");
+        }
         this.types = Collections.unmodifiableList(new ArrayList<AircraftType>(types));
         double sum = 0.0;
         for (int i = 0; i < this.types.size(); i++) {
