@@ -36,6 +36,11 @@ There is a Forge 1.16.5 build too (`backends/forge-1.16.5`, its own Gradle proje
 Forge 1.16.5 has no client command registry, so `/overflight` is answered from the
 chat line before it reaches the server; `/airspace` works over the mod's channel.
 
+With Oculus and the BSL shader pack (Forge 1.16.5, checked in game on CI), trails show
+as light, semi-transparent ribbons, lighter than the sky and not black. They are
+clearest when looking up; behind BSL's volumetric clouds they are covered by the
+clouds as expected, though that was only seen on a few frames.
+
 ### Minecraft 1.17.1
 
 Overflight also builds for Fabric on 1.17.1 (Java 16+), a copy of the 1.18.2
