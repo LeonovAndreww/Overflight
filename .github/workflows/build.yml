@@ -449,6 +449,58 @@ jobs:
             backends/forge-1.12.2/run/screenshots/
             backends/forge-1.12.2/run/logs/
 
+  # The shipped 1.12.2 jar (no test hook, SRG names through the refmap) in a real Forge 1.12.2 install with MixinBooter,
+  # started by portablemc under Xvfb. No world is made: it checks that the mod and its mixin load outside the dev
+  # environment. Manual only.
+  forge-1-12-2-release:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+          build-root-directory: backends/forge-1.12.2
+      - name: Build the release jar
+        working-directory: backends/forge-1.12.2
+        run: ./gradlew build --no-daemon
+      - name: Install Mesa, Xvfb and portablemc
+        run: |
+          sudo apt-get update || true
+          sudo apt-get install -y xvfb x11-xserver-utils libgl1-mesa-dri mesa-utils libopenal1
+          pip install portablemc
+      - name: Prepare mods
+        run: |
+          mkdir -p ~/.minecraft/mods
+          ls backends/forge-1.12.2/build/libs
+          cp backends/forge-1.12.2/build/libs/overflight-forge-1.12.2-0.2.0.jar ~/.minecraft/mods/
+          unzip -l ~/.minecraft/mods/overflight-forge-1.12.2-0.2.0.jar | grep -c DevAutoShot && exit 1 || true
+          curl -fsSL -o ~/.minecraft/mods/mixinbooter.jar "https://cdn.modrinth.com/data/G1ckZuWK/versions/NgQyOl3j/%21mixinbooter-12.3.jar"
+          echo "onboardAccessibility:false" > ~/.minecraft/options.txt
+      - name: Run client on Forge 1.12.2
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 420 xvfb-run -a -s "-screen 0 1280x720x24" portablemc start forge:1.12.2 2>&1 | tee client.log || true
+      - name: Check the log
+        run: |
+          cp ~/.minecraft/logs/latest.log latest.log || true
+          grep -n -i -E "Overflight|MixinBooter|mixins.overflight" latest.log client.log | head -40
+          grep -q "Overflight client initialised" latest.log
+          if grep -n -i -E "MixinApplyError|MixinTransformerError|InvalidMixin|Mixin apply for mod overflight failed|Mixin config mixins.overflight.json.*(failed|error)|NoClassDefFoundError|sky rendering failed" latest.log; then exit 1; fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-1-12-2-release
+          path: |
+            client.log
+            latest.log
+
   forge-1-7-10:
     runs-on: ubuntu-latest
     timeout-minutes: 40
