@@ -27,6 +27,7 @@ public final class ShaderPacks {
     private static Method inUse;
     private static Method sunPathRotation;
     private static boolean irisPresent;
+    private static String resolveError = "";
 
     private ShaderPacks() {}
 
@@ -43,6 +44,21 @@ public final class ShaderPacks {
             return Boolean.TRUE.equals(inUse.invoke(api));
         } catch (ReflectiveOperationException | RuntimeException e) {
             return irisPresent;
+        }
+    }
+
+    /** One line for logs: why {@link #inUse()} answers what it does. */
+    public static String diagnose() {
+        if (!resolved) {
+            resolve();
+        }
+        if (inUse == null) {
+            return "iris present=" + irisPresent + ", isShaderPackInUse unreachable: " + resolveError;
+        }
+        try {
+            return "iris present=" + irisPresent + ", isShaderPackInUse -> " + inUse.invoke(api);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return "iris present=" + irisPresent + ", invoke failed: " + e;
         }
     }
 
@@ -164,6 +180,7 @@ public final class ShaderPacks {
             inUse = type.getMethod("isShaderPackInUse");
             sunPathRotation = type.getMethod("getSunPathRotation");
         } catch (ReflectiveOperationException | RuntimeException e) {
+            resolveError = e.toString();
             api = null;
             inUse = null;
             sunPathRotation = null;
