@@ -62,5 +62,7 @@ tasks.jar {
         attributes("MixinConfigs" to "mixins.overflight.json")
     }
     // Test hook: CI's dev client only; never in the shipped jar.
-    exclude("dev/overflight/forge112/DevAutoShot*.class")
+    if (!project.hasProperty("keepDevShot")) {
+        exclude("dev/overflight/forge112/DevAutoShot*.class")
+    }
 }
