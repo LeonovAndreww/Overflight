@@ -154,4 +154,10 @@ class SkyProjectionTest {
         assertEquals(10.0, near / far, 1.0e-9,
                 "ten times further should be drawn ten times smaller");
     }
+
+    @Test
+    @DisplayName("haze of a NaN distance is finite (no haze)")
+    void hazeNanDistance() {
+        assertEquals(1.0, SkyProjection.haze(Double.NaN), 1.0e-12);
+    }
 }

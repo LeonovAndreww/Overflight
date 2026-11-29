@@ -65,7 +65,8 @@ public final class SkyProjection {
      * Nothing within 80 km; fades to 40 % by 300 km.
      */
     public static double haze(double distance) {
-        double t = Math.min(1.0, Math.max(0.0, (distance - 80000.0) / 220000.0));
+        double raw = (distance - 80000.0) / 220000.0;
+        double t = raw != raw ? 0.0 : Math.min(1.0, Math.max(0.0, raw));
         return 1.0 - 0.6 * t * t * (3.0 - 2.0 * t);
     }
 }

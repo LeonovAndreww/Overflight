@@ -190,6 +190,6 @@ public final class HumidityField {
     }
 
     private static double clamp(double v, double min, double max) {
-        return v < min ? min : (v > max ? max : v);
+        return v != v ? min : (v < min ? min : (v > max ? max : v));
     }
 }
