@@ -40,6 +40,14 @@ public final class DevAutoShot {
         Minecraft mc = Minecraft.getMinecraft();
         if (!opened && mc.world == null && mc.currentScreen instanceof GuiMainMenu) {
             opened = true;
+            if (remote(mc)) {
+                // The flag asks for a dedicated server on this machine (CI starts one) instead of a local world.
+                Overflight112.LOG.info("Autoshot: joining 127.0.0.1:25565");
+                net.minecraftforge.fml.client.FMLClientHandler.instance().connectToServer(
+                    new net.minecraft.client.gui.GuiMultiplayer(mc.currentScreen),
+                    new net.minecraft.client.multiplayer.ServerData("ci", "127.0.0.1:25565", false));
+                return;
+            }
             mc.launchIntegratedServer("Autoshot", "Autoshot", new WorldSettings(1L, GameType.CREATIVE, true, false, WorldType.FLAT));
             return;
         }
@@ -47,12 +55,21 @@ public final class DevAutoShot {
             return;
         }
         ticks++;
+        if (ticks == 139 && remote(mc) && SkyRenderer.get().manualTraffic().size() < 4 && waited < 1200) {
+            // Wait (up to a minute) for the server's flight to arrive over the channel.
+            waited++;
+            ticks--;
+            return;
+        }
         // The window never has focus under Xvfb, which would pop up the pause menu.
         mc.gameSettings.pauseOnLostFocus = false;
         if (ticks >= 60 && mc.currentScreen != null) {
             mc.displayGuiScreen(null);
         }
         mc.gameSettings.hideGUI = true;
+        if (ticks == 2 && remote(mc)) {
+            Overflight112.LOG.info("Remote join: " + (mc.getIntegratedServer() == null && mc.world.isRemote));
+        }
         if (ticks == 2) {
             // The flag file may carry a time of day to shoot at.
             net.minecraft.server.MinecraftServer server = mc.getIntegratedServer();
@@ -116,6 +133,15 @@ public final class DevAutoShot {
         if (ticks == 220) {
             Overflight112.LOG.info("Autoshot: done");
             mc.shutdown();
+        }
+    }
+
+    private static boolean remote(Minecraft mc) {
+        try {
+            return new String(java.nio.file.Files.readAllBytes(new File(mc.gameDir, "overflight-autoshot").toPath()),
+                java.nio.charset.StandardCharsets.UTF_8).contains("remote");
+        } catch (java.io.IOException e) {
+            return false;
         }
     }
 
