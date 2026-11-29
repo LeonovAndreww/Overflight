@@ -914,3 +914,6 @@
 
 ## 2026-11-29 (проход 191) — агент, ревью TrailMeshBuilder/AircraftMeshBuilder/Illumination/Scattering/MeshBuffer
 - Ошибок в геометрии и цвете не нашёл. Единственное: `Noise.value(NaN/±∞)` возвращал NaN (бесконечность → `t = NaN`) и мог просочиться в ширину и альфу ленты. Теперь 0.5; тест `nonFiniteInputStaysFinite`. Проверка: `:overflight-core:test` на JDK21 (`JAVA_HOME=~/jdks/jdk21`) зелёный. В игре не проверял. JVM-сирот нет.
+
+## 2026-11-29 (проход 192) — агент, защитный тест конфига
+- Добавил `sanitiseMakesEveryDoubleFinite` (рефлексия по всем double-полям traffic/atmosphere/trails/graphics, NaN/+∞/−∞ → после `sanitise` конечные). Тест прошёл сразу — ошибок в `sanitise` нет, тест охраняет от будущих полей без зажима. Проверка: `:overflight-core:test` на JDK21 зелёный. Остальные клиентские команды (`parseDouble` в 1.7.10/1.12.2, экран настроек) перечитал: NaN/∞ отсекаются. JVM-сирот нет. Ядро и команды больше ревьюить нечего — следующий осмысленный шаг только новые функции или проверка в игре на CI.

@@ -182,4 +182,29 @@ class OverflightConfigTest {
         }
         return out;
     }
+
+    /** Every double option, whatever hand-edited JSON puts there, must come out of sanitise finite. */
+    @Test
+    void sanitiseMakesEveryDoubleFinite() throws Exception {
+        double[] bad = {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY};
+        for (Object section : new Object[] {new OverflightConfig().traffic, new OverflightConfig().atmosphere,
+            new OverflightConfig().trails, new OverflightConfig().graphics}) {
+            for (Field f : section.getClass().getFields()) {
+                if (f.getType() != double.class || Modifier.isStatic(f.getModifiers())) {
+                    continue;
+                }
+                for (double value : bad) {
+                    OverflightConfig c = new OverflightConfig();
+                    Object target = section instanceof OverflightConfig.Traffic ? c.traffic
+                        : section instanceof OverflightConfig.Atmosphere ? c.atmosphere
+                        : section instanceof OverflightConfig.Trails ? c.trails : c.graphics;
+                    f.setDouble(target, value);
+                    c.sanitise();
+                    double after = f.getDouble(target);
+                    org.junit.jupiter.api.Assertions.assertTrue(!Double.isNaN(after) && !Double.isInfinite(after),
+                        f.getName() + " stayed non-finite after sanitise for " + value);
+                }
+            }
+        }
+    }
 }
