@@ -18,6 +18,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
@@ -62,7 +63,10 @@ public final class AirspaceCommands {
         S2CPlayChannelEvents.REGISTER.register((handler, sender, server, channels) -> {
             if (channels.contains(AirspacePayload.TYPE)) {
                 ServerPlayer player = handler.player;
-                server.execute(() -> replay(server, player));
+                // Queued, never run inline: the event can fire while the player is still being
+                // placed (Quilt does), when asking whether they can receive throws. tell()
+                // always waits for the next task slot, unlike execute() on the server thread.
+                server.tell(new TickTask(server.getTickCount(), () -> replay(server, player)));
             }
         });
         // The log belongs to one server run; a singleplayer world reopened in the same game
@@ -71,7 +75,14 @@ public final class AirspaceCommands {
     }
 
     private static void replay(MinecraftServer server, ServerPlayer player) {
-        if (player.hasDisconnected() || !ServerPlayNetworking.canSend(player, AirspacePayload.TYPE)) {
+        // Whatever goes wrong here must not stand between a player and the server.
+        try {
+            if (player.hasDisconnected() || !ServerPlayNetworking.canSend(player, AirspacePayload.TYPE)) {
+                return;
+            }
+        } catch (RuntimeException e) {
+            LOGGER.warn("Could not tell whether {} can receive airspace requests; not replaying them",
+                    player.getScoreboardName(), e);
             return;
         }
         List<AirspaceLog.Request> active = LOG.active(gameTick(server));
