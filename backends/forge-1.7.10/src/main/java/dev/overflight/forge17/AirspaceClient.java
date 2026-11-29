@@ -18,6 +18,8 @@ import dev.overflight.core.traffic.FlightRequests;
  */
 final class AirspaceClient {
 
+    /** How far ahead of this client's clock a request's issue tick may be and still be believed. */
+    private static final long MAX_TICK_LEAD = 20L * 60L;
     private static final AircraftCatalog CATALOG = AircraftCatalog.defaults();
     private static final int MAX_PER_REQUEST = 24;
     private static final int MAX_MANUAL_FLIGHTS = 256;
@@ -58,13 +60,18 @@ final class AirspaceClient {
         }
         int count = Math.max(1, Math.min(message.count, MAX_PER_REQUEST));
         int flightLevel = message.flightLevel <= 0 ? 0 : Math.max(50, Math.min(message.flightLevel, 700));
-        double timeS = world.getTotalWorldTime() / 20.0;
+        // Built at the moment the operator asked, not when this client heard: a request replayed to a player who
+        // logged in later must give the flights everyone else already has. A tick from the future (clock skew beyond
+        // a minute, or a forged packet) falls back to this client's clock.
+        long now = world.getTotalWorldTime();
+        long tick = message.issuedTick >= 0 && message.issuedTick <= now + MAX_TICK_LEAD ? message.issuedTick : now;
+        double timeS = tick / 20.0;
         Flight.Condition[] conditions = Flight.Condition.values();
         Flight.Condition condition = message.condition >= 0 && message.condition < conditions.length
             ? conditions[message.condition]
             : Flight.Condition.NORMAL;
         long idBase = ((long) message.typeId.hashCode() << 20) ^ Double.doubleToLongBits(message.overX)
-            ^ world.getTotalWorldTime();
+            ^ tick;
         List<Flight> flights = FlightRequests.build(
             type,
             message.overX,
@@ -79,7 +86,7 @@ final class AirspaceClient {
         for (Flight flight : flights) {
             renderer.manualTraffic().add(flight);
         }
-        Overflight17.LOG.info("Airspace request received: " + flights.size() + " flight(s)");
+        Overflight17.LOG.info("Airspace request received: " + flights.size() + " flight(s), issued at tick " + tick);
     }
 
     private static boolean finite(double value) {

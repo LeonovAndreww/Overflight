@@ -615,6 +615,8 @@ jobs:
           for i in $(seq 1 240); do grep -q "Done (" ../../server.log && break; sleep 5; done
           grep -q "Done (" ../../server.log
           echo "time set ${{ github.event.inputs.time || '6000' }}" >&3
+          # Before anyone is online: only the replay on login can bring this convoy to the client.
+          echo "airspace convoy 3 airliner_narrowbody line" >&3
           (
             for i in $(seq 1 600); do grep -q "joined the game" ../../server.log && break; sleep 2; done
             sleep 3
@@ -631,6 +633,8 @@ jobs:
           grep -q "Remote join: true" ../../client.log
           grep -q "Sky hook seen: true" ../../client.log
           grep -q "Airspace request received: 1 flight" ../../client.log
+          grep -q "Airspace request received: 3 flight" ../../client.log
+          grep -q "Replayed 1 airspace request" ../../server.log
           ! grep -q "sky rendering failed" ../../client.log
       - name: Stop server
         if: always()
@@ -813,6 +817,8 @@ jobs:
           for i in $(seq 1 240); do grep -q "Done (" ../../server.log && break; sleep 5; done
           grep -q "Done (" ../../server.log
           echo "time set ${{ github.event.inputs.time || '6000' }}" >&3
+          # Before anyone is online: only the replay on login can bring this convoy to the client.
+          echo "airspace convoy 3 airliner_narrowbody line" >&3
           # Once the client is in, give it a moment and send the server command.
           (
             for i in $(seq 1 600); do grep -q "joined the game" ../../server.log && break; sleep 2; done
@@ -830,6 +836,8 @@ jobs:
           grep -q "Remote join: true" ../../client.log
           grep -q "Sky hook seen: true" ../../client.log
           grep -q "Airspace request received: 1 flight" ../../client.log
+          grep -q "Airspace request received: 3 flight" ../../client.log
+          grep -q "Replayed 1 airspace request" ../../server.log
           ! grep -q "sky rendering failed" ../../client.log
       - name: Stop server
         if: always()
