@@ -18,6 +18,12 @@ public final class ClientInit {
         }
     }
 
+    /** Hand-placed flights belong to the world they were made in; the clear goes through the queue, off the network thread. */
+    @SubscribeEvent
+    public void onDisconnect(net.minecraftforge.fml.common.network.FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
+        AirspaceClient.enqueue(AirspaceMessage.clearAll());
+    }
+
     static void run() {
         MinecraftForge.EVENT_BUS.register(new ClientInit());
         ClientCommandHandler.instance.registerCommand(new OverflightCommand());
