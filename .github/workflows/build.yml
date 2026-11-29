@@ -140,6 +140,51 @@ jobs:
             backends/forge-1.20.1/run/screenshots/
             backends/forge-1.20.1/run/logs/latest.log
 
+  # Forge 1.20.1 client with Embeddium + Oculus and the BSL shader pack: the mod must see the pack as
+  # active and still draw the sky. Manual only.
+  forge-oculus-client:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+      - name: Install Mesa and Xvfb
+        run: sudo apt-get update || true; sudo apt-get install -y xvfb x11-xserver-utils libgl1-mesa-dri mesa-utils libopenal1
+      - name: Prepare run directory
+        run: |
+          mkdir -p backends/forge-1.20.1/run/shaderpacks backends/forge-1.20.1/run/config
+          echo 12000 > backends/forge-1.20.1/run/overflight-autoshot
+          echo "onboardAccessibility:false" > backends/forge-1.20.1/run/options.txt
+          curl -fsSL -o backends/forge-1.20.1/run/shaderpacks/BSL_v10.1.zip https://cdn.modrinth.com/data/Q1vvjJYV/versions/3WGx0wKu/BSL_v10.1.zip
+          printf "shaderPack=BSL_v10.1.zip\nenableShaders=true\n" > backends/forge-1.20.1/run/config/oculus.properties
+      - name: Run client
+        shell: bash
+        run: |
+          set -o pipefail
+          MESA_GL_VERSION_OVERRIDE=4.5COMPAT MESA_GLSL_VERSION_OVERRIDE=450 LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 \
+            xvfb-run -a -s "-screen 0 1280x720x24" \
+            gradle :backends:forge-1.20.1:runClient --no-daemon -PwithForge -PclothRuntime -PoculusRuntime \
+            -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 | tee client.log || true
+          grep -q "Sky hook seen: true" client.log
+          grep -q "Shader pack in use: true" client.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-oculus-client
+          path: |
+            client.log
+            backends/forge-1.20.1/run/screenshots/
+            backends/forge-1.20.1/run/logs/latest.log
+
   # Loads the Fabric 1.20.1 jar on Quilt Loader (portablemc installs Quilt and Minecraft), with Quilted Fabric API,
   # and waits at the title screen. Checks the log for the mod's init line and for mixin/entrypoint errors. Manual only.
   quilt-client:

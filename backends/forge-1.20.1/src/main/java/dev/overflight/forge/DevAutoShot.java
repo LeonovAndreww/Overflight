@@ -134,6 +134,7 @@ final class DevAutoShot {
         }
         if (ticks == 290) {
             LOGGER.info("Sky hook seen: {}", renderer.skyHookSeen());
+            LOGGER.info("Shader pack in use: {}", ShaderPacks.inUse());
             shoot(client, "2-with-sky");
         }
         if (ticks == 360) {
