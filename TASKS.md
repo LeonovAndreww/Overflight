@@ -130,6 +130,7 @@
 
 - `AircraftCatalog`, `AircraftType`, `TrailSettings` — просмотрены 28.11.2026 (проход 130): `withWeights` пропускал вес NaN (суммарный вес становился NaN, `pick` всегда возвращал последний тип) — исправлено, тест `AircraftCatalogTest`; ядро просмотрено целиком.
 
+- `OverflightConfig.sanitise` — 29.11.2026 (проход 162): `driftSpeedMs` и `weatherInfluence` не зажимались (NaN/∞ из правленого JSON → NaN влажность в `HumidityField`); теперь 0..500 и 0..2, тест `humidityDriftAndWeatherAreClamped`.
 - `Illumination` — просмотрен 29.11.2026 (проход 154): NaN в `clamp01` портил цвет, исправлено + тест.
 - `Noise`, `MeshBuffer`, `SkyProjection` — просмотрены 27.11.2026 (проход 76): ошибок нет, добавлены `NoiseTest` и `MeshBufferTest` (5 тестов).
 
