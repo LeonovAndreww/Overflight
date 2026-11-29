@@ -1,0 +1,114 @@
+name: fabric-remote
+
+# A Fabric client joining a dedicated Fabric server with the mod: a server-side /airspace spawn must
+# reach the client over the mod's channel, and one issued before the client joined must be replayed
+# to it on login. 1.20.1 learns the client's channels in play (S2CPlayChannelEvents.REGISTER);
+# 1.21.1 and 26.2 agree them during configuration and replay at JOIN. Manual, or by pushing a
+# branch under ci/ (a workflow file new on a branch cannot be dispatched until it reaches main).
+on:
+  push:
+    branches: ['ci/**']
+  workflow_dispatch:
+    inputs:
+      time:
+        description: 'World time (ticks) for the shots'
+        default: '6000'
+
+jobs:
+  fabric-remote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mc: '1.20.1'
+            java: '17'
+            loader: '0.16.14'
+            fapi: '0.92.12+1.20.1'
+          - mc: '1.21.1'
+            java: '21'
+            loader: '0.16.14'
+            fapi: '0.116.18+1.21.1'
+          - mc: '26.2'
+            java: '25'
+            loader: '0.19.5'
+            fapi: '0.159.0+26.2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+            25
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the jar
+        run: >-
+          ./gradlew :backends:fabric-${{ matrix.mc }}:build --no-daemon -PkeepDevShot
+          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
+      - name: Install Mesa, Xvfb and portablemc
+        run: |
+          sudo apt-get update || true
+          sudo apt-get install -y xvfb x11-xserver-utils libgl1-mesa-dri mesa-utils libopenal1
+          pip install portablemc
+      - name: Prepare server and client
+        run: |
+          fapi="https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/${{ matrix.fapi }}/fabric-api-${{ matrix.fapi }}.jar"
+          fapi="${fapi//+/%2B}"
+          mkdir -p srv/mods ~/.minecraft/mods
+          jar=$(ls backends/fabric-${{ matrix.mc }}/build/libs/overflight-fabric-${{ matrix.mc }}-*.jar | grep -v -- -sources | head -1)
+          cp "$jar" srv/mods/; cp "$jar" ~/.minecraft/mods/
+          curl -fsSL -o srv/mods/fabric-api.jar "$fapi"
+          cp srv/mods/fabric-api.jar ~/.minecraft/mods/
+          installer=$(curl -fsSL https://meta.fabricmc.net/v2/versions/installer | python3 -c "import json,sys;print(json.load(sys.stdin)[0]['version'])")
+          curl -fsSL -o srv/server.jar "https://meta.fabricmc.net/v2/versions/loader/${{ matrix.mc }}/${{ matrix.loader }}/$installer/server/jar"
+          echo "eula=true" > srv/eula.txt
+          printf 'enable-rcon=true\nrcon.port=25575\nrcon.password=ci\nonline-mode=false\nlevel-type=flat\ngamemode=creative\nserver-port=25565\nspawn-protection=0\n' > srv/server.properties
+          echo "onboardAccessibility:false" > ~/.minecraft/options.txt
+          echo "${{ github.event.inputs.time || '6000' }}" > ~/.minecraft/overflight-autoshot
+          ls -l srv/mods ~/.minecraft/mods
+      - name: Start server
+        run: |
+          jh=JAVA_HOME_${{ matrix.java }}_X64
+          cd srv
+          setsid nohup timeout 1800 "${!jh}/bin/java" -Xmx1g -jar server.jar nogui > ../server.log 2>&1 < /dev/null &
+          cd ..
+          for i in $(seq 1 240); do grep -q "Done (" server.log && break; sleep 5; done
+          grep -q "Done (" server.log || { tail -100 server.log; exit 1; }
+          python3 tools/rcon.py 25575 ci "time set ${{ github.event.inputs.time || '6000' }}" "weather clear"
+          # Before anyone is online: only the replay on login can bring this convoy to the client.
+          python3 tools/rcon.py 25575 ci "airspace convoy 3 airliner_narrowbody line"
+          setsid nohup bash -c '
+            for i in $(seq 1 600); do grep -q "joined the game" server.log && break; sleep 2; done
+            sleep 3
+            python3 tools/rcon.py 25575 ci "airspace spawn airliner_widebody 380 90 smoking"
+          ' > spawn.log 2>&1 < /dev/null &
+      - name: Run client
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" \
+            portablemc start --join-server 127.0.0.1 fabric:${{ matrix.mc }}:${{ matrix.loader }} 2>&1 | tee client.log || true
+      - name: Check the logs
+        run: |
+          cp ~/.minecraft/logs/latest.log latest.log || true
+          mkdir -p shots; cp ~/.minecraft/screenshots/* shots/ || true
+          grep -n -E "Airspace request received|Autoshot|Sky hook seen" latest.log || true
+          grep -n -E "Replayed|joined the game|airspace" server.log || true
+          grep -q "Sky hook seen: true" latest.log
+          grep -q "Airspace request received: 3 flight" latest.log
+          grep -q "Airspace request received: 1 flight" latest.log
+          grep -q "Replayed 1 airspace request" server.log
+      - name: Stop server
+        if: always()
+        run: python3 tools/rcon.py 25575 ci stop || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fabric-remote-${{ matrix.mc }}
+          path: |
+            client.log
+            latest.log
+            server.log
+            spawn.log
+            shots/
