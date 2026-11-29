@@ -4,6 +4,13 @@
 
 Not released yet; the version number is still 0.2.0.
 
+### Minecraft 1.12.2 (Forge)
+
+A first Forge 1.12.2 build (client only, needs MixinBooter): trails and aircraft
+are drawn at the end of the sky pass and the `/overflight` client command
+(status, spawn, clear, types, list, probe, get, set, preset) works. No settings
+screen, no `/airspace`, and shader packs have not been tried yet.
+
 ### Minecraft 1.7.10 (Forge)
 
 Overflight now runs on Forge 1.7.10 (Java 8 code, UniMixins for the sky hook).
