@@ -825,3 +825,6 @@
 
 ## 2026-11-29 (проход 162) — агент, ревью конфига
 - `sanitise` не зажимал `atmosphere.driftSpeedMs` и `weatherInfluence` (единственные неохваченные числовые поля): NaN/∞ из ручного JSON давал NaN влажность. Добавлены пределы, тест `humidityDriftAndWeatherAreClamped`. `:overflight-core:test` на JDK21 зелёный, JVM-сирот нет. В игре не проверял.
+
+## 2026-11-29 (проход 163) — агент, ревью публичного API
+- `Overflight.spawn` строил рейс сам, мимо `FlightRequests` (NaN в координатах/курсе, FL без предела → NaN скорость); `airAt` принимал любой FL. Теперь `spawn` вызывает `FlightRequests.build` (count=1), `airAt` зажимает FL 0..600. Правка одинаковая в 12 бэкендах. `compileJava` зелёный: fabric-26.2, 1.21.1, 1.20.1 (JDK21); остальные проверит CI. В игре не проверял. JVM-сирот нет.

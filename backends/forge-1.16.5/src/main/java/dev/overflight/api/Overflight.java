@@ -6,7 +6,7 @@ import dev.overflight.core.config.OverflightConfig;
 import dev.overflight.core.traffic.AircraftCatalog;
 import dev.overflight.core.traffic.AircraftType;
 import dev.overflight.core.traffic.Flight;
-import dev.overflight.core.traffic.ManualTraffic;
+import dev.overflight.core.traffic.FlightRequests;
 import dev.overflight.forge.SkyRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.world.ClientWorld;
@@ -111,7 +111,7 @@ public final class Overflight {
      * @param flightLevel  hundreds of feet, or 0 to take the middle of the type's band
      * @param headingDeg   where it is going: 0 north, 90 east
      * @param condition    normal, or smoking or burning to have it trail soot
-     * @return the flight, or null if the type is unknown or the client is not ready
+     * @return the flight, or null if the type is unknown, a coordinate or heading is not finite, or the client is not ready
      */
     public static Flight spawn(String typeId, double overX, double overZ, int flightLevel,
                                double headingDeg, Flight.Condition condition) {
@@ -121,16 +121,11 @@ public final class Overflight {
             return null;
         }
 
-        int chosen = flightLevel > 0 ? flightLevel
-                : (type.minFlightLevel + type.maxFlightLevel) / 2;
-        double altitude = Isa.flightLevelToMetres(chosen);
-        double speed = type.trueAirspeed(Isa.temperature(altitude));
-        double timeS = timeOf(level);
-
-        return renderer.manualTraffic().add(ManualTraffic.overhead(
-                System.nanoTime(), type, overX, overZ, altitude, speed,
-                Math.toRadians(headingDeg), timeS, 12000.0, 420.0, 3600.0,
-                condition == null ? Flight.Condition.NORMAL : condition));
+        // Same builder as the commands, so a caller's NaN position, absurd flight
+        // level or heading is refused or clamped exactly as it is there.
+        List<Flight> built = FlightRequests.build(type, overX, overZ, flightLevel,
+                headingDeg, condition, 1, "vee", timeOf(level), System.nanoTime());
+        return built.isEmpty() ? null : renderer.manualTraffic().add(built.get(0));
     }
 
     /** Removes one hand-placed flight. Ambient traffic cannot be removed; it is not stored. */
@@ -148,7 +143,8 @@ public final class Overflight {
      */
     public static Air airAt(double x, double z, int flightLevel) {
         ClientWorld level = level();
-        double altitude = Isa.flightLevelToMetres(flightLevel);
+        double altitude = Isa.flightLevelToMetres(
+                Math.max(0, Math.min(flightLevel, FlightRequests.MAX_FLIGHT_LEVEL)));
         double temperature = Isa.temperature(altitude);
         double pressure = Isa.pressure(altitude);
         double humidity = 0.0;
