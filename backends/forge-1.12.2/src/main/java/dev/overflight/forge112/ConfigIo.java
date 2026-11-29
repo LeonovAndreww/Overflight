@@ -1,11 +1,14 @@
 package dev.overflight.forge112;
 
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -32,7 +35,7 @@ public final class ConfigIo {
             save(fresh);
             return fresh;
         }
-        try (Reader reader = new FileReader(file)) {
+        try (Reader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
             OverflightConfig loaded = GSON.fromJson(reader, OverflightConfig.class);
             if (loaded == null) {
                 loaded = new OverflightConfig();
@@ -52,7 +55,7 @@ public final class ConfigIo {
             // Write beside the target and move into place, so a power cut mid-write
             // cannot leave a truncated config behind.
             File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
-            try (Writer writer = new FileWriter(tmp)) {
+            try (Writer writer = new OutputStreamWriter(new FileOutputStream(tmp), StandardCharsets.UTF_8)) {
                 GSON.toJson(config, writer);
             }
             java.nio.file.Path from = tmp.toPath();
