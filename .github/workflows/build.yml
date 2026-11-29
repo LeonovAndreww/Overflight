@@ -508,6 +508,74 @@ jobs:
             server.log
             backends/forge-1.12.2/run/server/logs/
 
+  # A 1.12.2 client joins a dedicated server with the mod; a console /airspace spawn has to reach it over the channel.
+  # Manual only.
+  forge-1-12-2-remote:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+          build-root-directory: backends/forge-1.12.2
+      - name: Install Mesa and Xvfb
+        run: sudo apt-get update || true; sudo apt-get install -y xvfb x11-xserver-utils libgl1-mesa-dri mesa-utils libopenal1
+      - name: Prepare run directories
+        run: |
+          for d in run run/server; do
+            mkdir -p backends/forge-1.12.2/$d
+            echo "eula=true" > backends/forge-1.12.2/$d/eula.txt
+            printf 'online-mode=false\nlevel-type=FLAT\ngamemode=1\nserver-port=25565\n' > backends/forge-1.12.2/$d/server.properties
+          done
+          echo "remote ${{ github.event.inputs.time || '6000' }}" > backends/forge-1.12.2/run/overflight-autoshot
+      - name: Start server
+        working-directory: backends/forge-1.12.2
+        run: |
+          mkfifo ../../console
+          exec 3<>../../console
+          timeout 1700 ./gradlew runServer --no-daemon -PkeepDevShot < ../../console > ../../server.log 2>&1 &
+          echo n >&3; echo y >&3
+          for i in $(seq 1 240); do grep -q "Done (" ../../server.log && break; sleep 5; done
+          grep -q "Done (" ../../server.log
+          echo "time set ${{ github.event.inputs.time || '6000' }}" >&3
+          (
+            for i in $(seq 1 600); do grep -q "joined the game" ../../server.log && break; sleep 2; done
+            sleep 3
+            echo "airspace spawn airliner_widebody 380 90 smoking" >&3
+          ) &
+      - name: Run client
+        working-directory: backends/forge-1.12.2
+        shell: bash
+        run: |
+          set -o pipefail
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24 +extension RANDR" \
+            ./gradlew runClient --no-daemon -PkeepDevShot | tee ../../client.log
+          grep -q "Autoshot: done" ../../client.log
+          grep -q "Remote join: true" ../../client.log
+          grep -q "Sky hook seen: true" ../../client.log
+          grep -q "Airspace request received: 1 flight" ../../client.log
+          ! grep -q "sky rendering failed" ../../client.log
+      - name: Stop server
+        if: always()
+        run: echo stop >> console || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-1-12-2-remote
+          path: |
+            client.log
+            server.log
+            backends/forge-1.12.2/run/screenshots/
+            backends/forge-1.12.2/run/logs/
+
   # The shipped 1.12.2 jar (no test hook, SRG names through the refmap) in a real Forge 1.12.2 install with MixinBooter,
   # started by portablemc under Xvfb. No world is made: it checks that the mod and its mixin load outside the dev
   # environment. Manual only.
