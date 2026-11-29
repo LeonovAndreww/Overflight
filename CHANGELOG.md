@@ -25,6 +25,13 @@ and ignores the vertex alpha, so there trails are blended additively with the
 alpha folded into the brightness. Sildur's Vibrant Lite paints nothing in its
 textured-sky program, so trails do not show under it.
 
+### Minecraft 1.17.1
+
+Overflight also builds for Fabric on 1.17.1 (Java 16+), a copy of the 1.18.2
+backend with the 1.17 `renderSky` signature (no `Camera`/`foggy` arguments), the
+pre-`Holder` biome API and `Options.renderDistance`. Cloth Config 5. Depends on
+the `fabric` mod id (Fabric API of that era has no `fabric-api` id).
+
 ### Minecraft 1.18.2
 
 Overflight also builds for Fabric on 1.18.2 (Java 17), a copy of the 1.19.4

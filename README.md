@@ -1,5 +1,5 @@
 # Overflight
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.18.2%20%7C%201.19.4%20%7C%201.20.1%20%7C%201.21.1%20%7C%201.21.11%20%7C%2026.1%20%7C%2026.2%20%7C%2026.3-62B47A?style=flat&logo=minecraft&logoColor=white)](https://www.minecraft.net/)
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.17.1%20%7C%201.18.2%20%7C%201.19.4%20%7C%201.20.1%20%7C%201.21.1%20%7C%201.21.11%20%7C%2026.1%20%7C%2026.2%20%7C%2026.3-62B47A?style=flat&logo=minecraft&logoColor=white)](https://www.minecraft.net/)
 [![Fabric](https://img.shields.io/badge/Loader-Fabric-DBD0B4?style=flat)](https://fabricmc.net/)
 [![Environment](https://img.shields.io/badge/Environment-Client--side-blue?style=flat)](#)
 [![License](https://img.shields.io/github/license/LeonovAndreww/Overflight)](LICENSE)
@@ -293,6 +293,7 @@ class ships in the Fabric 1.18.2–26.2, Forge 1.20.1, NeoForge 1.21.1 and Forge
 | 1.20.1 | Fabric | `backends:fabric-1.20.1` |
 | 1.19.4 | Fabric | `backends:fabric-1.19.4` |
 | 1.18.2 | Fabric | `backends:fabric-1.18.2` |
+| 1.17.1 | Fabric | `backends:fabric-1.17.1` (Java 16+; sky hook and trails checked in game) |
 | 1.20.1 | Forge | `backends:forge-1.20.1` (built with `gradle -PwithForge` on Gradle 8, see CI; runs in game on CI: sky hook, trails, commands and network checked) |
 | 1.21.1 | NeoForge | `backends:neoforge-1.21.1` (built with `-PwithNeoForge`, see CI; runs in game on CI: sky hook, trails, commands and network checked) |
 | 1.7.10 | Forge | `backends/forge-1.7.10` (a separate Gradle project, RetroFuturaGradle, built by the CI job `forge-1-7-10`; needs UniMixins; runs in game on CI: trails, `/overflight` and `/airspace` commands, settings screen, dedicated server and a client joining it; draws under Angelica with the BSL and Complementary shader packs) |

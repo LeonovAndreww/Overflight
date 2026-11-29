@@ -690,3 +690,8 @@
 - Просмотрены `AircraftCatalog`, `AircraftType`, `TrailSettings`. Найдено: вес NaN/∞ в `withWeights` отравлял общий вес. Исправлено, тест `AircraftCatalogTest`.
 - Проверка: `./gradlew :overflight-core:test` зелёный, JVM-сирот нет.
 - Дальше: шейдеры на 1.12.2 (нет аналога Optifine в job) или T3.3 для 1.6.4/1.5.2 — тяжёлые, через CI.
+
+## 2026-11-28 (проход 131) — агент, Fabric 1.17.1
+- Новый бэкенд `backends/fabric-1.17.1` (копия 1.18.2): правки API — `Options.renderDistance`, `Biome` без `value()`, миксин `renderSky` без `Camera`/`foggy`, зависимость от id `fabric`; в dev один каталог для классов и ресурсов (иначе текстуры не находились — `getRootPath` Fabric API 0.46).
+- Проверка: `:backends:fabric-1.17.1:build` и тесты ядра зелёные, в jar нет DevAutoShot; клиент под Xvfb (timeout, мир сгенерирован `runServer`): хук неба сработал, 0 FileNotFound, 3 скриншота, на кадре тонкие светлые следы (просмотрен). JVM-сирот нет.
+- Не проверено: ночь/закат, команды, сеть, Iris, релизный jar вне dev. Дальше: Forge 1.16.5/1.6.4 или шейдеры 1.12.2.
