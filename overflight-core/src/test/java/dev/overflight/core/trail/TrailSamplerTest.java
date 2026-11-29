@@ -34,6 +34,14 @@ class TrailSamplerTest {
     }
 
     @Test
+    @DisplayName("a NaN time gives an empty trail instead of looping for ever")
+    @org.junit.jupiter.api.Timeout(10)
+    void nanTimeIsEmpty() {
+        Trail trail = sampler.sample(widebodyAtCruise(), Double.NaN, true, true, new TrailSettings());
+        assertTrue(trail.isEmpty());
+    }
+
+    @Test
     @DisplayName("no trail at all when the air cannot make one")
     void nothingWhenItCannotForm() {
         Trail trail = sampler.sample(widebodyAtCruise(), 1200.0, false, false, new TrailSettings());

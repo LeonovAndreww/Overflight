@@ -858,3 +858,6 @@
 
 ## 2026-11-29 (проход 173) — агент, NaN в AircraftMeshBuilder
 - Просмотрел `Scattering` (ошибок нет) и `AircraftMeshBuilder`: NaN в координатах камеры проходил проверку дальности (`range > MAX || range < 1` для NaN ложно) и давал NaN-вершины. Условие переписано через отрицание, тест `nanInputsDrawNothing`. `:overflight-core:test` на JDK21 зелёный. В игре не проверял. JVM-сирот нет.
+
+## 2026-11-29 (проход 174) — агент, ревью TrailSampler/TrafficGenerator
+- Нашёл зависание: NaN во времени кадра в `TrailSampler.sample` давал бесконечный цикл с ростом списка. Исправлено (проверка через отрицание), тест `nanTimeIsEmpty` (таймаут 10 с). `:overflight-core:test` на JDK21 зелёный (TrailSamplerTest 14 тестов). `TrafficGenerator` просмотрен — ошибок нет. В игре не проверял. JVM-сирот нет. Дальше: ревью `TrailPuffBuilder`/`OverflightConfig` на похожие NaN-пути.
