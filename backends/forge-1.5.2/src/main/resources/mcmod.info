@@ -1,0 +1,8 @@
+[{
+  "modid": "overflight",
+  "name": "Overflight",
+  "description": "Aircraft and contrails in the sky.",
+  "version": "${version}",
+  "mcversion": "1.5.2",
+  "authorList": ["Overflight contributors"]
+}]

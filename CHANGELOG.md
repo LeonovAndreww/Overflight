@@ -4,6 +4,12 @@
 
 Not released yet; the version number is still 0.2.0.
 
+### Minecraft 1.5.2 (Forge)
+
+An early Forge 1.5.2 build: trails and aircraft are drawn right after the
+vanilla sky, settings come from `config/overflight.json`. There are no commands,
+settings screen or multiplayer sync yet. Needs no other mods.
+
 ### Minecraft 1.12.2 (Forge)
 
 A first Forge 1.12.2 build (needs MixinBooter on the client): trails and aircraft

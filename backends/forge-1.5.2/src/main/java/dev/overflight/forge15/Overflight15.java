@@ -1,0 +1,30 @@
+package dev.overflight.forge15;
+
+import java.util.logging.Logger;
+
+import cpw.mods.fml.common.FMLLog;
+import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.SidedProxy;
+import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.network.NetworkMod;
+
+/** Forge 1.5.2 entry point. The simulation and the mesh builders come from overflight-core. */
+@Mod(modid = Overflight15.MODID, name = "Overflight", version = "0.2.0", acceptedMinecraftVersions = "[1.5.2]")
+@NetworkMod(clientSideRequired = false, serverSideRequired = false)
+public class Overflight15 {
+
+    public static final String MODID = "overflight";
+    public static final Logger LOG = Logger.getLogger(MODID);
+
+    static {
+        LOG.setParent(FMLLog.getLogger());
+    }
+
+    @SidedProxy(clientSide = "dev.overflight.forge15.ClientProxy", serverSide = "dev.overflight.forge15.CommonProxy")
+    public static CommonProxy proxy;
+
+    @Mod.Init
+    public void init(FMLInitializationEvent event) {
+        proxy.init();
+    }
+}

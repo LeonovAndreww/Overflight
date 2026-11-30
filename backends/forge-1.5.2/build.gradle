@@ -1,0 +1,64 @@
+buildscript {
+	repositories {
+		mavenCentral()
+		maven { url "https://maven.fabricmc.net" }
+		maven { url "https://repo.sleeping.town" }
+	}
+	dependencies {
+		classpath "agency.highlysuspect:voldeloom:2.4"
+	}
+}
+
+apply plugin: "agency.highlysuspect.voldeloom"
+
+version = "0.2.0"
+group = "dev.overflight"
+base.archivesName = "overflight-forge-1.5.2"
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+compileJava {
+	// FML 1.5.2 reads mod classes with ASM 4, which stops at Java 7 class files (no lambdas).
+	options.release.set(7)
+	options.encoding = "UTF-8"
+}
+
+sourceSets.main {
+	java.srcDir file("../../overflight-core/src/main/java")
+	resources.srcDir file("../../common/resources")
+}
+
+processResources {
+	exclude "overflight.mixins.json", "assets/overflight/shaders/**", "**/*.mcmeta"
+	inputs.property "version", project.version
+	filesMatching("mcmod.info") { expand version: project.version }
+}
+
+String minecraftVersion = "1.5.2"
+String forgeVersion = "1.5.2-7.8.1.738"
+
+configurations {
+	// 1.5.2 ships no Gson; it goes into the jar. 2.2.4 is built for Java 5 and has no Java 8 class files.
+	shade
+	implementation.extendsFrom shade
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	shade "com.google.code.gson:gson:2.2.4"
+	minecraft "com.mojang:minecraft:${minecraftVersion}"
+	forge "net.minecraftforge:forge:${forgeVersion}:universal@zip"
+	mappings "net.minecraftforge:forge:${forgeVersion}:src@zip"
+}
+
+jar {
+	if (!project.hasProperty("keepDevShot")) {
+		exclude "dev/overflight/forge15/DevAutoShot*.class"
+	}
+	from { configurations.shade.collect { zipTree(it) } } {
+		exclude "META-INF/**"
+	}
+}
