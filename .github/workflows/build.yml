@@ -758,7 +758,7 @@ jobs:
           # if it does not exist yet, so the jar has to be built by an earlier Gradle run.
           ./gradlew jar --no-daemon -PkeepDevShot
           LIBGL_ALWAYS_SOFTWARE=1 timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24 +extension RANDR" \
-            ./gradlew runClient --no-daemon -PkeepDevShot | tee ../../client.log
+            ./gradlew runClient --no-daemon -PkeepDevShot 2>&1 | tee ../../client.log
           grep -q "Autoshot: done" ../../client.log
           grep -q "Sky hook seen: true" ../../client.log
           grep -q "Chat screen swapped: true" ../../client.log
