@@ -31,8 +31,8 @@ merge "$W/server/minecraft_server.jar" "$(ls "$VOLDELOOM"/minecraft-1.5.2-server
 merge "$W/client/minecraft.jar" "$(ls "$VOLDELOOM"/minecraft-1.5.2-client-*.jar | grep -v etag | head -1)"
 cp "$JAR" "$W/server/mods/"
 cp "$JAR" "$W/client/home/.minecraft/mods/"
-cp $(find "$VOLDELOOM/natives" -name '*.so') "$W/client/natives/"
-echo "online-mode=false" > "$W/server/server.properties"
+cp $(find "$VOLDELOOM/natives" -path '*/1.5.2-*' -name '*.so') "$W/client/natives/"
+printf "online-mode=false\ngamemode=1\n" > "$W/server/server.properties"
 echo "dev" > "$W/server/ops.txt"
 echo "6000 join 127.0.0.1:25565" > "$W/client/home/.minecraft/overflight-autoshot"
 
@@ -48,6 +48,19 @@ done
 # Issued before the client joins, so it has to reach it as a replay.
 echo "airspace spawn airliner_widebody 350" >&3
 sleep 2
+# The spawn point is often inside a tree; once the client is in, lift it straight up, clear of the trees but over the
+# same (already generated) chunks. It flies, so it stays up.
+(for _ in $(seq 1 240); do
+    at=$(grep -o "Dev\[[^]]*\] logged in with entity id [0-9]* at ([-0-9.]*, [-0-9.]*, [-0-9.]*)" "$W/server/out.log" \
+        | sed 's/.*at (\([-0-9.]*\), [-0-9.]*, \([-0-9.]*\))/\1 \2/')
+    if [ -n "$at" ]; then
+        set -- $at
+        sleep 1
+        echo "tp Dev $1 100 $2" >&3
+        break
+    fi
+    sleep 0.5
+done) &
 
 CP="$W/client/minecraft.jar"
 for lib in org.lwjgl.lwjgl/lwjgl/2.9.0 org.lwjgl.lwjgl/lwjgl_util/2.9.0 net.java.jinput/jinput/2.0.5 net.java.jutils/jutils/1.0.0; do
