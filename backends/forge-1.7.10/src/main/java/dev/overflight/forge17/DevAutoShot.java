@@ -22,6 +22,12 @@ public final class DevAutoShot {
     private int ticks = -1;
     private int shots;
     private int waited;
+    /** Client ticks spent out of a world since the last join attempt, and the attempts made. */
+    private int joinWait;
+    private int joins;
+
+    private static final int JOIN_WAIT_TICKS = 2400;
+    private static final int JOIN_ATTEMPTS = 3;
 
     public static void installIfAsked() {
         File flag = new File(Minecraft.getMinecraft().mcDataDir, "overflight-autoshot");
@@ -41,13 +47,27 @@ public final class DevAutoShot {
             opened = true;
             if (remote(mc)) {
                 // The flag asks for a dedicated server on this machine (CI starts one) instead of a local world.
-                Overflight17.LOG.info("Autoshot: joining 127.0.0.1:25565");
-                cpw.mods.fml.client.FMLClientHandler.instance().connectToServer(
-                    new net.minecraft.client.gui.GuiMultiplayer(mc.currentScreen),
-                    new net.minecraft.client.multiplayer.ServerData("ci", "127.0.0.1:25565"));
+                join(mc);
                 return;
             }
             mc.launchIntegratedServer("Autoshot", "Autoshot", new WorldSettings(1L, WorldSettings.GameType.CREATIVE, true, false, WorldType.FLAT));
+            return;
+        }
+        if (joins > 0 && mc.theWorld == null) {
+            // A join can stall on "Connecting to 127.0.0.1" with the server never seeing it (seen once on CI):
+            // after two minutes try again, and after the last try quit so the job fails instead of hanging.
+            if (++joinWait >= JOIN_WAIT_TICKS) {
+                joinWait = 0;
+                cancelConnecting(mc);
+                if (joins >= JOIN_ATTEMPTS) {
+                    Overflight17.LOG.error("Autoshot: not in the world after " + joins + " joins, giving up");
+                    mc.shutdown();
+                    return;
+                }
+                Overflight17.LOG.warn("Autoshot: no world " + JOIN_WAIT_TICKS / 20 + " s after joining (screen "
+                    + (mc.currentScreen == null ? "none" : mc.currentScreen.getClass().getSimpleName()) + "), joining again");
+                join(mc);
+            }
             return;
         }
         if (mc.thePlayer == null || mc.theWorld == null) {
@@ -133,6 +153,35 @@ public final class DevAutoShot {
             Overflight17.LOG.info("Autoshot: done");
             mc.shutdown();
         }
+    }
+
+    /** Presses Cancel on a stalled connecting screen, so its connection thread gives up before the next join. */
+    private static void cancelConnecting(Minecraft mc) {
+        net.minecraft.client.gui.GuiScreen screen = mc.currentScreen;
+        if (!(screen instanceof net.minecraft.client.multiplayer.GuiConnecting)) {
+            return;
+        }
+        try {
+            // actionPerformed is protected and obfuscated in a release jar: it is GuiScreen's only void (GuiButton) method.
+            for (java.lang.reflect.Method m : net.minecraft.client.gui.GuiScreen.class.getDeclaredMethods()) {
+                Class<?>[] params = m.getParameterTypes();
+                if (params.length == 1 && params[0] == net.minecraft.client.gui.GuiButton.class && m.getReturnType() == void.class) {
+                    m.setAccessible(true);
+                    m.invoke(screen, new net.minecraft.client.gui.GuiButton(0, 0, 0, ""));
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            Overflight17.LOG.warn("Autoshot: could not cancel the stalled connection: " + e);
+        }
+    }
+
+    private void join(Minecraft mc) {
+        joins++;
+        Overflight17.LOG.info("Autoshot: joining 127.0.0.1:25565 (attempt " + joins + ")");
+        cpw.mods.fml.client.FMLClientHandler.instance().connectToServer(
+            new net.minecraft.client.gui.GuiMultiplayer(new net.minecraft.client.gui.GuiMainMenu()),
+            new net.minecraft.client.multiplayer.ServerData("ci", "127.0.0.1:25565"));
     }
 
     private static boolean remote(Minecraft mc) {
