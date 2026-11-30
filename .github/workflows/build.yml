@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       time:
-        description: 'World time (ticks) for the forge-1-7-10-client shots'
+        description: 'World time (ticks) for the forge-1-7-10-client and forge-1-5-2-client shots'
         default: '6000'
       angelica:
         description: 'forge-1-7-10-client: also load Angelica (shader mod) and GTNHLib'
@@ -700,6 +700,73 @@ jobs:
           path: |
             client.log
             latest.log
+
+  # Forge 1.5.2 through Voldeloom (Gradle 7.6, runs on 17; the game itself on Java 8).
+  forge-1-5-2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+          build-root-directory: backends/forge-1.5.2
+      - name: Build
+        working-directory: backends/forge-1.5.2
+        run: ./gradlew build --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overflight-forge-1.5.2
+          path: backends/forge-1.5.2/build/libs/*.jar
+
+  forge-1-5-2-client:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+          build-root-directory: backends/forge-1.5.2
+      - name: Install Mesa and Xvfb
+        run: sudo apt-get update || true; sudo apt-get install -y xvfb x11-xserver-utils libgl1-mesa-dri mesa-utils libopenal1
+      - name: Prepare run directory
+        run: |
+          mkdir -p backends/forge-1.5.2/run
+          echo "${{ github.event.inputs.time || '6000' }}" > backends/forge-1.5.2/run/overflight-autoshot
+      - name: Run client
+        working-directory: backends/forge-1.5.2
+        shell: bash
+        run: |
+          set -o pipefail
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24 +extension RANDR" \
+            ./gradlew runClient --no-daemon -PkeepDevShot | tee ../../client.log
+          grep -q "Autoshot: done" ../../client.log
+          grep -q "Sky hook seen: true" ../../client.log
+          grep -q "Manual flights: 2" ../../client.log
+          grep -q "trail.png found: true" ../../client.log
+          ! grep -q "sky rendering failed" ../../client.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-1-5-2-client
+          path: |
+            client.log
+            backends/forge-1.5.2/run/screenshots/
+            backends/forge-1.5.2/run/ForgeModLoader-client-0.log
 
   forge-1-7-10:
     runs-on: ubuntu-latest

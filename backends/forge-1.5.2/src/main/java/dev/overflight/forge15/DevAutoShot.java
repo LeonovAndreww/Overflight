@@ -1,0 +1,159 @@
+package dev.overflight.forge15;
+
+import java.io.File;
+import java.util.EnumSet;
+
+import cpw.mods.fml.common.ITickHandler;
+import cpw.mods.fml.common.TickType;
+import cpw.mods.fml.common.registry.TickRegistry;
+import cpw.mods.fml.relauncher.Side;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.util.ScreenShotHelper;
+import net.minecraft.world.EnumGameType;
+import net.minecraft.world.WorldSettings;
+import net.minecraft.world.WorldType;
+
+import dev.overflight.core.atmo.Isa;
+import dev.overflight.core.traffic.AircraftCatalog;
+import dev.overflight.core.traffic.AircraftType;
+import dev.overflight.core.traffic.Flight;
+import dev.overflight.core.traffic.ManualTraffic;
+
+/**
+ * Development aid, armed only by a file named overflight-autoshot in the game directory (CI creates it):
+ * opens a creative world from the title screen, puts two airliners overhead, takes screenshots and quits.
+ * The flag file may carry a time of day to shoot at. Left out of the release jar.
+ */
+public final class DevAutoShot implements ITickHandler {
+
+    private boolean opened;
+    private int ticks = -1;
+    private int shots;
+
+    public static void installIfAsked() {
+        File flag = new File(Minecraft.getMinecraft().mcDataDir, "overflight-autoshot");
+        if (flag.exists()) {
+            Overflight15.LOG.info("Autoshot armed");
+            TickRegistry.registerTickHandler(new DevAutoShot(), Side.CLIENT);
+        }
+    }
+
+    @Override
+    public void tickStart(EnumSet<TickType> type, Object... data) {}
+
+    @Override
+    public void tickEnd(EnumSet<TickType> type, Object... data) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (!opened && mc.theWorld == null && mc.currentScreen instanceof GuiMainMenu) {
+            opened = true;
+            mc.launchIntegratedServer("Autoshot", "Autoshot",
+                new WorldSettings(1L, EnumGameType.CREATIVE, true, false, WorldType.FLAT));
+            return;
+        }
+        if (mc.thePlayer == null || mc.theWorld == null) {
+            return;
+        }
+        ticks++;
+        // The window never has focus under Xvfb, which would pop up the pause menu.
+        mc.gameSettings.pauseOnLostFocus = false;
+        if (ticks >= 60 && mc.currentScreen != null) {
+            mc.displayGuiScreen(null);
+        }
+        mc.gameSettings.hideGUI = true;
+        if (ticks == 2 && mc.getIntegratedServer() != null) {
+            mc.getIntegratedServer().worldServers[0].setWorldTime(startTime(mc));
+        }
+        if (ticks == 20) {
+            spawnFlights(mc);
+        }
+        if (ticks == 100) {
+            mc.thePlayer.rotationPitch = -80f;
+            mc.thePlayer.rotationYaw = 0f;
+        }
+        if (ticks == 140) {
+            Overflight15.LOG.info("Manual flights: " + SkyRenderer.get().manualTraffic().size());
+            Overflight15.LOG.info("Sky quads: " + SkyRenderer.get().lastQuadCount());
+            Overflight15.LOG.info("Sky hook seen: " + SkyHook.seen());
+            logTextures(mc);
+        }
+        if (ticks == 140 || ticks == 180) {
+            Overflight15.LOG.info("Autoshot: screenshot " + (++shots));
+            ScreenShotHelper.saveScreenshot(mc.mcDataDir, mc.displayWidth, mc.displayHeight);
+            mc.thePlayer.rotationPitch = -30f;
+        }
+        if (ticks == 220) {
+            Overflight15.LOG.info("Autoshot: done");
+            mc.shutdown();
+        }
+    }
+
+    @Override
+    public EnumSet<TickType> ticks() {
+        return EnumSet.of(TickType.CLIENT);
+    }
+
+    @Override
+    public String getLabel() {
+        return "Overflight autoshot";
+    }
+
+    /** Whether the game's texture lookup finds the mod's textures, and what the first trail vertex looks like. */
+    private static void logTextures(Minecraft mc) {
+        String[] paths = {SkyRenderer.TRAIL_TEXTURE, SkyRenderer.PUFF_TEXTURE, SkyRenderer.AIRCRAFT_TEXTURE};
+        for (String path : paths) {
+            String plain = path.replace("%blur%", "");
+            java.io.InputStream in = mc.texturePackList.getSelectedTexturePack().getResourceAsStream(plain);
+            Overflight15.LOG.info("Texture " + plain + " found: " + (in != null));
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (java.io.IOException ignored) {
+                    // only probing
+                }
+            }
+        }
+        dev.overflight.core.render.MeshBuffer trails = SkyRenderer.get().trails();
+        if (trails != null) {
+            float[] c = trails.colours();
+            float max = 0f;
+            for (int i = 3; i < trails.vertexCount() * 4; i += 4) {
+                max = Math.max(max, c[i]);
+            }
+            Overflight15.LOG.info("Trail quads " + trails.quadCount() + ", first colour " + c[0] + " " + c[1] + " " + c[2]
+                + " " + c[3] + ", max alpha " + max);
+        }
+    }
+
+    private static long startTime(Minecraft mc) {
+        try {
+            String text = new String(java.nio.file.Files.readAllBytes(new File(mc.mcDataDir, "overflight-autoshot").toPath()),
+                java.nio.charset.StandardCharsets.UTF_8).trim();
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d{1,6}").matcher(text);
+            if (m.find()) {
+                return Long.parseLong(m.group());
+            }
+        } catch (java.io.IOException ignored) {
+            // fall through to the default
+        }
+        return 1000L;
+    }
+
+    /** Two airliners crossing close overhead, already trailing, so the shots have something to show. */
+    private static void spawnFlights(Minecraft mc) {
+        AircraftCatalog catalog = AircraftCatalog.defaults();
+        SkyRenderer renderer = SkyRenderer.get();
+        double timeS = mc.theWorld.getTotalWorldTime() / 20.0;
+        String[] ids = {"airliner_narrowbody", "airliner_widebody"};
+        double[] headings = {90.0, 100.0};
+        for (int i = 0; i < ids.length; i++) {
+            AircraftType type = catalog.byId(ids[i]);
+            double altitude = Isa.flightLevelToMetres((type.minFlightLevel + type.maxFlightLevel) / 2);
+            double speed = type.trueAirspeed(Isa.temperature(altitude));
+            renderer.manualTraffic().add(ManualTraffic.overhead(
+                System.nanoTime(), type, mc.thePlayer.posX, mc.thePlayer.posZ + 2000.0 * i, altitude, speed,
+                Math.toRadians(headings[i]), timeS, 3000.0, 420.0, 3600.0,
+                i == 0 ? Flight.Condition.NORMAL : Flight.Condition.SMOKING));
+        }
+    }
+}

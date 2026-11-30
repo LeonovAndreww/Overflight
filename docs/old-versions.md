@@ -28,3 +28,12 @@
 3. Перенести SkyRenderer.extract/SkyDraw под Tessellator.
 4. Проверять в CI (как forge-client): Xvfb + llvmpipe, 1.7.10 работает на GL 2.x.
 Тяжёлое на сервере не запускать (см. NOTES: одна JVM, `timeout`).
+
+## Forge 1.5.2 (проход 201, 29.11.2026)
+- Сборка — Voldeloom 2.4 (форк Loom 0.4 для древнего Forge, `repo.sleeping.town`), Gradle 7.6 на JDK 17, Forge 1.5.2-7.8.1.738, маппинги — из `src.zip` Forge. Игра в dev запускается на JDK 8 (Temurin; Gradle ищет его по `org.gradle.java.installations.paths`, на сервере `~/jdks/jdk8`).
+- FML 1.5.2 читает классы ASM 4 — классы не новее Java 7. Ядро собирается с `--release 7` без правок (лямбд нет); `Math.floorMod` (Java 8) в бэкенде заменён своим.
+- Gson в 1.5.2 нет — вшит Gson 2.2.4 (классы Java 5) без перемещения пакета.
+- Миксинов нет. Хук: `WorldProvider.setSkyRenderer(SkyHook)`; `SkyHook.render` снимает себя, зовёт `RenderGlobal.renderSky` (ванильное небо) и рисует следы следом — то же место, что TAIL-миксин на 1.7.10. Ставится с клиентского тика на каждый новый мир; чужой рендерер неба не трогаем (предупреждение в лог).
+- Текстуры — путь `/assets/overflight/textures/*.png` через `RenderEngine.bindTexture(String)`, `%blur%` вместо `.mcmeta`.
+- Проверено локально под Xvfb (`./gradlew runClient -PkeepDevShot`, флаг `run/overflight-autoshot`): `Sky hook seen: true`, 2 ручных рейса, ~2000 квадов, текстуры находятся, на кадре полдня у солнца тонкие свежие следы.
+- Не проверено: release-jar в настоящей установке Forge 1.5.2 — `portablemc start forge::1.5.2-7.8.1.738` запускает игру без FML (лог FML не создаётся, моды не грузятся), нужен другой способ (ручная установка jar-мода в `minecraft.jar` или MultiMC/Prism-подобный профиль).

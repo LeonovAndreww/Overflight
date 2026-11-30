@@ -306,6 +306,7 @@ class ships in the Fabric 1.18.2–26.2, Forge 1.20.1, NeoForge 1.21.1 and Forge
 | 1.21.1 | NeoForge | `backends:neoforge-1.21.1` (built with `-PwithNeoForge`, see CI; runs in game on CI: sky hook, trails, commands and network checked) |
 | 1.7.10 | Forge | `backends/forge-1.7.10` (a separate Gradle project, RetroFuturaGradle, built by the CI job `forge-1-7-10`; needs UniMixins; runs in game on CI: trails, `/overflight` and `/airspace` commands, settings screen, dedicated server and a client joining it; draws under Angelica with the BSL and Complementary shader packs) |
 | 1.12.2 | Forge | `backends/forge-1.12.2` (a separate Gradle project, RetroFuturaGradle, CI jobs `forge-1-12-2`, `forge-1-12-2-client` and `forge-1-12-2-server`; needs MixinBooter; trails, aircraft, `/overflight`, the settings screen and the server `/airspace` command run on CI, a dedicated server starts; a client joining a dedicated server and shader packs untried) |
+| 1.5.2 | Forge | `backends/forge-1.5.2` (a separate Gradle project: Voldeloom 2.4 on Gradle 7.6, Java 7 class files, Gson bundled; CI jobs `forge-1-5-2` and `forge-1-5-2-client`; no mixins: the hook is the dimension's sky renderer, which draws the vanilla sky and then the trails. Early: trails and aircraft only, defaults from `config/overflight.json`; no commands, settings screen or network yet; a sky some other mod replaced is left alone) |
 
 Quilt loads Fabric mods as they are. The Fabric 1.20.1 jar was started on Quilt
 Loader 0.30.2 with Quilted Fabric API 7.7.0 (CI job `quilt-client`): the mod loads, its
