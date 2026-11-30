@@ -70,6 +70,10 @@ public final class DevAutoShot implements ITickHandler {
         ticks++;
         // The window never has focus under Xvfb, which would pop up the pause menu.
         mc.gameSettings.pauseOnLostFocus = false;
+        // A creative player stays where the test put it (the install test lifts it above the trees) instead of falling.
+        if (mc.thePlayer.capabilities.allowFlying) {
+            mc.thePlayer.capabilities.isFlying = true;
+        }
         if (ticks >= 60 && mc.currentScreen != null) {
             mc.displayGuiScreen(null);
         }

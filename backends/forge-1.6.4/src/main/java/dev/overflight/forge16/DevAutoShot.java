@@ -36,6 +36,9 @@ public final class DevAutoShot implements ITickHandler {
     private boolean opened;
     private int ticks = -1;
     private int shots;
+    private int typedAt = -1;
+
+    private static final String SPAWN_LINE = "/overflight spawn airliner_wide";
 
     public static void installIfAsked() {
         File flag = new File(Minecraft.getMinecraft().mcDataDir, "overflight-autoshot");
@@ -71,7 +74,11 @@ public final class DevAutoShot implements ITickHandler {
         ticks++;
         // The window never has focus under Xvfb, which would pop up the pause menu.
         mc.gameSettings.pauseOnLostFocus = false;
-        if (ticks >= 60 && mc.currentScreen != null) {
+        // A creative player stays where the test put it (the install test lifts it above the trees) instead of falling.
+        if (mc.thePlayer.capabilities.allowFlying) {
+            mc.thePlayer.capabilities.isFlying = true;
+        }
+        if (ticks >= 100 && mc.currentScreen != null) {
             mc.displayGuiScreen(null);
         }
         mc.gameSettings.hideGUI = true;
@@ -84,12 +91,15 @@ public final class DevAutoShot implements ITickHandler {
         // The two ways in for commands: /overflight through the vanilla chat screen (Forge's client command handler),
         // /airspace through the server. Tab completion asks the server too, so the answer comes a few ticks later.
         if (ticks == 30) {
-            mc.displayGuiScreen(new DevChat("/overflight spawn airliner_wide"));
+            mc.displayGuiScreen(new DevChat(SPAWN_LINE));
         }
         if (ticks == 31 && mc.currentScreen instanceof DevChat) {
             ((DevChat) mc.currentScreen).type('\t', Keyboard.KEY_TAB);
         }
-        if (ticks == 36 && mc.currentScreen instanceof DevChat) {
+        // Typed once the completion has come back (the line changed), or after 50 ticks without one.
+        if (typedAt < 0 && ticks > 31 && mc.currentScreen instanceof DevChat
+            && (!((DevChat) mc.currentScreen).text().equals(SPAWN_LINE) || ticks >= 80)) {
+            typedAt = ticks;
             DevChat chat = (DevChat) mc.currentScreen;
             chat.type(' ', Keyboard.KEY_SPACE);
             chat.type('3', Keyboard.KEY_3);
@@ -100,27 +110,27 @@ public final class DevAutoShot implements ITickHandler {
             Overflight16.LOG.info("Chat closed by Enter: " + (mc.currentScreen == null));
             Overflight16.LOG.info("Manual flights after /overflight spawn: " + SkyRenderer.get().manualTraffic().size());
         }
-        if (ticks == 38) {
+        if (typedAt > 0 && ticks == typedAt + 2) {
             mc.thePlayer.sendChatMessage("/airspace convoy 3 airliner_narrowbody");
         }
         // The settings screen: opened from chat, typed into, saved with Done.
-        if (ticks == 44) {
+        if (ticks == 84) {
             mc.displayGuiScreen(new DevChat("/overflight config"));
         }
-        if (ticks == 46 && mc.currentScreen instanceof DevChat) {
+        if (ticks == 86 && mc.currentScreen instanceof DevChat) {
             ((DevChat) mc.currentScreen).type('\r', Keyboard.KEY_RETURN);
         }
-        if (ticks == 48) {
+        if (ticks == 88) {
             Overflight16.LOG.info("Config screen open: " + (mc.currentScreen instanceof ConfigScreen));
         }
-        if (ticks == 57 && mc.currentScreen instanceof ConfigScreen) {
+        if (ticks == 97 && mc.currentScreen instanceof ConfigScreen) {
             Overflight16.LOG.info("Autoshot: config screenshot");
             ScreenShotHelper.saveScreenshot(mc.mcDataDir, mc.displayWidth, mc.displayHeight);
         }
-        if (ticks == 59 && mc.currentScreen instanceof ConfigScreen) {
+        if (ticks == 99 && mc.currentScreen instanceof ConfigScreen) {
             Overflight16.LOG.info("Config screen result: " + ((ConfigScreen) mc.currentScreen).selfTest("maxAircraft", "37"));
         }
-        if (ticks == 100) {
+        if (ticks == 104) {
             mc.thePlayer.rotationPitch = -80f;
             mc.thePlayer.rotationYaw = 0f;
         }
