@@ -103,6 +103,21 @@ public final class DevAutoShot implements ITickHandler {
         if (ticks == 34) {
             mc.thePlayer.sendChatMessage("/airspace convoy 3 airliner_narrowbody");
         }
+        // The settings screen: opened from chat, typed into, saved with Done.
+        if (ticks == 44) {
+            mc.displayGuiScreen(new GuiChat("/overflight config"));
+        }
+        if (ticks == 46 && mc.currentScreen instanceof OverflightChat) {
+            ((OverflightChat) mc.currentScreen).keyTyped('\r', Keyboard.KEY_RETURN);
+            Overflight15.LOG.info("Config screen open: " + (mc.currentScreen instanceof ConfigScreen));
+        }
+        if (ticks == 57 && mc.currentScreen instanceof ConfigScreen) {
+            Overflight15.LOG.info("Autoshot: config screenshot");
+            ScreenShotHelper.saveScreenshot(mc.mcDataDir, mc.displayWidth, mc.displayHeight);
+        }
+        if (ticks == 59 && mc.currentScreen instanceof ConfigScreen) {
+            Overflight15.LOG.info("Config screen result: " + ((ConfigScreen) mc.currentScreen).selfTest("maxAircraft", "37"));
+        }
         if (ticks == 100) {
             mc.thePlayer.rotationPitch = -80f;
             mc.thePlayer.rotationYaw = 0f;

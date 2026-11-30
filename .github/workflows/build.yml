@@ -765,6 +765,8 @@ jobs:
           grep -q "Chat line before Enter: /overflight spawn airliner_widebody 360" ../../client.log
           grep -q "Airspace request received: 3" ../../client.log
           grep -q "Manual flights: 6" ../../client.log
+          grep -q "Config screen open: true" ../../client.log
+          grep -q "Config screen result: maxAircraft=37 message=$" ../../client.log
           grep -q "trail.png found: true" ../../client.log
           ! grep -q "sky rendering failed" ../../client.log
       - if: always()
