@@ -7,8 +7,12 @@ import cpw.mods.fml.common.ITickHandler;
 import cpw.mods.fml.common.TickType;
 import cpw.mods.fml.common.registry.TickRegistry;
 import cpw.mods.fml.relauncher.Side;
+import org.lwjgl.input.Keyboard;
+
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.multiplayer.GuiConnecting;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.world.EnumGameType;
 import net.minecraft.world.WorldSettings;
@@ -22,7 +26,8 @@ import dev.overflight.core.traffic.ManualTraffic;
 
 /**
  * Development aid, armed only by a file named overflight-autoshot in the game directory (CI creates it):
- * opens a creative world from the title screen, puts two airliners overhead, takes screenshots and quits.
+ * opens a creative world from the title screen, puts two airliners overhead, one more through /overflight in chat and
+ * a convoy of three through /airspace, takes screenshots and quits.
  * The flag file may carry a time of day to shoot at. Left out of the release jar.
  */
 public final class DevAutoShot implements ITickHandler {
@@ -47,8 +52,16 @@ public final class DevAutoShot implements ITickHandler {
         Minecraft mc = Minecraft.getMinecraft();
         if (!opened && mc.theWorld == null && mc.currentScreen instanceof GuiMainMenu) {
             opened = true;
+            String server = joinTarget(mc);
+            if (server != null) {
+                int colon = server.lastIndexOf(':');
+                Overflight15.LOG.info("Autoshot: joining " + server);
+                mc.displayGuiScreen(new GuiConnecting(mc.currentScreen, mc, server.substring(0, colon),
+                    Integer.parseInt(server.substring(colon + 1))));
+                return;
+            }
             mc.launchIntegratedServer("Autoshot", "Autoshot",
-                new WorldSettings(1L, EnumGameType.CREATIVE, true, false, WorldType.FLAT));
+                new WorldSettings(1L, EnumGameType.CREATIVE, true, false, WorldType.FLAT).enableCommands());
             return;
         }
         if (mc.thePlayer == null || mc.theWorld == null) {
@@ -66,6 +79,29 @@ public final class DevAutoShot implements ITickHandler {
         }
         if (ticks == 20) {
             spawnFlights(mc);
+        }
+        // The two ways in for commands: /overflight through the swapped chat screen, /airspace through the server.
+        if (ticks == 30) {
+            mc.displayGuiScreen(new GuiChat("/overflight spawn airliner_wide"));
+        }
+        if (ticks == 32) {
+            boolean swapped = mc.currentScreen instanceof OverflightChat;
+            Overflight15.LOG.info("Chat screen swapped: " + swapped);
+            if (swapped) {
+                // Same package, so the screen's own key handling can be driven: Tab completes, digits type, Enter runs.
+                OverflightChat chat = (OverflightChat) mc.currentScreen;
+                chat.keyTyped('\t', Keyboard.KEY_TAB);
+                chat.keyTyped('3', Keyboard.KEY_3);
+                chat.keyTyped('6', Keyboard.KEY_6);
+                chat.keyTyped('0', Keyboard.KEY_0);
+                Overflight15.LOG.info("Chat line before Enter: " + chat.text());
+                chat.keyTyped('\r', Keyboard.KEY_RETURN);
+                Overflight15.LOG.info("Chat closed by Enter: " + (mc.currentScreen == null));
+            }
+            Overflight15.LOG.info("Manual flights after /overflight spawn: " + SkyRenderer.get().manualTraffic().size());
+        }
+        if (ticks == 34) {
+            mc.thePlayer.sendChatMessage("/airspace convoy 3 airliner_narrowbody");
         }
         if (ticks == 100) {
             mc.thePlayer.rotationPitch = -80f;
@@ -125,18 +161,24 @@ public final class DevAutoShot implements ITickHandler {
         }
     }
 
-    private static long startTime(Minecraft mc) {
+    /** "join host:port" in the flag file joins that server instead of opening a singleplayer world. */
+    private static String joinTarget(Minecraft mc) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("join (\\S+:\\d+)").matcher(flagText(mc));
+        return m.find() ? m.group(1) : null;
+    }
+
+    private static String flagText(Minecraft mc) {
         try {
-            String text = new String(java.nio.file.Files.readAllBytes(new File(mc.mcDataDir, "overflight-autoshot").toPath()),
+            return new String(java.nio.file.Files.readAllBytes(new File(mc.mcDataDir, "overflight-autoshot").toPath()),
                 java.nio.charset.StandardCharsets.UTF_8).trim();
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d{1,6}").matcher(text);
-            if (m.find()) {
-                return Long.parseLong(m.group());
-            }
-        } catch (java.io.IOException ignored) {
-            // fall through to the default
+        } catch (java.io.IOException e) {
+            return "";
         }
-        return 1000L;
+    }
+
+    private static long startTime(Minecraft mc) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^\\d{1,6}").matcher(flagText(mc));
+        return m.find() ? Long.parseLong(m.group()) : 1000L;
     }
 
     /** Two airliners crossing close overhead, already trailing, so the shots have something to show. */
