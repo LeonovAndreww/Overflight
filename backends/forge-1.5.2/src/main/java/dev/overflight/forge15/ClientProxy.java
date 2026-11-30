@@ -14,6 +14,7 @@ public class ClientProxy extends CommonProxy {
     public void init() {
         Overflight15.LOG.info("Overflight client initialised");
         SkyRenderer.get();
+        AirspaceNet.registerClient();
         TickRegistry.registerTickHandler(new ClientTicks(), Side.CLIENT);
         installDevAutoShot();
     }
@@ -29,15 +30,29 @@ public class ClientProxy extends CommonProxy {
         }
     }
 
-    /** Each new client world gets a fresh provider, so the sky hook is (re)attached from the client tick. */
+    /**
+     * Each new client world gets a fresh provider, so the sky hook is (re)attached from the client tick; the same tick
+     * swaps in the chat screen that knows /overflight and applies airspace requests from the server.
+     */
     private static final class ClientTicks implements ITickHandler {
+
+        private boolean inWorld;
 
         @Override
         public void tickStart(EnumSet<TickType> type, Object... data) {}
 
         @Override
         public void tickEnd(EnumSet<TickType> type, Object... data) {
-            SkyHook.attach(Minecraft.getMinecraft().theWorld);
+            Minecraft mc = Minecraft.getMinecraft();
+            SkyHook.attach(mc.theWorld);
+            OverflightChat.replaceVanilla(mc);
+            // Hand-placed flights belong to the world they were made in. The clear goes through the queue so that a
+            // request still waiting from the old server is cleared with it, not shown in the next world.
+            if (inWorld && mc.theWorld == null) {
+                AirspaceClient.enqueue(AirspaceMessage.clearAll());
+            }
+            inWorld = mc.theWorld != null;
+            AirspaceClient.drain();
         }
 
         @Override

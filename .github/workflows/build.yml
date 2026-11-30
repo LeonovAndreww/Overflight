@@ -761,7 +761,10 @@ jobs:
             ./gradlew runClient --no-daemon -PkeepDevShot | tee ../../client.log
           grep -q "Autoshot: done" ../../client.log
           grep -q "Sky hook seen: true" ../../client.log
-          grep -q "Manual flights: 2" ../../client.log
+          grep -q "Chat screen swapped: true" ../../client.log
+          grep -q "Chat line before Enter: /overflight spawn airliner_widebody 360" ../../client.log
+          grep -q "Airspace request received: 3" ../../client.log
+          grep -q "Manual flights: 6" ../../client.log
           grep -q "trail.png found: true" ../../client.log
           ! grep -q "sky rendering failed" ../../client.log
       - if: always()
