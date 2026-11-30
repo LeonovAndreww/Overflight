@@ -1,0 +1,56 @@
+buildscript {
+	repositories {
+		mavenCentral()
+		maven { url "https://maven.fabricmc.net" }
+		maven { url "https://repo.sleeping.town" }
+	}
+	dependencies {
+		classpath "agency.highlysuspect:voldeloom:2.4"
+	}
+}
+
+apply plugin: "agency.highlysuspect.voldeloom"
+
+version = "0.2.0"
+group = "dev.overflight"
+base.archivesName = "overflight-forge-1.6.4"
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+compileJava {
+	// FML 1.6.4 reads mod classes with ASM 4.1, which stops at Java 7 class files (no lambdas).
+	options.release.set(7)
+	options.encoding = "UTF-8"
+}
+
+sourceSets.main {
+	java.srcDir file("../../overflight-core/src/main/java")
+	resources.srcDir file("../../common/resources")
+}
+
+processResources {
+	// 1.6 reads blur from .mcmeta files, like the modern game; only the mixin config and the core shaders stay out.
+	exclude "overflight.mixins.json", "assets/overflight/shaders/**"
+	inputs.property "version", project.version
+	filesMatching("mcmod.info") { expand version: project.version }
+}
+
+String minecraftVersion = "1.6.4"
+String forgeVersion = "1.6.4-9.11.1.1345"
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	// Gson 2.2.2 is one of the game's own libraries from 1.6 on (client and server), so it is not shaded.
+	minecraft "com.mojang:minecraft:${minecraftVersion}"
+	forge "net.minecraftforge:forge:${forgeVersion}:universal"
+	mappings "net.minecraftforge:forge:${forgeVersion}:src@zip"
+}
+
+jar {
+	if (!project.hasProperty("keepDevShot")) {
+		exclude "dev/overflight/forge16/DevAutoShot*.class"
+	}
+}

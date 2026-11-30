@@ -1,0 +1,92 @@
+#!/bin/bash
+# Runs the Forge 1.6.4 release jar the way players do: a dedicated server started from the Forge universal jar
+# (ServerLaunchWrapper next to the vanilla minecraft_server.1.6.4.jar and libraries/), and a client started like the
+# 1.6 launcher does it (launchwrapper + FMLTweaker over the vanilla client jar), the mod in mods/ of both.
+# Needs a previous Voldeloom build of backends/forge-1.6.4 (vanilla jars, Forge and natives in its caches) and the
+# release jar built with -PkeepDevShot, so the client joins the server and checks itself. Libraries missing from the
+# Gradle cache come from Maven Central and Mojang's library host.
+# Java 8 updates with "SHA1 denyAfter 2019-01-01" in jdk.jar.disabledAlgorithms (8u514: jarsigner says "treated as
+# unsigned") no longer trust the 2013 client jar's signature, and FML refuses an unsigned jar, so the client gets
+# -Dfml.ignoreInvalidMinecraftCertificates=true. Nothing to do with the mod.
+#
+#   tools/forge164-install-test.sh <release jar> <work dir>
+#
+# Logs: <work dir>/server/out.log, <work dir>/client/client.log; screenshots in <work dir>/client/game/screenshots.
+set -u
+JAR=$(readlink -f "$1")
+W=$(readlink -m "$2")
+JAVA8=${JAVA8:-java}
+GRADLE_CACHE=${GRADLE_USER_HOME:-$HOME/.gradle}/caches
+VOLDELOOM=$GRADLE_CACHE/voldeloom
+MODULES=$GRADLE_CACHE/modules-2/files-2.1
+FORGE=$(ls "$MODULES"/net.minecraftforge/forge/1.6.4-9.11.1.1345/*/forge-1.6.4-9.11.1.1345-universal.jar | head -1)
+
+rm -rf "$W"
+mkdir -p "$W/server/mods" "$W/client/game/mods" "$W/client/natives" "$W/client/assets" "$W/libraries"
+
+# group:artifact:version -> path of the jar, from the Gradle cache or downloaded into <work dir>/libraries.
+lib() {
+    local g=${1%%:*} rest=${1#*:} a v path
+    a=${rest%%:*}
+    v=${rest#*:}
+    path=$(ls "$MODULES/$g/$a/$v"/*/"$a-$v.jar" 2>/dev/null | head -1)
+    if [ -z "$path" ]; then
+        path="$W/libraries/$a-$v.jar"
+        curl -sfL -o "$path" "https://repo1.maven.org/maven2/${g//.//}/$a/$v/$a-$v.jar" \
+            || curl -sfL -o "$path" "https://libraries.minecraft.net/${g//.//}/$a/$v/$a-$v.jar" \
+            || { echo "cannot fetch $1" >&2; exit 1; }
+    fi
+    echo "$path"
+}
+
+# What the universal jar's manifest Class-Path expects next to it on a server.
+SERVER_LIBS="net.minecraft:launchwrapper:1.8 org.ow2.asm:asm-all:4.1 lzma:lzma:0.0.1 net.sf.jopt-simple:jopt-simple:4.5
+    org.scala-lang:scala-library:2.10.2 org.scala-lang:scala-compiler:2.10.2"
+for coords in $SERVER_LIBS; do
+    g=${coords%%:*}; rest=${coords#*:}; a=${rest%%:*}; v=${rest#*:}
+    mkdir -p "$W/server/libraries/${g//.//}/$a/$v"
+    cp "$(lib "$coords")" "$W/server/libraries/${g//.//}/$a/$v/$a-$v.jar" || exit 1
+done
+cp "$FORGE" "$W/server/forge-universal.jar"
+cp "$(ls "$VOLDELOOM"/minecraft-1.6.4-server-*.jar | grep -v etag | head -1)" "$W/server/minecraft_server.1.6.4.jar"
+cp "$JAR" "$W/server/mods/"
+cp "$JAR" "$W/client/game/mods/"
+cp $(find "$VOLDELOOM/natives" -path '*/1.6.4-*' -name '*.so') "$W/client/natives/"
+echo "online-mode=false" > "$W/server/server.properties"
+echo "dev" > "$W/server/ops.txt"
+echo "6000 join 127.0.0.1:25565" > "$W/client/game/overflight-autoshot"
+
+# The server reads its console from a fifo kept open on fd 3.
+mkfifo "$W/server/in"
+(cd "$W/server" && cat in | timeout 600 "$JAVA8" -Xmx512m -Doverflight.test="$W" -jar forge-universal.jar nogui \
+    > out.log 2>&1) &
+exec 3>"$W/server/in"
+for _ in $(seq 1 120); do
+    grep -q "Done (" "$W/server/out.log" 2>/dev/null && break
+    sleep 2
+done
+# Issued before the client joins, so it has to reach it as a replay.
+echo "airspace spawn airliner_widebody 350" >&3
+sleep 2
+
+# The 1.6 launcher's order: libraries (Forge's own first), then the vanilla client jar.
+CP="$FORGE"
+for coords in $SERVER_LIBS com.google.guava:guava:14.0 org.apache.commons:commons-lang3:3.1 commons-io:commons-io:2.4 \
+    argo:argo:2.25_fixed org.bouncycastle:bcprov-jdk15on:1.47 com.google.code.gson:gson:2.2.2 \
+    net.java.jinput:jinput:2.0.5 net.java.jutils:jutils:1.0.0 org.lwjgl.lwjgl:lwjgl:2.9.0 \
+    org.lwjgl.lwjgl:lwjgl_util:2.9.0 com.paulscode:codecjorbis:20101023 com.paulscode:codecwav:20101023 \
+    com.paulscode:libraryjavasound:20101123 com.paulscode:librarylwjglopenal:20100824 \
+    com.paulscode:soundsystem:20120107; do
+    CP="$CP:$(lib "$coords")" || exit 1
+done
+CP="$CP:$(ls "$VOLDELOOM"/minecraft-1.6.4-client-*.jar | grep -v etag | head -1)"
+(cd "$W/client" && LIBGL_ALWAYS_SOFTWARE=1 timeout 400 xvfb-run -a -s "-screen 0 1280x720x24 +extension RANDR" \
+    "$JAVA8" -Xmx768m -Doverflight.test="$W" -Djava.library.path="$W/client/natives" \
+    -Dfml.ignoreInvalidMinecraftCertificates=true -cp "$CP" \
+    net.minecraft.launchwrapper.Launch --username Dev --session - --version 1.6.4 --gameDir "$W/client/game" \
+    --assetsDir "$W/client/assets" --tweakClass cpw.mods.fml.common.launcher.FMLTweaker > client.log 2>&1)
+echo "client exited with $?"
+echo "stop" >&3
+sleep 10
+exec 3>&-
+pkill -f "overflight.test=$W" || true
