@@ -49,7 +49,10 @@ public final class OverflightChat extends GuiChat {
         if (isOurs(line)) {
             if (key == Keyboard.KEY_RETURN || key == Keyboard.KEY_NUMPADENTER) {
                 submit(line);
-                mc.displayGuiScreen(null);
+                // A command may have opened a screen of its own (/overflight config).
+                if (mc.currentScreen == this) {
+                    mc.displayGuiScreen(null);
+                }
                 return;
             }
             if (key == Keyboard.KEY_TAB) {

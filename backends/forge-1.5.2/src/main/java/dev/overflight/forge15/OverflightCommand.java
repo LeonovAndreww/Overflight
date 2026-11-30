@@ -20,7 +20,8 @@ import dev.overflight.core.traffic.ManualTraffic;
 /**
  * Client-side debug command. Forge 1.5.2 has no client command registry, so {@link OverflightChat} hands it the
  * line before the chat screen would send it to the server; it works on any server.
- * /overflight status | list | probe [flightLevel] | spawn [type] [fl] [smoking|burning] | clear | types
+ * /overflight status | list | probe [flightLevel] | spawn [type] [fl] [smoking|burning] | clear | types | get | set
+ * | preset | config
  */
 public final class OverflightCommand extends CommandBase {
 
@@ -33,7 +34,7 @@ public final class OverflightCommand extends CommandBase {
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "/overflight status | list | probe [flightLevel] | spawn [type] [flightLevel] [smoking|burning] | clear | types | get | set <option> <value> | preset <name>";
+        return "/overflight status | list | probe [flightLevel] | spawn [type] [flightLevel] [smoking|burning] | clear | types | get | set <option> <value> | preset <name> | config";
     }
 
     /** The deobfuscated CommandBase has the bridge only as a synthetic method, which javac does not count. */
@@ -55,7 +56,7 @@ public final class OverflightCommand extends CommandBase {
     @Override
     public List addTabCompletionOptions(ICommandSender sender, String[] args) {
         if (args.length == 1) {
-            return getListOfStringsMatchingLastWord(args, "status", "list", "probe", "spawn", "clear", "types", "get", "set", "preset");
+            return getListOfStringsMatchingLastWord(args, "status", "list", "probe", "spawn", "clear", "types", "get", "set", "preset", "config");
         }
         if (args.length == 2 && "set".equals(args[0])) {
             return getListOfStringsMatchingLastWord(args, ConfigOptions.TYPES.keySet().toArray(new String[0]));
@@ -108,6 +109,9 @@ public final class OverflightCommand extends CommandBase {
                 break;
             case "preset":
                 preset(sender, renderer, args);
+                break;
+            case "config":
+                Minecraft.getMinecraft().displayGuiScreen(new ConfigScreen(null));
                 break;
             default:
                 throw new WrongUsageException(getCommandUsage(sender));
