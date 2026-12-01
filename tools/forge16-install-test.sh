@@ -1,15 +1,15 @@
 #!/bin/bash
-# Runs the Forge 1.6.4 release jar the way players do: a dedicated server started from the Forge universal jar
-# (ServerLaunchWrapper next to the vanilla minecraft_server.1.6.4.jar and libraries/), and a client started like the
+# Runs the Forge 1.6.4 or 1.6.3 release jar the way players do: a dedicated server started from the Forge universal jar
+# (ServerLaunchWrapper next to the vanilla minecraft_server.<version>.jar and libraries/), and a client started like the
 # 1.6 launcher does it (launchwrapper + FMLTweaker over the vanilla client jar), the mod in mods/ of both.
-# Needs a previous Voldeloom build of backends/forge-1.6.4 (vanilla jars, Forge and natives in its caches) and the
+# Needs a previous Voldeloom build of backends/forge-<version> (vanilla jars, Forge and natives in its caches) and the
 # release jar built with -PkeepDevShot, so the client joins the server and checks itself. Libraries missing from the
 # Gradle cache come from Maven Central and Mojang's library host.
 # Java 8 updates with "SHA1 denyAfter 2019-01-01" in jdk.jar.disabledAlgorithms (8u514: jarsigner says "treated as
 # unsigned") no longer trust the 2013 client jar's signature, and FML refuses an unsigned jar, so the client gets
 # -Dfml.ignoreInvalidMinecraftCertificates=true. Nothing to do with the mod.
 #
-#   tools/forge164-install-test.sh <release jar> <work dir>
+#   tools/forge16-install-test.sh <release jar> <work dir> [1.6.4|1.6.3]
 #
 # Logs: <work dir>/server/out.log, <work dir>/client/client.log; screenshots in <work dir>/client/game/screenshots.
 set -u
@@ -19,7 +19,18 @@ JAVA8=${JAVA8:-java}
 GRADLE_CACHE=${GRADLE_USER_HOME:-$HOME/.gradle}/caches
 VOLDELOOM=$GRADLE_CACHE/voldeloom
 MODULES=$GRADLE_CACHE/modules-2/files-2.1
-FORGE=$(ls "$MODULES"/net.minecraftforge/forge/1.6.4-9.11.1.1345/*/forge-1.6.4-9.11.1.1345-universal.jar | head -1)
+MC=${3:-1.6.4}
+# The Forge build and the launchwrapper of each game, from the universal jar's version.json and the installer's
+# install_profile.json. Forge 1.6.3-9.11.0.878 has a broken server manifest: its Class-Path names
+# libraries/.../launchwrapper/1.3/launchwrapper-1.3.jar, while the installer downloads 1.7 into .../1.7/, and
+# launchwrapper 1.3 itself is too old for its FML (NoSuchFieldError: Launch.blackboard). So a stock 1.6.3 server stops
+# with ClassNotFoundException: net.minecraft.launchwrapper.Launch; as server owners did, 1.7 is also put on the 1.3 path.
+case "$MC" in
+    1.6.4) FORGE_VERSION=1.6.4-9.11.1.1345; LW=1.8 ;;
+    1.6.3) FORGE_VERSION=1.6.3-9.11.0.878; LW=1.7 ;;
+    *) echo "unsupported version $MC" >&2; exit 2 ;;
+esac
+FORGE=$(ls "$MODULES"/net.minecraftforge/forge/$FORGE_VERSION/*/forge-$FORGE_VERSION-universal.jar | head -1)
 
 rm -rf "$W"
 mkdir -p "$W/server/mods" "$W/client/game/mods" "$W/client/natives" "$W/client/assets" "$W/libraries"
@@ -40,18 +51,23 @@ lib() {
 }
 
 # What the universal jar's manifest Class-Path expects next to it on a server.
-SERVER_LIBS="net.minecraft:launchwrapper:1.8 org.ow2.asm:asm-all:4.1 lzma:lzma:0.0.1 net.sf.jopt-simple:jopt-simple:4.5
+SERVER_LIBS="net.minecraft:launchwrapper:$LW org.ow2.asm:asm-all:4.1 lzma:lzma:0.0.1 net.sf.jopt-simple:jopt-simple:4.5
     org.scala-lang:scala-library:2.10.2 org.scala-lang:scala-compiler:2.10.2"
 for coords in $SERVER_LIBS; do
     g=${coords%%:*}; rest=${coords#*:}; a=${rest%%:*}; v=${rest#*:}
     mkdir -p "$W/server/libraries/${g//.//}/$a/$v"
     cp "$(lib "$coords")" "$W/server/libraries/${g//.//}/$a/$v/$a-$v.jar" || exit 1
 done
+if [ "$MC" = 1.6.3 ]; then
+    mkdir -p "$W/server/libraries/net/minecraft/launchwrapper/1.3"
+    cp "$W/server/libraries/net/minecraft/launchwrapper/1.7/launchwrapper-1.7.jar" \
+        "$W/server/libraries/net/minecraft/launchwrapper/1.3/launchwrapper-1.3.jar"
+fi
 cp "$FORGE" "$W/server/forge-universal.jar"
-cp "$(ls "$VOLDELOOM"/minecraft-1.6.4-server-*.jar | grep -v etag | head -1)" "$W/server/minecraft_server.1.6.4.jar"
+cp "$(ls "$VOLDELOOM"/minecraft-$MC-server-*.jar | grep -v etag | head -1)" "$W/server/minecraft_server.$MC.jar"
 cp "$JAR" "$W/server/mods/"
 cp "$JAR" "$W/client/game/mods/"
-cp $(find "$VOLDELOOM/natives" -path '*/1.6.4-*' -name '*.so') "$W/client/natives/"
+cp $(find "$VOLDELOOM/natives" -path "*/$MC-*" -name '*.so') "$W/client/natives/"
 printf "online-mode=false\ngamemode=1\n" > "$W/server/server.properties"
 echo "dev" > "$W/server/ops.txt"
 echo "6000 join 127.0.0.1:25565" > "$W/client/game/overflight-autoshot"
@@ -92,11 +108,11 @@ for coords in $SERVER_LIBS com.google.guava:guava:14.0 org.apache.commons:common
     com.paulscode:soundsystem:20120107; do
     CP="$CP:$(lib "$coords")" || exit 1
 done
-CP="$CP:$(ls "$VOLDELOOM"/minecraft-1.6.4-client-*.jar | grep -v etag | head -1)"
+CP="$CP:$(ls "$VOLDELOOM"/minecraft-$MC-client-*.jar | grep -v etag | head -1)"
 (cd "$W/client" && LIBGL_ALWAYS_SOFTWARE=1 timeout 400 xvfb-run -a -s "-screen 0 1280x720x24 +extension RANDR" \
     "$JAVA8" -Xmx768m -Doverflight.test="$W" -Djava.library.path="$W/client/natives" \
     -Dfml.ignoreInvalidMinecraftCertificates=true -cp "$CP" \
-    net.minecraft.launchwrapper.Launch --username Dev --session - --version 1.6.4 --gameDir "$W/client/game" \
+    net.minecraft.launchwrapper.Launch --username Dev --session - --version $MC --gameDir "$W/client/game" \
     --assetsDir "$W/client/assets" --tweakClass cpw.mods.fml.common.launcher.FMLTweaker > client.log 2>&1)
 echo "client exited with $?"
 echo "stop" >&3
