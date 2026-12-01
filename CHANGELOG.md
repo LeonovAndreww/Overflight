@@ -4,15 +4,16 @@
 
 Not released yet; the version number is still 0.2.0.
 
-### Minecraft 1.5.2 and 1.6.4 (Forge)
+### Minecraft 1.5.2, 1.6.3 and 1.6.4 (Forge)
 
-Forge 1.5.2 and 1.6.4 builds: trails and aircraft are drawn right after the
+Forge 1.5.2, 1.6.3 and 1.6.4 builds: trails and aircraft are drawn right after the
 vanilla sky, settings come from `config/overflight.json` and the settings screen
-(`/overflight config`). `/overflight` works on the client (on 1.5.2 through the
-chat screen, as that Forge has no client commands), `/airspace spawn|convoy|clear`
+(`/overflight config`). `/overflight` works on the client (on 1.5.2 and 1.6.3
+through the chat screen, as those Forge builds have no client commands), `/airspace spawn|convoy|clear`
 on the server for everyone, and a player who joins later gets the flights
 already ordered. Both were run in a real install: a dedicated server and a client
-joining it. Needs no other mods.
+joining it. Needs no other mods. The 1.6.3 jar is its own download: 1.6.3 and
+1.6.4 name some game classes differently, so neither jar runs on the other.
 
 ### Minecraft 1.12.2 (Forge)
 

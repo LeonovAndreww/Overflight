@@ -1,0 +1,84 @@
+buildscript {
+	repositories {
+		mavenCentral()
+		maven { url "https://maven.fabricmc.net" }
+		maven { url "https://repo.sleeping.town" }
+	}
+	dependencies {
+		classpath "agency.highlysuspect:voldeloom:2.4"
+	}
+}
+
+apply plugin: "agency.highlysuspect.voldeloom"
+
+version = "0.2.0"
+group = "dev.overflight"
+base.archivesName = "overflight-forge-1.6.3"
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// Forge 1.6.3 is the 1.6.4 port built against the older game. The sources are those of ../forge-1.6.4 with two
+// differences: Forge 9.11.0 has no ClientCommandHandler, so ClientProxy and the new OverflightChat (in src/ here) swap
+// the vanilla chat screen for one that runs /overflight itself, as on 1.5.2; and the version strings say 1.6.3. The
+// jar is a separate build because 1.6.3 and 1.6.4 obfuscate a few classes differently, so one jar cannot serve both.
+File shared = file("../forge-1.6.4/src/main")
+String fromVersion = "1.6.4"
+String minecraftVersion = "1.6.3"
+String forgeVersion = "1.6.3-9.11.0.878"
+
+def sharedSources = tasks.register("sharedSources", Sync) {
+	from(new File(shared, "java")) {
+		// Replaced by the files in src/main/java.
+		exclude "**/ClientProxy.java"
+	}
+	into layout.buildDirectory.dir("shared-src")
+	inputs.property "minecraftVersion", minecraftVersion
+	filter { String line ->
+		line.replace("acceptedMinecraftVersions = \"[${fromVersion}]\"", "acceptedMinecraftVersions = \"[${minecraftVersion}]\"")
+			.replace("Forge ${fromVersion}", "Forge ${minecraftVersion}")
+			// The autoshot types into the chat screen; here that has to be the one that knows /overflight.
+			.replace("private static final class DevChat extends GuiChat", "private static final class DevChat extends OverflightChat")
+	}
+}
+
+compileJava {
+	dependsOn sharedSources
+	// FML 1.6 reads mod classes with ASM 4.1, which stops at Java 7 class files (no lambdas).
+	options.release.set(7)
+	options.encoding = "UTF-8"
+}
+
+sourceSets.main {
+	java.srcDir file("../../overflight-core/src/main/java")
+	java.srcDir sharedSources.map { it.destinationDir }
+	resources.srcDir file("../../common/resources")
+	resources.srcDir new File(shared, "resources")
+}
+
+processResources {
+	// 1.6 reads blur from .mcmeta files, like the modern game; only the mixin config and the core shaders stay out.
+	exclude "overflight.mixins.json", "assets/overflight/shaders/**"
+	inputs.property "version", project.version
+	inputs.property "minecraftVersion", minecraftVersion
+	filesMatching("mcmod.info") {
+		expand version: project.version
+		filter { String line -> line.replace("\"${fromVersion}\"", "\"${minecraftVersion}\"") }
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	// Gson 2.2.2 is one of the game's own libraries from 1.6 on (client and server), so it is not shaded.
+	minecraft "com.mojang:minecraft:${minecraftVersion}"
+	forge "net.minecraftforge:forge:${forgeVersion}:universal"
+	mappings "net.minecraftforge:forge:${forgeVersion}:src@zip"
+}
+
+jar {
+	if (!project.hasProperty("keepDevShot")) {
+		exclude "dev/overflight/forge16/DevAutoShot*.class"
+	}
+}
