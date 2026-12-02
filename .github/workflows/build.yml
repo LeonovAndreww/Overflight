@@ -1131,6 +1131,8 @@ jobs:
           grep -q "Command '/overflight get' handled on the client: true" ../../client.log
           grep -q "Command '/overflight set maxAircraft many' handled on the client: true" ../../client.log
           grep -q "Manual flights: 3" ../../client.log
+          grep -q "Config screen open: true" ../../client.log
+          grep -q "Config screen result: maxAircraft=37 message=$" ../../client.log
           ! grep -q "sky rendering failed" ../../client.log
           ! grep -q -i -E "MixinApplyError|MixinTransformerError|InvalidMixin|InjectionError" ../../client.log
       - if: always()
@@ -1182,6 +1184,8 @@ jobs:
           grep -q "Sky hook seen: true" client.log
           grep -q "Command '/overflight get' handled on the client: true" client.log
           grep -q "Manual flights: 3" client.log
+          grep -q "Config screen open: true" client.log
+          grep -q -E "Config screen result: maxAircraft=37 message=.?$" client.log
           grep -q "Autoshot: done" client.log
           ! grep -q "sky rendering failed" client.log
           if grep -n -i -E "MixinApplyError|MixinTransformerError|InvalidMixin|InjectionError|Failed to load entrypoint" client.log; then exit 1; fi
