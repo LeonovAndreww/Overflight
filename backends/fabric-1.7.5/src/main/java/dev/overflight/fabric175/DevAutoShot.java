@@ -52,7 +52,7 @@ public final class DevAutoShot implements Overflight175.Ticker {
             // The command the way a player sends it: through the chat line, so the mixin has to catch it.
             String[] commands = {"/overflight status", "/overflight spawn airliner_narrowbody 350", "/overflight list",
                 "/overflight probe 350", "/overflight set opacity 0.7", "/overflight preset fancy", "/overflight get",
-                "/overflight spawn nonsense", "/overflight set maxAircraft many"};
+                "/overflight spawn nonsense", "/overflight set maxAircraft many", "/overflight set opacity NaN"};
             for (String command : commands) {
                 int before = OverflightCommand.handled();
                 mc.field_3805.method_1262(command);
