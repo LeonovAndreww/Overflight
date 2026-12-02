@@ -17,7 +17,7 @@ import dev.overflight.core.traffic.ManualTraffic;
 
 /**
  * Client-side command, caught in chat before it reaches the server (see ChatMixin), so it works on any server.
- * /overflight status | list | probe [flightLevel] | spawn [type] [fl] [smoking|burning] | clear | types
+ * /overflight status | list | probe | spawn | clear | types | get | set | preset | config
  */
 public final class OverflightCommand {
 
@@ -292,10 +292,16 @@ public final class OverflightCommand {
     }
 
     private static double parseDouble(String text) {
+        double value;
         try {
-            return Double.parseDouble(text);
+            value = Double.parseDouble(text);
         } catch (NumberFormatException e) {
             throw new UsageException("'" + text + "' is not a number");
         }
+        // As CommandBase does on the Forge builds: NaN and infinities are not numbers a setting can take.
+        if (Double.isNaN(value) || Double.isInfinite(value)) {
+            throw new UsageException("'" + text + "' is not a number");
+        }
+        return value;
     }
 }
