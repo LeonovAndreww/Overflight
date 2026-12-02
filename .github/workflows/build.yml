@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       time:
-        description: 'World time (ticks) for the forge-1-7-10-client, forge-1-5-2-client, forge-1-6-3-client and forge-1-6-4-client shots'
+        description: 'World time (ticks) for the forge-1-7-10-client, forge-1-5-2-client, forge-1-6-3-client, forge-1-6-4-client and fabric-1-7-5 shots'
         default: '6000'
       angelica:
         description: 'forge-1-7-10-client: also load Angelica (shader mod) and GTNHLib'
@@ -1075,6 +1075,123 @@ jobs:
             out.log
             client.log
             screenshots/
+
+  # Legacy Fabric 1.7.5: a build of its own (legacy-looming has to match the Loom version, and the root build is on
+  # a newer Loom than legacy-looming exists for).
+  fabric-1-7-5:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+          build-root-directory: backends/fabric-1.7.5
+      - name: Build
+        working-directory: backends/fabric-1.7.5
+        run: ./gradlew build --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overflight-fabric-1.7.5
+          path: backends/fabric-1.7.5/build/libs/*.jar
+
+  fabric-1-7-5-client:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+          build-root-directory: backends/fabric-1.7.5
+      - name: Install Mesa and Xvfb
+        run: sudo apt-get update || true; sudo apt-get install -y xvfb x11-xserver-utils libgl1-mesa-dri mesa-utils libopenal1
+      - name: Prepare run directory
+        run: |
+          mkdir -p backends/fabric-1.7.5/run
+          echo "${{ github.event.inputs.time || '6000' }}" > backends/fabric-1.7.5/run/overflight-autoshot
+      - name: Run client
+        working-directory: backends/fabric-1.7.5
+        shell: bash
+        run: |
+          set -o pipefail
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" \
+            ./gradlew runClient --no-daemon 2>&1 | tee ../../client.log
+          grep -q "Autoshot: done" ../../client.log
+          grep -q "Sky hook seen: true" ../../client.log
+          grep -q "Command '/overflight get' handled on the client: true" ../../client.log
+          grep -q "Command '/overflight set maxAircraft many' handled on the client: true" ../../client.log
+          grep -q "Manual flights: 3" ../../client.log
+          ! grep -q "sky rendering failed" ../../client.log
+          ! grep -q -i -E "MixinApplyError|MixinTransformerError|InvalidMixin|InjectionError" ../../client.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fabric-1-7-5-client
+          path: |
+            client.log
+            backends/fabric-1.7.5/run/screenshots/
+
+  # The remapped jar (with the autoshot kept) in a real Legacy Fabric 1.7.5 install, made by portablemc, on Java 8.
+  fabric-1-7-5-install:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+          build-root-directory: backends/fabric-1.7.5
+      - name: Build the jar
+        working-directory: backends/fabric-1.7.5
+        run: ./gradlew build --no-daemon -PkeepDevShot
+      - name: Install Mesa, Xvfb and portablemc
+        run: |
+          sudo apt-get update || true
+          sudo apt-get install -y xvfb x11-xserver-utils libgl1-mesa-dri mesa-utils libopenal1
+          pip install portablemc
+      - name: Prepare mods
+        run: |
+          mkdir -p ~/.minecraft/mods
+          cp backends/fabric-1.7.5/build/libs/overflight-fabric-1.7.5-*.jar ~/.minecraft/mods/
+          echo "${{ github.event.inputs.time || '6000' }}" > ~/.minecraft/overflight-autoshot
+      - name: Run client on Legacy Fabric
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" \
+            portablemc start --jvm "$JAVA_HOME_8_X64/bin/java" legacyfabric:1.7.5:0.18.3 2>&1 | tee client.log || true
+      - name: Check the log
+        run: |
+          mkdir -p shots; cp ~/.minecraft/screenshots/* shots/ || true
+          grep -q "Overflight client initialised" client.log
+          grep -q "Sky hook seen: true" client.log
+          grep -q "Command '/overflight get' handled on the client: true" client.log
+          grep -q "Manual flights: 3" client.log
+          grep -q "Autoshot: done" client.log
+          ! grep -q "sky rendering failed" client.log
+          if grep -n -i -E "MixinApplyError|MixinTransformerError|InvalidMixin|InjectionError|Failed to load entrypoint" client.log; then exit 1; fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fabric-1-7-5-install
+          path: |
+            client.log
+            shots/
 
   forge-1-7-10:
     runs-on: ubuntu-latest

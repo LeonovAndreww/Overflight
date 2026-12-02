@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Dev runs only: 1.7.5 ships log4j 2.0-beta9, which cannot read the config Loom hands it, so info lines were lost. -->
+<Configuration status="WARN">
+	<Appenders>
+		<Console name="SysOut" target="SYSTEM_OUT">
+			<PatternLayout pattern="[%d{HH:mm:ss}] [%t/%level] (%logger) %msg%n"/>
+		</Console>
+		<File name="LatestFile" fileName="logs/latest.log" append="false">
+			<PatternLayout pattern="[%d{HH:mm:ss}] [%t/%level] (%logger) %msg%n"/>
+		</File>
+	</Appenders>
+	<Loggers>
+		<Root level="info">
+			<AppenderRef ref="SysOut"/>
+			<AppenderRef ref="LatestFile"/>
+		</Root>
+	</Loggers>
+</Configuration>

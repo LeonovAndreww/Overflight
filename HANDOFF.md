@@ -48,7 +48,7 @@ backends/fabric-1.21.11/ свои: Compat, SkyRenderHooks, SkyPipeline, SkyDraw,
 backends/fabric-1.21.1/ ОТДЕЛЬНАЯ копия исходников 26.2 (рендер до RenderPipeline): SkyPipeline = RenderType.eyes, SkyDraw на Tesselator/RenderSystem, миксин на LevelRenderer.renderSky, Compat, SkyRenderHooks (WorldRenderEvents); проверен в игре под Xvfb 25.11.2026
 backends/fabric-1.16.5…1.20.1/ Fabric 1.16.5, 1.17.1, 1.18.2, 1.19.4, 1.20.1; 1.20.1-jar работает и в Quilt
 backends/forge-1.20.1/, forge-1.16.5/, forge-1.12.2/ (RFG + MixinBooter), forge-1.7.10/ (GTNH gtnhconvention, совместимость с Angelica),
-backends/forge-1.5.2/, forge-1.6.4/ (Voldeloom, Java 7, без миксинов; 1.6.4 — копия 1.5.2 с нативными клиентскими командами; forge-1.6.3/ — исходники 1.6.4 (Sync-задача sharedSources) + свои ClientProxy и OverflightChat, т.к. в Forge 9.11.0 нет ClientCommandHandler), neoforge-1.21.1/ — подробности старых версий: docs/old-versions.md
+backends/forge-1.5.2/, forge-1.6.4/ (Voldeloom, Java 7, без миксинов; 1.6.4 — копия 1.5.2 с нативными клиентскими командами; forge-1.6.3/ — исходники 1.6.4 (Sync-задача sharedSources) + свои ClientProxy и OverflightChat, т.к. в Forge 9.11.0 нет ClientCommandHandler), fabric-1.7.5/ (Legacy Fabric, отдельная сборка на Loom 1.16 + legacy-looming, порт forge-1.7.10 на yarn, всё через миксины — API для 1.7.5 нет), neoforge-1.21.1/ — подробности старых версий: docs/old-versions.md
 common/resources/     текстуры (trail.png — атлас из трёх стадий, puff.png — 7 ячеек спрайтов), mixins.json
 tools/                генераторы текстур и RenderPreview — программный растеризатор настоящего кода мода
 ```

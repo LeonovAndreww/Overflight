@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.overflight.fabric175.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "client": [
+    "ChatMixin",
+    "DefaultResourcePackMixin",
+    "MinecraftClientMixin",
+    "WorldRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
