@@ -26,7 +26,7 @@ public final class OverflightCommand {
     private static final AircraftCatalog CATALOG = AircraftCatalog.defaults();
 
     private static final String USAGE =
-        "/overflight status | list | probe [flightLevel] | spawn [type] [flightLevel] [smoking|burning] | clear | types | get | set <option> <value> | preset <name>";
+        "/overflight status | list | probe [flightLevel] | spawn [type] [flightLevel] [smoking|burning] | clear | types | get | set <option> <value> | preset <name> | config";
 
     /** A command that cannot run as typed; the message goes to chat in red. */
     static final class UsageException extends RuntimeException {
@@ -94,6 +94,10 @@ public final class OverflightCommand {
                 break;
             case "preset":
                 preset(renderer, args);
+                break;
+            case "config":
+                // The chat screen closes right after sending the line, so the settings open on the next tick.
+                Overflight175.openLater(new ConfigScreen(null));
                 break;
             default:
                 throw new UsageException(USAGE);

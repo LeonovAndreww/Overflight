@@ -61,9 +61,21 @@ public final class DevAutoShot implements Overflight175.Ticker {
             Overflight175.LOG.info("After commands: manual flights " + SkyRenderer.get().manualTraffic().size()
                 + ", opacity " + SkyRenderer.get().config().trails.opacity + ", look " + SkyRenderer.get().config().preset);
         }
-        if (ticks == 50) {
+        if (ticks == 40) {
             Overflight175.LOG.info("Autoshot: chat screenshot");
             shoot(mc);
+            mc.field_3805.method_1262("/overflight config");
+        }
+        if (ticks == 44) {
+            Overflight175.LOG.info("Config screen open: " + (mc.currentScreen instanceof ConfigScreen));
+        }
+        if (ticks == 50 && mc.currentScreen instanceof ConfigScreen) {
+            Overflight175.LOG.info("Autoshot: config screenshot");
+            shoot(mc);
+        }
+        if (ticks == 54 && mc.currentScreen instanceof ConfigScreen) {
+            // Type a value and press Done the way a player would.
+            Overflight175.LOG.info("Config screen result: " + ((ConfigScreen) mc.currentScreen).selfTest("maxAircraft", "37"));
         }
         if (ticks == 140) {
             Overflight175.LOG.info("Sky hook seen: " + SkyHook.seen());

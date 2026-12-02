@@ -38,8 +38,19 @@ public final class Overflight175 implements ClientModInitializer {
         }
     }
 
+    private static net.minecraft.client.gui.screen.Screen pendingScreen;
+
+    /** Opens a screen on the next client tick, once whatever is open now has closed. */
+    static void openLater(net.minecraft.client.gui.screen.Screen screen) {
+        pendingScreen = screen;
+    }
+
     /** Called from the end of the client tick. */
     public static void onClientTick(MinecraftClient client) {
+        if (pendingScreen != null) {
+            client.setScreen(pendingScreen);
+            pendingScreen = null;
+        }
         if (autoShot != null) {
             autoShot.tick(client);
         }
