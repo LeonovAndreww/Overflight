@@ -1,0 +1,58 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'legacy-looming' version "${loom_version}"
+}
+
+version = '0.2.0'
+group = 'dev.overflight'
+base.archivesName = 'overflight-fabric-1.7.5'
+
+dependencies {
+	minecraft "com.mojang:minecraft:${minecraft_version}"
+	mappings legacy.yarn(minecraft_version, yarn_build)
+	modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+}
+
+// The sources are a port of ../forge-1.7.10 to Legacy Fabric's yarn names, without Forge: the sky, the client tick,
+// /overflight in chat and the mod's textures each come in through a mixin of their own.
+// The game, the core and the shared textures; the core shaders and the modern mixin config are for the newer backends.
+sourceSets.main.java.srcDir file('../../overflight-core/src/main/java')
+def sharedResources = tasks.register('sharedResources', Sync) {
+	from file('../../common/resources')
+	exclude 'assets/overflight/shaders/**'
+	exclude 'overflight.mixins.json'
+	into layout.buildDirectory.dir('shared-resources')
+}
+sourceSets.main.resources.srcDir sharedResources
+
+loom {
+	// 1.7.5 ships log4j 2.0-beta9, which cannot read the config Loom writes, so dev runs lost their info lines.
+	log4jConfigs.setFrom(file('log4j2-dev.xml'))
+	runs {
+		client {
+			// 1.7.x needs the user properties argument (as in Legacy Fabric's example mod).
+			programArgs '--userProperties', '{}'
+		}
+	}
+}
+
+processResources {
+	inputs.property 'version', project.version
+	filesMatching('fabric.mod.json') {
+		expand 'version': project.version
+	}
+}
+
+// Dev-only screenshot hook, armed by a flag file; it stays out of the release jar. -PkeepDevShot keeps it, for
+// running the remapped jar in a real Legacy Fabric install (CI job fabric-1-7-5-install).
+if (!project.hasProperty('keepDevShot')) {
+	tasks.named('jar') {
+		exclude '**/DevAutoShot*.class'
+	}
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+tasks.withType(JavaCompile).configureEach {
+	options.release = 8
+	options.encoding = 'UTF-8'
+}

@@ -4,6 +4,14 @@
 
 Not released yet; the version number is still 0.2.0.
 
+### Minecraft 1.7.5 (Legacy Fabric)
+
+A client-only Legacy Fabric 1.7.5 build: trails and aircraft are drawn right after
+the vanilla sky, under the clouds; `/overflight` (status, spawn, clear, types, list,
+probe, get, set, preset) is typed into chat and runs on the client, so it works on
+any server. Settings live in `config/overflight.json`. Needs no other mods. There
+is no settings screen and no server `/airspace` command on 1.7.5 yet.
+
 ### Minecraft 1.5.2, 1.6.3 and 1.6.4 (Forge)
 
 Forge 1.5.2, 1.6.3 and 1.6.4 builds: trails and aircraft are drawn right after the
