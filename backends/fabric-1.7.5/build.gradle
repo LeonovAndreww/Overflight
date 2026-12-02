@@ -51,7 +51,8 @@ if (!project.hasProperty('keepDevShot')) {
 	}
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+// Loom 1.16 itself needs Java 21 to run; the classes are still Java 8.
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 tasks.withType(JavaCompile).configureEach {
 	options.release = 8
 	options.encoding = 'UTF-8'
