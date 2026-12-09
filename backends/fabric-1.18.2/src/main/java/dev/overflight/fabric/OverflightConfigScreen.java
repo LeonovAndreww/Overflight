@@ -1,5 +1,7 @@
 package dev.overflight.fabric;
 
+import dev.overflight.core.config.ConfigEdit;
+
 import dev.overflight.core.config.OverflightConfig;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
@@ -23,6 +25,7 @@ public final class OverflightConfigScreen {
 
     public static Screen create(Screen parent) {
         OverflightConfig config = ConfigIo.load();
+        ConfigEdit edits = new ConfigEdit(config);
 
         ConfigBuilder builder = ConfigBuilder.create()
                 .setParentScreen(parent)
@@ -34,8 +37,7 @@ public final class OverflightConfigScreen {
         performance(builder, entry, config);
 
         builder.setSavingRunnable(() -> {
-            // Same order as loading, so the screen and a restart agree on the result.
-            config.applyPreset().sanitise();
+            edits.commit(config);
             ConfigIo.save(config);
             SkyRenderer renderer = OverflightClient.renderer();
             if (renderer != null) {
@@ -73,14 +75,14 @@ public final class OverflightConfigScreen {
                         new net.minecraft.network.chat.TextComponent("  the aircraft."),
                         new net.minecraft.network.chat.TextComponent("fancy - the same physics at a pace you can"),
                         new net.minecraft.network.chat.TextComponent("  watch. A trail forms, spreads, frays and goes"),
-                        new net.minecraft.network.chat.TextComponent("  in 7 minutes. Half the flights leave one, the"),
+                        new net.minecraft.network.chat.TextComponent("  over about 40 minutes. More flights leave one, the"),
                         new net.minecraft.network.chat.TextComponent("  sky holds trails of several ages at once, and"),
                         new net.minecraft.network.chat.TextComponent("  aircraft are drawn larger than life so there"),
                         new net.minecraft.network.chat.TextComponent("  is something to follow."),
                         new net.minecraft.network.chat.TextComponent("chemtrail - the look rather than the physics"),
                         new net.minecraft.network.chat.TextComponent("custom - keep everything below as set"),
                         new net.minecraft.network.chat.TextComponent(""),
-                        new net.minecraft.network.chat.TextComponent("Who is flying is a separate setting."))
+                        new net.minecraft.network.chat.TextComponent("Editing a preset-owned value switches that group to Custom."))
                 .setSaveConsumer(value -> config.preset = value)
                 .build());
 
@@ -103,11 +105,11 @@ public final class OverflightConfigScreen {
 
         category.addEntry(entry.startDoubleField(
                         new net.minecraft.network.chat.TextComponent("Traffic density"), config.traffic.densityPerHour)
-                .setDefaultValue(45.0)
-                .setMin(0.0).setMax(5000.0)
+                .setDefaultValue(250.0)
+                .setMin(0.0).setMax(ConfigEdit.MAX_TRAFFIC_DENSITY)
                 .setTooltip(new net.minecraft.network.chat.TextComponent(
                         "Flights entering a 1000 x 1000 km area each hour."),
-                        new net.minecraft.network.chat.TextComponent("Busy European airspace is near 120."))
+                        new net.minecraft.network.chat.TextComponent("The Busy preset uses 700. Manual edits switch to Custom."))
                 .setSaveConsumer(value -> config.traffic.densityPerHour = value)
                 .build());
 
@@ -138,11 +140,11 @@ public final class OverflightConfigScreen {
                         new net.minecraft.network.chat.TextComponent("How long they last"),
                         config.trails.persistenceMultiplier)
                 .setDefaultValue(1.0)
-                .setMin(0.0).setMax(100.0)
+                .setMin(0.0).setMax(ConfigEdit.MAX_TRAIL_PERSISTENCE)
                 .setTooltip(new net.minecraft.network.chat.TextComponent(
                         "1 is realistic: about forty minutes, which is two"),
-                        new net.minecraft.network.chat.TextComponent("Minecraft days. 0.18 is what fancy uses, about"),
-                        new net.minecraft.network.chat.TextComponent("seven minutes, which is long enough to watch one"),
+                        new net.minecraft.network.chat.TextComponent("Minecraft days. Fancy also defaults to 1;"),
+                        new net.minecraft.network.chat.TextComponent("lower values make it easier to watch a whole trail"),
                         new net.minecraft.network.chat.TextComponent("form, spread and disperse."))
                 .setSaveConsumer(value -> config.trails.persistenceMultiplier = value)
                 .build());
@@ -160,7 +162,7 @@ public final class OverflightConfigScreen {
         category.addEntry(entry.startDoubleField(
                         new net.minecraft.network.chat.TextComponent("Spread unevenness"), config.trails.spreadVariation)
                 .setDefaultValue(0.85)
-                .setMin(0.0).setMax(3.0)
+                .setMin(0.0).setMax(1.0)
                 .setTooltip(new net.minecraft.network.chat.TextComponent(
                         "0 gives a ribbon of constant width, which is not what"),
                         new net.minecraft.network.chat.TextComponent("the real ones look like."))

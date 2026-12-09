@@ -1,5 +1,7 @@
 package dev.overflight.neoforge;
 
+import dev.overflight.core.config.ConfigEdit;
+
 import dev.overflight.core.config.OverflightConfig;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
@@ -23,6 +25,7 @@ public final class OverflightConfigScreen {
 
     public static Screen create(Screen parent) {
         OverflightConfig config = ConfigIo.load();
+        ConfigEdit edits = new ConfigEdit(config);
 
         ConfigBuilder builder = ConfigBuilder.create()
                 .setParentScreen(parent)
@@ -34,8 +37,7 @@ public final class OverflightConfigScreen {
         performance(builder, entry, config);
 
         builder.setSavingRunnable(() -> {
-            // Same order as loading, so the screen and a restart agree on the result.
-            config.applyPreset().sanitise();
+            edits.commit(config);
             ConfigIo.save(config);
             SkyRenderer renderer = OverflightClient.renderer();
             if (renderer != null) {
@@ -73,14 +75,14 @@ public final class OverflightConfigScreen {
                         Component.literal("  the aircraft."),
                         Component.literal("fancy - the same physics at a pace you can"),
                         Component.literal("  watch. A trail forms, spreads, frays and goes"),
-                        Component.literal("  in 7 minutes. Half the flights leave one, the"),
+                        Component.literal("  over about 40 minutes. More flights leave one, the"),
                         Component.literal("  sky holds trails of several ages at once, and"),
                         Component.literal("  aircraft are drawn larger than life so there"),
                         Component.literal("  is something to follow."),
                         Component.literal("chemtrail - the look rather than the physics"),
                         Component.literal("custom - keep everything below as set"),
                         Component.literal(""),
-                        Component.literal("Who is flying is a separate setting."))
+                        Component.literal("Editing a preset-owned value switches that group to Custom."))
                 .setSaveConsumer(value -> config.preset = value)
                 .build());
 
@@ -103,11 +105,11 @@ public final class OverflightConfigScreen {
 
         category.addEntry(entry.startDoubleField(
                         Component.literal("Traffic density"), config.traffic.densityPerHour)
-                .setDefaultValue(45.0)
-                .setMin(0.0).setMax(5000.0)
+                .setDefaultValue(250.0)
+                .setMin(0.0).setMax(ConfigEdit.MAX_TRAFFIC_DENSITY)
                 .setTooltip(Component.literal(
                         "Flights entering a 1000 x 1000 km area each hour."),
-                        Component.literal("Busy European airspace is near 120."))
+                        Component.literal("The Busy preset uses 700. Manual edits switch to Custom."))
                 .setSaveConsumer(value -> config.traffic.densityPerHour = value)
                 .build());
 
@@ -138,11 +140,11 @@ public final class OverflightConfigScreen {
                         Component.literal("How long they last"),
                         config.trails.persistenceMultiplier)
                 .setDefaultValue(1.0)
-                .setMin(0.0).setMax(100.0)
+                .setMin(0.0).setMax(ConfigEdit.MAX_TRAIL_PERSISTENCE)
                 .setTooltip(Component.literal(
                         "1 is realistic: about forty minutes, which is two"),
-                        Component.literal("Minecraft days. 0.18 is what fancy uses, about"),
-                        Component.literal("seven minutes, which is long enough to watch one"),
+                        Component.literal("Minecraft days. Fancy also defaults to 1;"),
+                        Component.literal("lower values make it easier to watch a whole trail"),
                         Component.literal("form, spread and disperse."))
                 .setSaveConsumer(value -> config.trails.persistenceMultiplier = value)
                 .build());
@@ -160,7 +162,7 @@ public final class OverflightConfigScreen {
         category.addEntry(entry.startDoubleField(
                         Component.literal("Spread unevenness"), config.trails.spreadVariation)
                 .setDefaultValue(0.85)
-                .setMin(0.0).setMax(3.0)
+                .setMin(0.0).setMax(1.0)
                 .setTooltip(Component.literal(
                         "0 gives a ribbon of constant width, which is not what"),
                         Component.literal("the real ones look like."))
