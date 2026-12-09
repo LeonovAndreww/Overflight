@@ -1,28 +1,60 @@
 #!/usr/bin/env python3
-"""Minimal RCON client for CI: rcon.py PORT PASSWORD CMD... ; prints each reply, exits 1 if any is empty/unknown."""
-import socket, struct, sys
+"""Run commands against a local Minecraft RCON server."""
+import argparse
+import socket
+import struct
 
-def pkt(s, rid, typ, body):
-    d = struct.pack('<ii', rid, typ) + body.encode() + b'\0\0'
-    s.sendall(struct.pack('<i', len(d)) + d)
+MAX_FRAME_BYTES = 1024 * 1024
 
-def rd(s):
-    n = struct.unpack('<i', s.recv(4))[0]
-    d = b''
-    while len(d) < n:
-        d += s.recv(n - len(d))
-    return struct.unpack('<ii', d[:8]), d[8:-2].decode(errors='replace')
 
-port, pw, cmds = int(sys.argv[1]), sys.argv[2], sys.argv[3:]
-s = socket.create_connection(('127.0.0.1', port), timeout=30)
-pkt(s, 1, 3, pw)
-if rd(s)[0][0] == -1:
-    sys.exit('rcon auth failed')
-bad = False
-for c in cmds:
-    pkt(s, 2, 2, c)
-    _, r = rd(s)
-    print(f'> {c}\n{r}', flush=True)
-    if 'Unknown' in r or 'Incorrect' in r:
-        bad = True
-sys.exit(1 if bad else 0)
+def pkt(sock, request_id, kind, body):
+    frame = struct.pack("<ii", request_id, kind) + body.encode() + b"\0\0"
+    sock.sendall(struct.pack("<i", len(frame)) + frame)
+
+
+def recv_exact(sock, size):
+    data = bytearray()
+    while len(data) < size:
+        chunk = sock.recv(size - len(data))
+        if not chunk:
+            raise EOFError(f"RCON stream ended after {len(data)} of {size} bytes")
+        data.extend(chunk)
+    return data
+
+
+def rd(sock):
+    size, = struct.unpack("<i", recv_exact(sock, 4))
+    if not 10 <= size <= MAX_FRAME_BYTES:
+        raise ValueError(f"Invalid RCON frame size: {size}")
+    data = recv_exact(sock, size)
+    if data[-2:] != b"\0\0":
+        raise ValueError("Missing RCON frame terminator")
+    return struct.unpack("<ii", data[:8]), data[8:-2].decode(errors="replace")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("port", type=int)
+    parser.add_argument("password")
+    parser.add_argument("commands", nargs="+")
+    args = parser.parse_args()
+    try:
+        with socket.create_connection(("127.0.0.1", args.port), timeout=30) as sock:
+            pkt(sock, 1, 3, args.password)
+            if rd(sock)[0] != (1, 2):
+                parser.exit(1, "RCON authentication failed\n")
+            failed = False
+            for command in args.commands:
+                pkt(sock, 2, 2, command)
+                response, body = rd(sock)
+                if response != (2, 0):
+                    raise ValueError("Unexpected RCON command response")
+                print(f"> {command}\n{body}", flush=True)
+                failed |= "Unknown" in body or "Incorrect" in body
+            return int(failed)
+    except (OSError, EOFError, ValueError) as exc:
+        parser.exit(1, f"RCON error: {exc}\n")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
