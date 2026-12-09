@@ -44,7 +44,7 @@ public class OverflightClient implements ClientModInitializer {
 
 		// Hand-placed flights belong to the world they were requested in: leaving must not carry them
 		// into the next server or save, where the clock is different and they would hang about or vanish.
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> renderer.manualTraffic().clear());
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> renderer.clearTraffic());
 
 		ClientPlayNetworking.registerGlobalReceiver(AirspacePayload.TYPE,
 				(client, handler, buf, sender) -> {
@@ -59,7 +59,6 @@ public class OverflightClient implements ClientModInitializer {
 	/** The most aircraft one request can put up; the command's own limit. */
 	private static final int MAX_PER_REQUEST = 24;
 	/** The most requested aircraft in the sky at once. */
-	private static final int MAX_MANUAL_FLIGHTS = 256;
 	/** How far ahead of this client's clock a request's issue tick may be and still be believed. */
 	private static final long MAX_TICK_LEAD = 20L * 60L;
 
@@ -73,7 +72,7 @@ public class OverflightClient implements ClientModInitializer {
 			return;
 		}
 		if (payload.action() == AirspacePayload.ACTION_CLEAR) {
-			renderer.manualTraffic().clear();
+			renderer.serverTraffic().clear();
 			return;
 		}
 
@@ -85,8 +84,7 @@ public class OverflightClient implements ClientModInitializer {
 		// The server is trusted to mean well, not to send sane numbers: one
 		// count of two billion would have the client allocate until it froze.
 		if (!Double.isFinite(payload.overX()) || !Double.isFinite(payload.overZ())
-				|| !Double.isFinite(payload.headingDeg())
-				|| renderer.manualTraffic().size() >= MAX_MANUAL_FLIGHTS) {
+				|| !Double.isFinite(payload.headingDeg())) {
 			return;
 		}
 		int count = Math.max(1, Math.min(payload.count(), MAX_PER_REQUEST));
@@ -115,7 +113,7 @@ public class OverflightClient implements ClientModInitializer {
 				flightLevel, payload.headingDeg(), condition,
 				count, payload.formation(), timeS, idBase);
 		for (int i = 0; i < flights.size(); i++) {
-			renderer.manualTraffic().add(flights.get(i));
+			renderer.serverTraffic().add(flights.get(i));
 		}
 		LOGGER.info("Airspace request received: {} flight(s), issued at tick {}", flights.size(), tick);
 	}

@@ -16,8 +16,10 @@ import java.util.List;
  * Thread-safe; a server thread records while the network thread may replay.
  */
 public final class AirspaceLog {
-    /** Most requests remembered; 24 aircraft each already exceeds a client's own cap. */
-    public static final int MAX_REQUESTS = 64;
+    /** One valid request produces at least one aircraft. Retain enough
+     * requests to reconstruct the last client-capacity aircraft even when
+     * every request was for a single aircraft. */
+    public static final int MAX_REQUESTS = ManualTraffic.MAX_FLIGHTS;
     /** How long after landing a request is still replayed, for the trails left behind. */
     public static final double TRAIL_GRACE_S = 6.0 * 3600.0;
 

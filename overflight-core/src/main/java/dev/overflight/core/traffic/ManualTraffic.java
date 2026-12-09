@@ -26,6 +26,23 @@ public final class ManualTraffic {
         return flight;
     }
 
+    /** Read-only list/API snapshot; querying must not erase visible trails. */
+    public synchronized List<Flight> airborne(double timeS) {
+        return visible(timeS, 0.0);
+    }
+
+    /** View with a caller-specific trail window without changing canonical flight ownership. */
+    public synchronized List<Flight> visible(double timeS, double trailWindowS) {
+        List<Flight> visible = new ArrayList<Flight>();
+        for (int i = flights.size() - 1; i >= 0; i--) {
+            Flight flight = flights.get(i);
+            if (timeS >= flight.startTimeS && timeS <= flight.startTimeS + flight.durationS + trailWindowS) {
+                visible.add(flight);
+            }
+        }
+        return visible;
+    }
+
     /** Everything still airborne at the given moment, forgetting whatever has landed. */
     public synchronized List<Flight> collect(double timeS) {
         return collect(timeS, 0.0);

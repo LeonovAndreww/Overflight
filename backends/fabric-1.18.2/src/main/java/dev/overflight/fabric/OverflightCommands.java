@@ -232,7 +232,7 @@ public final class OverflightCommands {
 
         List<Flight> flights = renderer.traffic().collect(seed, timeS, eye.x, eye.z,
                 renderer.visibleRadius(), renderer.densityPerHour(), renderer.maxAircraft());
-        flights.addAll(renderer.manualTraffic().collect(timeS));
+        flights.addAll(renderer.airborneManual(timeS));
 
         head(source, "Aircraft in range: " + flights.size());
         if (flights.isEmpty()) {
