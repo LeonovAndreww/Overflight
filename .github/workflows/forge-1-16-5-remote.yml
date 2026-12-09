@@ -10,12 +10,20 @@ on:
         description: 'World time (ticks) for the shots'
         default: '6000'
 
+permissions:
+  contents: read
+
+env:
+  OVERFLIGHT_TIME: ${{ github.event.inputs.time || '6000' }}
+
 jobs:
   forge-1-16-5-remote:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -33,7 +41,8 @@ jobs:
           mkdir -p backends/forge-1.16.5/run backends/forge-1.16.5/run-server
           echo "eula=true" > backends/forge-1.16.5/run-server/eula.txt
           printf 'enable-rcon=true\nrcon.port=25575\nrcon.password=ci\nonline-mode=false\nlevel-type=flat\ngamemode=creative\nserver-port=25565\n' > backends/forge-1.16.5/run-server/server.properties
-          echo "remote ${{ github.event.inputs.time }}" > backends/forge-1.16.5/run/overflight-autoshot
+          world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
+          echo "remote $world_time" > backends/forge-1.16.5/run/overflight-autoshot
           echo "onboardAccessibility:false" > backends/forge-1.16.5/run/options.txt
       - name: Start server
         working-directory: backends/forge-1.16.5
@@ -42,7 +51,8 @@ jobs:
             -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64 > ../../server.log 2>&1 < /dev/null &
           for i in $(seq 1 240); do grep -q "Done (" ../../server.log && break; sleep 5; done
           grep -q "Done (" ../../server.log || { tail -100 ../../server.log; exit 1; }
-          python3 ../../tools/rcon.py 25575 ci "time set ${{ github.event.inputs.time }}"
+          world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
+          python3 ../../tools/rcon.py 25575 ci "time set $world_time"
           # Before anyone is online: only the replay on login can bring this convoy to the client.
           python3 ../../tools/rcon.py 25575 ci "airspace convoy 3 airliner_narrowbody line"
           setsid nohup bash -c '

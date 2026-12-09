@@ -12,12 +12,21 @@ on:
         description: 'Use BSL 10.1.8 (does not compile in Oculus 1.4.8): the mod must then report no shader pack'
         default: 'false'
 
+permissions:
+  contents: read
+
+env:
+  OVERFLIGHT_TIME: ${{ github.event.inputs.time || '6000' }}
+  OVERFLIGHT_BROKEN_PACK: ${{ github.event.inputs.broken_pack || 'false' }}
+
 jobs:
   forge-1-16-5-oculus:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -33,12 +42,14 @@ jobs:
       - name: Prepare run directory
         run: |
           mkdir -p backends/forge-1.16.5/run
-          echo "${{ github.event.inputs.time }}" > backends/forge-1.16.5/run/overflight-autoshot
+          world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
+          echo "$world_time" > backends/forge-1.16.5/run/overflight-autoshot
           touch backends/forge-1.16.5/run/overflight-autoshot-newworld
           echo "onboardAccessibility:false" > backends/forge-1.16.5/run/options.txt
           mkdir -p backends/forge-1.16.5/run/shaderpacks backends/forge-1.16.5/run/config
           PACK=BSL_v10.1.zip; URL=https://cdn.modrinth.com/data/Q1vvjJYV/versions/3WGx0wKu/BSL_v10.1.zip
-          if [ "${{ github.event.inputs.broken_pack }}" = true ]; then PACK=BSL_v10.1.8.zip; URL=https://cdn.modrinth.com/data/Q1vvjJYV/versions/Y68yiql9/BSL_v10.1.8.zip; fi
+          broken_pack=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" broken_pack "$OVERFLIGHT_BROKEN_PACK")
+          if [ "$broken_pack" = true ]; then PACK=BSL_v10.1.8.zip; URL=https://cdn.modrinth.com/data/Q1vvjJYV/versions/Y68yiql9/BSL_v10.1.8.zip; fi
           curl -fsSL -o backends/forge-1.16.5/run/shaderpacks/$PACK $URL
           printf "shaderPack=$PACK\nenableShaders=true\n" > backends/forge-1.16.5/run/config/oculus.properties
       - name: Run client
@@ -50,7 +61,8 @@ jobs:
             ./gradlew runClient --no-daemon -PkeepDevShot -PclothRuntime -PoculusRuntime \
             -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64 | tee ../../client.log || true
           grep -q "Sky hook seen: true" ../../client.log
-          if [ "${{ github.event.inputs.broken_pack }}" = true ]; then
+          broken_pack=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" broken_pack "$OVERFLIGHT_BROKEN_PACK")
+          if [ "$broken_pack" = true ]; then
             grep -q "Failed to create shader rendering pipeline" ../../client.log
             grep -q "Shader pack in use: false" ../../client.log
           else

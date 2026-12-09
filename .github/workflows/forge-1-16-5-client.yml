@@ -9,6 +9,12 @@ on:
         description: 'World time (ticks) for the shots'
         default: '12000'
 
+permissions:
+  contents: read
+
+env:
+  OVERFLIGHT_TIME: ${{ github.event.inputs.time || '6000' }}
+
 jobs:
   # Starts the Forge 1.16.5 client on a software GL renderer, makes a world, takes screenshots. Manual only.
   forge-1-16-5-client:
@@ -16,6 +22,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -31,7 +39,8 @@ jobs:
       - name: Prepare run directory
         run: |
           mkdir -p backends/forge-1.16.5/run
-          echo "${{ github.event.inputs.time }}" > backends/forge-1.16.5/run/overflight-autoshot
+          world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
+          echo "$world_time" > backends/forge-1.16.5/run/overflight-autoshot
           touch backends/forge-1.16.5/run/overflight-autoshot-newworld
           echo "onboardAccessibility:false" > backends/forge-1.16.5/run/options.txt
       - name: Run client
