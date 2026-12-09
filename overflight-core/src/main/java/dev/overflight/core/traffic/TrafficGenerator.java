@@ -38,12 +38,12 @@ public final class TrafficGenerator {
     private static final double FORMATION_SPACING = 3.0;
 
     /** Bounds work even when the renderer or another mod passes extreme inputs. */
-    public static final double MAX_DENSITY = 280.0;
+    public static final double MAX_DENSITY = 700.0;
     public static final double MAX_TRAIL_WINDOW_S = 14400.0;
     public static final double MAX_PERSISTENCE_MULTIPLIER = 6.0;
     static final int CACHE_LIMIT = 1024;
-    private static final int DEPARTURE_LIMIT = 20;
-    private static final int FORMATION_LIMIT = 8;
+    private static final int DEPARTURE_LIMIT = 48;
+    private static final int FORMATION_LIMIT = 4;
     private static final int RESULT_LIMIT = 512;
 
     private final AircraftCatalog catalog;
@@ -110,7 +110,11 @@ public final class TrafficGenerator {
 
         // Flights entering a 1000 x 1000 km area per hour, converted to a mean
         // count for one cell over one slot.
-        double mean = Math.min(densityPerHour, MAX_DENSITY) / (1.0e12 * 3600.0) * CELL_M * CELL_M * SLOT_S;
+        double requestedMean = Math.min(densityPerHour, MAX_DENSITY) / (1.0e12 * 3600.0) * CELL_M * CELL_M * SLOT_S;
+        // Preserve the ordinary presets, including Busy. At a deliberately
+        // long look-back, lower the density smoothly to a fixed per-cell
+        // expectation instead of admitting the product of two maxima.
+        double mean = Math.min(requestedMean, 350.0 / (7 + StrictMath.ceil(trailWindowS / SLOT_S)));
 
         if (worldSeed != cachedSeed || mean != cachedMean) {
             departures.clear();

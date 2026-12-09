@@ -206,9 +206,10 @@ Worth knowing about:
 - `traffic.mix` — weights per category. Anything omitted keeps its default; zero
   removes a category from the sky.
 - Trail persistence scales the survival time, up to 6×. Ambient density
-  is capped at 280 departures per hour per million square kilometres and
-  collection never scans more than four hours of trail history. These are work
-  limits; raising the visible-aircraft cap does not increase generation work.
+  is capped at 700 departures per hour per million square kilometres and
+  collection never scans more than four hours of trail history. Very long,
+  dense windows share a fixed generation budget; ordinary presets including
+  Busy are unchanged at their normal trail lifetime.
 - `trails.spreadVariation` — how unevenly a trail spreads along its length. 0
   gives a ribbon of constant width.
 - `trails.shearVariationMs` — how much an ageing trail meanders. 0 keeps it
