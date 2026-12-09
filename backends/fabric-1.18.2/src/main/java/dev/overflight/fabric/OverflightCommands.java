@@ -150,28 +150,6 @@ public final class OverflightCommands {
                 .then(Compat.literal("skyphase").requires(this::diagnosing)
                         .then(Compat.literal("on").executes(context -> skyPhase(context, true)))
                         .then(Compat.literal("off").executes(context -> skyPhase(context, false))))
-                .then(skyProgramCommand())
-                .then(Compat.literal("depth").requires(this::diagnosing)
-                        .then(Compat.argument("mode", StringArgumentType.word())
-                                .suggests((c, b) -> {
-                                    b.suggest("off");
-                                    b.suggest("test");
-                                    b.suggest("write");
-                                    return b.buildFuture();
-                                })
-                                .executes(context -> depth(context,
-                                        StringArgumentType.getString(context, "mode")))))
-                .then(Compat.literal("rendertype").requires(this::diagnosing)
-                        .executes(this::renderTypeShow)
-                        .then(Compat.argument("name", StringArgumentType.word())
-                                .suggests((c, b) -> {
-                                    for (String name : SkyRenderer.RENDER_TYPES) {
-                                        b.suggest(name);
-                                    }
-                                    return b.buildFuture();
-                                })
-                                .executes(context -> renderType(context,
-                                        StringArgumentType.getString(context, "name")))))
                 .then(Compat.literal("clear").executes(this::clear))
                 .then(Compat.literal("density")
                         .then(Compat.argument("value", DoubleArgumentType.doubleArg(0.0, 5000.0))
@@ -194,9 +172,8 @@ public final class OverflightCommands {
                 renderer.visibleRadius() / 1000.0));
         field(source, "manual flights", Integer.toString(renderer.manualTraffic().size()));
         field(source, "shader pack drawing", ShaderPacks.inUse() ? "yes" : "no");
-        if (diagnosing || !"auto".equals(SkyRenderer.renderTypeChoice())) {
-            field(source, "render type", SkyRenderer.renderTypeChoice()
-                    + " (depth " + SkyRenderer.skyDepth() + ")");
+        if (diagnosing) {
+            field(source, "render path", "built-in translucent; terrain depth test outside the sky phase");
         }
         if (renderer.debugSolid()) {
             field(source, "debug drawing", "on (solid magenta)");
@@ -496,12 +473,11 @@ public final class OverflightCommands {
         FabricClientCommandSource source = context.getSource();
         if (diagnosing) {
             source.sendFeedback(new net.minecraft.network.chat.TextComponent(
-                    "Diagnostics on: debug, rendertype and depth are available.")
+                    "Diagnostics on: debug and skyphase are available with the built-in renderer.")
                     .withStyle(ChatFormatting.YELLOW));
             note(source, "debug paints the whole sky magenta, which tells missing "
                     + "geometry apart from geometry too faint to see.");
         } else {
-            SkyRenderer.renderTypeChoice("auto");
             renderer.debugSolid(false);
             source.sendFeedback(new net.minecraft.network.chat.TextComponent("Diagnostics off, and back to normal drawing.")
                     .withStyle(ChatFormatting.YELLOW));
@@ -526,64 +502,6 @@ public final class OverflightCommands {
                 : "Debug drawing off.")
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
         return 1;
-    }
-
-    private int renderTypeShow(CommandContext<FabricClientCommandSource> context) {
-        FabricClientCommandSource source = context.getSource();
-        head(source, "Render type");
-        field(source, "in use", SkyRenderer.renderTypeChoice());
-        note(source, "auto picks emissive under a shader pack and eyes without one. "
-                + "Try the others if the sky is empty: "
-                + String.join(", ", SkyRenderer.RENDER_TYPES));
-        return 1;
-    }
-
-    private int renderType(CommandContext<FabricClientCommandSource> context, String name) {
-        for (String known : SkyRenderer.RENDER_TYPES) {
-            if (known.equals(name)) {
-                SkyRenderer.renderTypeChoice(name);
-                context.getSource().sendFeedback(new net.minecraft.network.chat.TextComponent(
-                        "Drawing through " + name).withStyle(ChatFormatting.YELLOW));
-                return 1;
-            }
-        }
-        context.getSource().sendError(new net.minecraft.network.chat.TextComponent(
-                "Unknown render type. One of: " + String.join(", ", SkyRenderer.RENDER_TYPES)));
-        return 0;
-    }
-
-    /**
-     * How our own pipeline treats the depth buffer.
-     *
-     * off hides nothing, test lets terrain hide a trail, write also writes the
-     * depth back. The last is what every vanilla type that draws our geometry
-     * does, and the first two are what the two that draw nothing have in common.
-     */
-    private int depth(CommandContext<FabricClientCommandSource> context, String mode) {
-        if (!SkyRenderer.skyDepth(mode)) {
-            context.getSource().sendError(new net.minecraft.network.chat.TextComponent(
-                    "Unknown depth mode. One of: off, test, write"));
-            return 0;
-        }
-        context.getSource().sendFeedback(new net.minecraft.network.chat.TextComponent("Depth " + mode)
-                .withStyle(ChatFormatting.YELLOW));
-        return 1;
-    }
-
-    /** {@code /overflight skyprogram <program>}: which shader pack program draws sky-phase trails. */
-    private com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> skyProgramCommand() {
-        com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> command =
-                Compat.literal("skyprogram").requires(this::diagnosing);
-        for (ShaderPacks.SkyProgram program : ShaderPacks.SkyProgram.values()) {
-            command.then(Compat.literal(program.id).executes(context -> {
-                ShaderPacks.skyProgram(program);
-                context.getSource().sendFeedback(new net.minecraft.network.chat.TextComponent(
-                        "Sky-phase trails drawn with the " + program.id + " program")
-                        .withStyle(ChatFormatting.YELLOW));
-                return 1;
-            }));
-        }
-        return command;
     }
 
     /**
