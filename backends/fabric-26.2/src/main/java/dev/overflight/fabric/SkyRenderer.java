@@ -65,6 +65,7 @@ public final class SkyRenderer {
     private final TrailPuffBuilder puffBuilder = new TrailPuffBuilder();
     private final AircraftMeshBuilder aircraftBuilder = new AircraftMeshBuilder();
     private final ManualTraffic manual = new ManualTraffic();
+    private final ManualTraffic server = new ManualTraffic();
     /** Scratch for the colour of the light on a trail; extraction is one thread. */
     private final double[] tint = new double[3];
     private final double[] sun = new double[3];
@@ -157,6 +158,21 @@ public final class SkyRenderer {
 
     public OverflightConfig config() {
         return config;
+    }
+
+    public ManualTraffic serverTraffic() {
+        return server;
+    }
+
+    public void clearTraffic() {
+        manual.clear();
+        server.clear();
+    }
+
+    public List<Flight> airborneManual(double timeS) {
+        List<Flight> airborne = manual.airborne(timeS);
+        airborne.addAll(server.airborne(timeS));
+        return airborne;
     }
 
     public ManualTraffic manualTraffic() {
@@ -349,6 +365,7 @@ public final class SkyRenderer {
                 config.graphics.visibleRangeM, config.traffic.densityPerHour,
                 config.traffic.maxAircraft, trailWindow);
         flights.addAll(manual.collect(timeS, trailWindow));
+        flights.addAll(server.visible(timeS, trailWindow));
 
         // Every trail first, so the sky's share can be judged across all of
         // them before any is drawn.

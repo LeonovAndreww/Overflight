@@ -61,6 +61,7 @@ public final class SkyRenderer {
     private final TrailPuffBuilder puffBuilder = new TrailPuffBuilder();
     private final AircraftMeshBuilder aircraftBuilder = new AircraftMeshBuilder();
     private final ManualTraffic manual = new ManualTraffic();
+    private final ManualTraffic server = new ManualTraffic();
     private final double[] tint = new double[3];
     private final double[] sun = new double[3];
     private final EmissionAir air = new EmissionAir();
@@ -136,6 +137,21 @@ public final class SkyRenderer {
 
     public TrafficGenerator trafficGenerator() {
         return traffic;
+    }
+
+    public ManualTraffic serverTraffic() {
+        return server;
+    }
+
+    public void clearTraffic() {
+        manual.clear();
+        server.clear();
+    }
+
+    public List<Flight> airborneManual(double timeS) {
+        List<Flight> airborne = manual.airborne(timeS);
+        airborne.addAll(server.airborne(timeS));
+        return airborne;
     }
 
     public ManualTraffic manualTraffic() {
@@ -276,6 +292,7 @@ public final class SkyRenderer {
             config.traffic.maxAircraft,
             trailWindow);
         flights.addAll(manual.collect(timeS, trailWindow));
+        flights.addAll(server.visible(timeS, trailWindow));
 
         trails.clear();
         for (int i = 0; i < flights.size(); i++) {

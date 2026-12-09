@@ -94,7 +94,7 @@ public final class Overflight {
         List<Flight> flights = renderer.trafficGenerator().collect(
                 SkyRenderer.seedFor(level), timeS, x, z, radiusM,
                 renderer.config().traffic.densityPerHour, Integer.MAX_VALUE, 0.0);
-        List<Flight> manual = renderer.manualTraffic().collect(timeS);
+        List<Flight> manual = renderer.airborneManual(timeS);
         for (int i = 0; i < manual.size(); i++) {
             Flight flight = manual.get(i);
             if (flight.horizontalDistanceFrom(timeS, x, z) <= radiusM) {

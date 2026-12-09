@@ -22,7 +22,6 @@ final class AirspaceClient {
     private static final long MAX_TICK_LEAD = 20L * 60L;
     private static final AircraftCatalog CATALOG = AircraftCatalog.defaults();
     private static final int MAX_PER_REQUEST = 24;
-    private static final int MAX_MANUAL_FLIGHTS = 256;
 
     /** Filled on the network thread, drained on the client thread by {@link #drain()}. */
     private static final Queue<AirspaceMessage> PENDING = new ConcurrentLinkedQueue<AirspaceMessage>();
@@ -44,7 +43,7 @@ final class AirspaceClient {
     private static void receive(AirspaceMessage message) {
         SkyRenderer renderer = SkyRenderer.get();
         if (message.action == AirspaceMessage.ACTION_CLEAR) {
-            renderer.manualTraffic().clear();
+            renderer.serverTraffic().clear();
             return;
         }
         World world = Minecraft.getMinecraft().world;
@@ -54,8 +53,7 @@ final class AirspaceClient {
         }
         // The server is trusted to mean well, not to send sane numbers.
         if (!finite(message.overX) || !finite(message.overZ)
-            || !finite(message.headingDeg)
-            || renderer.manualTraffic().size() >= MAX_MANUAL_FLIGHTS) {
+            || !finite(message.headingDeg)) {
             return;
         }
         int count = Math.max(1, Math.min(message.count, MAX_PER_REQUEST));
@@ -84,7 +82,7 @@ final class AirspaceClient {
             timeS,
             idBase);
         for (Flight flight : flights) {
-            renderer.manualTraffic().add(flight);
+            renderer.serverTraffic().add(flight);
         }
         Overflight112.LOG.info("Airspace request received: " + flights.size() + " flight(s), issued at tick " + tick);
     }

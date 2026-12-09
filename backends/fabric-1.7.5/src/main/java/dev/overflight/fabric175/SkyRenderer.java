@@ -136,6 +136,10 @@ public final class SkyRenderer {
         return traffic;
     }
 
+    public List<Flight> airborneManual(double timeS) {
+        return manual.airborne(timeS);
+    }
+
     public ManualTraffic manualTraffic() {
         return manual;
     }
