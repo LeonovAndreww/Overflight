@@ -5,6 +5,7 @@ import dev.overflight.core.traffic.AircraftCatalog;
 import dev.overflight.core.traffic.AircraftType;
 import dev.overflight.core.traffic.Flight;
 import dev.overflight.core.trail.Trail;
+import dev.overflight.core.trail.TrailPoint;
 import dev.overflight.core.trail.TrailSampler;
 import dev.overflight.core.trail.TrailSettings;
 import org.junit.jupiter.api.DisplayName;
@@ -87,6 +88,37 @@ class TrailPuffBuilderTest {
             }
         }
         assertTrue(moved <= compared / 20, moved + " of " + compared + " corners jumped");
+    }
+
+    @Test
+    @DisplayName("sprite spacing preserves the grid across time zero and width levels")
+    void spriteGridAcrossTimeZero() {
+        Flight flight = overhead(-1800.0);
+        TrailSettings settings = new TrailSettings();
+        // Span both sides of zero, at ages where the regular puffs are visible.
+        double[] spacings = {0.8, 1.0, 1.25, 1.5, 1.999999, 2.0, 4.0};
+        int[] expectedQuads = {120, 120, 120, 120, 56, 56, 30};
+        for (int i = 0; i < spacings.length; i++) {
+            double spacing = spacings[i];
+            TrailPoint newest = visibleSample(12.7, 2500, flight.groundSpeedMs * spacing * 0.5 / 0.55);
+            TrailPoint oldest = visibleSample(-13.4, -2500, newest.halfWidth);
+            Trail trail = new Trail(flight, java.util.Arrays.asList(newest, oldest), 2, 20, true, 0);
+            MeshBuffer mesh = new MeshBuffer();
+            builder.build(trail, 0, 64, 0, 0.3, 0.8, 0.5, 1, 1, 1, 1, projection, settings, mesh);
+            assertEquals(expectedQuads[i], mesh.quadCount(), "spacing " + spacing);
+        }
+    }
+
+    private static TrailPoint visibleSample(double emitTime, double x, double halfWidth) {
+        TrailPoint point = new TrailPoint();
+        point.emitTime = emitTime;
+        point.x = x;
+        point.y = 10000;
+        point.age = 600;
+        point.life = 0.5;
+        point.halfWidth = halfWidth;
+        point.opacity = 0.85;
+        return point;
     }
 
     /** On a shell of 512 blocks, a tenth of a block is about a pixel. */
