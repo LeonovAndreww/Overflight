@@ -1,5 +1,8 @@
 package dev.overflight.fabric175;
 
+import dev.overflight.core.atmo.SampleClock;
+import dev.overflight.core.atmo.WorldScope;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -82,7 +85,8 @@ public final class SkyRenderer {
     private float clearSky = 1.0f;
     private long lastClearNanos;
     private double convection = 0.5;
-    private long lastConvectionTick = Long.MIN_VALUE;
+    private final SampleClock convectionClock = new SampleClock();
+    private final WorldScope worldScope = new WorldScope();
     private int lastFlightCount;
     private int lastQuadCount;
 
@@ -188,9 +192,34 @@ public final class SkyRenderer {
         return puffMesh.quadCount() > 0 ? puffMesh : null;
     }
 
+    static void onWorldTick(ClientWorld level) {
+        if (instance != null) {
+            instance.updateWorld(level);
+        }
+    }
+
+    private void updateWorld(ClientWorld level) {
+        if (!worldScope.changed(level)) {
+            return;
+        }
+        manual.clear();
+        trails.clear();
+        clearMeshes();
+        lastBuildKey = null;
+        lastClearNanos = 0L;
+        clearSky = 1.0f;
+        lastFlightCount = 0;
+        lastQuadCount = 0;
+        convection = 0.5;
+        convectionClock.reset();
+        humidity = null;
+        traffic = new TrafficGenerator(AircraftCatalog.defaults().withWeights(config.traffic.mix));
+    }
+
     /** Works out what the sky looks like this frame and leaves it in the three meshes. */
     public void extract(MinecraftClient mc, float partialTick) {
         ClientWorld level = mc.world;
+        updateWorld(level);
         Entity camera = mc.field_6279;
         if (!config.enabled || level == null || camera == null
                 || level.dimension.hasNoSkylight) {
@@ -404,10 +433,9 @@ public final class SkyRenderer {
      * rainforest trails more often than a desert (see the newer backends' SurfaceConvection).
      */
     private void updateConvection(ClientWorld level, double x, double y, double z, long gameTime) {
-        if (gameTime - lastConvectionTick < 40L) {
+        if (!convectionClock.sample(gameTime, 40L)) {
             return;
         }
-        lastConvectionTick = gameTime;
         double total = 0.0;
         int samples = 0;
         for (int dx = -1; dx <= 1; dx++) {
