@@ -80,6 +80,7 @@ public final class TrafficGenerator {
 
     /**
      * Every aircraft airborne within {@code radiusM} of the given point.
+     * Returns a fresh mutable list so callers can append requested flights.
      *
      * @param worldSeed      shared between all clients; the whole sky follows from it
      * @param timeS          seconds on a clock all clients agree on
@@ -93,6 +94,8 @@ public final class TrafficGenerator {
     }
 
     /**
+     * Returns a fresh mutable list so callers can append requested flights.
+     *
      * @param trailWindowS how far back a trail can still be hanging in the sky,
      *                     which is what decides whether a flight is worth keeping
      */
@@ -105,7 +108,7 @@ public final class TrafficGenerator {
                 || !isFinite(timeS) || !isFinite(centreX) || !isFinite(centreZ)
                 || Math.abs(timeS) > 1.0e12 || Math.abs(centreX) > 1.0e12 || Math.abs(centreZ) > 1.0e12
                 || catalog.types().isEmpty()) {
-            return Collections.emptyList();
+            return new ArrayList<Flight>(0);
         }
         trailWindowS = trailWindowS > 0 ? Math.min(trailWindowS, MAX_TRAIL_WINDOW_S) : 0.0;
         PriorityQueue<Ranked> nearest = new PriorityQueue<Ranked>(cap, FARTHEST_FIRST);
