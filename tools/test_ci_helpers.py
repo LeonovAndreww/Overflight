@@ -29,17 +29,30 @@ class CiHelperTests(unittest.TestCase):
                 self.assertEqual(result.stdout, "")
 
     def test_requires_clean_exit_and_new_screenshot(self):
+        progress = "echo 'Autoshot 3-horizon-with-sky'"
+        fresh = 'printf new > "$1/new.png"'
+        overwrite = 'printf replacement > "$1/old.png"'
+        for code, script in ((1, progress), (1, fresh), (17, "exit 17"),
+                             (1, f"{progress}; {overwrite}"),
+                             (0, f"{progress}; {fresh}")):
+            with self.subTest(script=script), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / "old.png").write_bytes(b"old")
+                os.utime(root / "old.png", (1, 1))
+                result = subprocess.run(
+                    ["bash", TOOLS / "client-smoke.sh", root, root / "client.log",
+                     "bash", "-c", script, "_", root], text=True, capture_output=True)
+                self.assertEqual(result.returncode, code, result.stderr)
+
+    def test_accepts_a_new_screenshot_even_with_an_old_timestamp(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "old.png").write_bytes(b"old")
-            os.utime(root / "old.png", (1, 1))
-            prefix = ["bash", TOOLS / "client-smoke.sh", root, root / "client.log",
-                      "bash", "-c"]
-            progress = "echo 'Autoshot 3-horizon-with-sky'"
-            fresh = "printf 'new' > \"$1/new.png\""
-            for code, script in ((1, progress), (1, fresh), (17, "exit 17"),
-                                 (0, f"{progress}; {fresh}")):
-                with self.subTest(script=script):
-                    result = subprocess.run(prefix + [script, "_", root],
-                                            text=True, capture_output=True)
-                    self.assertEqual(result.returncode, code)
+            # Test for a new filename rather than relying on filesystem timestamp precision.
+            result = subprocess.run(
+                ["bash", TOOLS / "client-smoke.sh", root, root / "client.log",
+                 "bash", "-c",
+                 """printf screenshot > "$1/new shot.png"
+                 touch -t 200001010000 "$1/new shot.png"
+                 echo 'Autoshot 3-horizon-with-sky'""", "_", root],
+                text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
