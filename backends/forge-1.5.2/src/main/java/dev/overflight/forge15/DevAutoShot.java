@@ -147,7 +147,8 @@ public final class DevAutoShot implements ITickHandler {
             mc.thePlayer.rotationYaw = 0f;
         }
         if (ticks == 140) {
-            Overflight15.LOG.info("Manual flights: " + SkyRenderer.get().manualTraffic().size());
+            Overflight15.LOG.info("Local flights: " + SkyRenderer.get().manualTraffic().size()
+                + ", server flights: " + SkyRenderer.get().serverTraffic().size());
             Overflight15.LOG.info("Sky quads: " + SkyRenderer.get().lastQuadCount());
             Overflight15.LOG.info("Sky hook seen: " + SkyHook.seen());
             logTextures(mc);

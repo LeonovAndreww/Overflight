@@ -146,6 +146,9 @@ jobs:
             timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" \
             gradle :backends:forge-1.20.1:runClient --no-daemon -PwithForge -PclothRuntime \
             -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
+          grep -qF "Net check: server flights before: 0, local flights: 0" client.log
+          grep -qF "Net check: server flights after /airspace spawn: 1, local flights: 0" client.log
+          grep -qF "Net check: server flights after /airspace clear: 0, local flights: 0" client.log
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -361,6 +364,9 @@ jobs:
             timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" \
             ./gradlew :backends:neoforge-1.21.1:runClient --no-daemon -PwithNeoForge -PclothRuntime \
             -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64
+          grep -qF "Net check: server flights before: 0, local flights: 0" client.log
+          grep -qF "Net check: server flights after /airspace spawn: 1, local flights: 0" client.log
+          grep -qF "Net check: server flights after /airspace clear: 0, local flights: 0" client.log
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -674,6 +680,7 @@ jobs:
           grep -q "Sky hook seen: true" ../../client.log
           grep -q "Airspace request received: 1 flight" ../../client.log
           grep -q "Airspace request received: 3 flight" ../../client.log
+          grep -qF "Local flights: 3, server flights: 4" ../../client.log
           grep -q "Replayed 1 airspace request" ../../server.log
           ! grep -q "sky rendering failed" ../../client.log
       - name: Stop server
@@ -811,7 +818,7 @@ jobs:
           grep -q "Chat screen swapped: true" ../../client.log
           grep -q "Chat line before Enter: /overflight spawn airliner_widebody 360" ../../client.log
           grep -q "Airspace request received: 3" ../../client.log
-          grep -q "Manual flights: 6" ../../client.log
+          grep -qF "Local flights: 3, server flights: 3" ../../client.log
           grep -q "Config screen open: true" ../../client.log
           grep -q "Config screen result: maxAircraft=37 message=$" ../../client.log
           grep -q "trail.png found: true" ../../client.log
@@ -862,7 +869,7 @@ jobs:
           grep -q "Airspace request received: 1 flight" "$C"
           grep -q "Airspace request received: 3 flight" "$C"
           grep -q "Chat line before Enter: /overflight spawn airliner_widebody 360" "$C"
-          grep -q "Manual flights: 7" "$C"
+          grep -qF "Local flights: 3, server flights: 4" "$C"
           grep -q "Sky hook seen: true" "$C"
           grep -q "Autoshot: done" "$C"
           ! grep -q "sky rendering failed" "$C"
@@ -942,7 +949,7 @@ jobs:
           grep -q "Sky hook seen: true" ../../client.log
           grep -q "Chat line before Enter: /overflight spawn airliner_widebody 360" ../../client.log
           grep -q "Airspace request received: 3" ../../client.log
-          grep -q "Manual flights: 6" ../../client.log
+          grep -qF "Local flights: 3, server flights: 3" ../../client.log
           grep -q "Config screen open: true" ../../client.log
           grep -q "Config screen result: maxAircraft=37 message=$" ../../client.log
           grep -q "trail.png found: true" ../../client.log
@@ -993,7 +1000,7 @@ jobs:
           grep -q "Airspace request received: 1 flight" "$C"
           grep -q "Airspace request received: 3 flight" "$C"
           grep -q "Chat line before Enter: /overflight spawn airliner_widebody 360" "$C"
-          grep -q "Manual flights: 7" "$C"
+          grep -qF "Local flights: 3, server flights: 4" "$C"
           grep -q "Sky hook seen: true" "$C"
           grep -q "Autoshot: done" "$C"
           ! grep -q "sky rendering failed" "$C"
@@ -1073,7 +1080,7 @@ jobs:
           grep -q "Sky hook seen: true" ../../client.log
           grep -q "Chat line before Enter: /overflight spawn airliner_widebody 360" ../../client.log
           grep -q "Airspace request received: 3" ../../client.log
-          grep -q "Manual flights: 6" ../../client.log
+          grep -qF "Local flights: 3, server flights: 3" ../../client.log
           grep -q "Config screen open: true" ../../client.log
           grep -q "Config screen result: maxAircraft=37 message=$" ../../client.log
           grep -q "trail.png found: true" ../../client.log
@@ -1124,7 +1131,7 @@ jobs:
           grep -q "Airspace request received: 1 flight" "$C"
           grep -q "Airspace request received: 3 flight" "$C"
           grep -q "Chat line before Enter: /overflight spawn airliner_widebody 360" "$C"
-          grep -q "Manual flights: 7" "$C"
+          grep -qF "Local flights: 3, server flights: 4" "$C"
           grep -q "Sky hook seen: true" "$C"
           grep -q "Autoshot: done" "$C"
           ! grep -q "sky rendering failed" "$C"
@@ -1412,6 +1419,7 @@ jobs:
           grep -q "Sky hook seen: true" ../../client.log
           grep -q "Airspace request received: 1 flight" ../../client.log
           grep -q "Airspace request received: 3 flight" ../../client.log
+          grep -qF "Local flights: 3, server flights: 4" ../../client.log
           grep -q "Replayed 1 airspace request" ../../server.log
           ! grep -q "sky rendering failed" ../../client.log
       - name: Stop server
@@ -1489,7 +1497,7 @@ jobs:
             ./gradlew runClient --no-daemon | tee ../../client.log
           grep -q "Autoshot: done" ../../client.log
           grep -q "Sky hook seen: true" ../../client.log
-          grep -q "Manual flights: 4" ../../client.log
+          grep -qF "Local flights: 3, server flights: 1" ../../client.log
           grep -q "Command spawn handled: 1" ../../client.log
           grep -q "Command list handled: 1" ../../client.log
           grep -q "Command probe handled: 1" ../../client.log
