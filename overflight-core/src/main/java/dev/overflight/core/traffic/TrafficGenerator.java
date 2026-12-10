@@ -46,6 +46,19 @@ public final class TrafficGenerator {
     private static final int FORMATION_LIMIT = 4;
     private static final int RESULT_LIMIT = 512;
 
+    private static final Comparator<Ranked> ENCOUNTER_ORDER = new Comparator<Ranked>() {
+        @Override public int compare(Ranked first, Ranked second) {
+            return Integer.compare(first.order, second.order);
+        }
+    };
+    private static final Comparator<Ranked> NEAREST_FIRST = new Comparator<Ranked>() {
+        @Override public int compare(Ranked first, Ranked second) {
+            int distance = Double.compare(first.distance, second.distance);
+            return distance != 0 ? distance : ENCOUNTER_ORDER.compare(first, second);
+        }
+    };
+    private static final Comparator<Ranked> FARTHEST_FIRST = Collections.reverseOrder(NEAREST_FIRST);
+
     private final AircraftCatalog catalog;
 
     /**
@@ -89,15 +102,13 @@ public final class TrafficGenerator {
                                              int maxAircraft, double trailWindowS) {
         int cap = Math.min(maxAircraft, RESULT_LIMIT);
         if (cap <= 0 || !(densityPerHour > 0) || !(radiusM > 0)
-                || !Double.isFinite(timeS) || !Double.isFinite(centreX) || !Double.isFinite(centreZ)
+                || !isFinite(timeS) || !isFinite(centreX) || !isFinite(centreZ)
                 || Math.abs(timeS) > 1.0e12 || Math.abs(centreX) > 1.0e12 || Math.abs(centreZ) > 1.0e12
                 || catalog.types().isEmpty()) {
             return Collections.emptyList();
         }
         trailWindowS = trailWindowS > 0 ? Math.min(trailWindowS, MAX_TRAIL_WINDOW_S) : 0.0;
-        Comparator<Ranked> nearestFirst = Comparator
-                .comparingDouble((Ranked r) -> r.distance).thenComparingInt(r -> r.order);
-        PriorityQueue<Ranked> nearest = new PriorityQueue<Ranked>(cap, nearestFirst.reversed());
+        PriorityQueue<Ranked> nearest = new PriorityQueue<Ranked>(cap, FARTHEST_FIRST);
         int matched = 0;
 
         long centreCellX = (long) StrictMath.floor(centreX / CELL_M);
@@ -145,7 +156,7 @@ public final class TrafficGenerator {
                             Ranked candidate = new Ranked(flight, distance, matched++);
                             if (nearest.size() < cap) {
                                 nearest.add(candidate);
-                            } else if (nearestFirst.compare(candidate, nearest.peek()) < 0) {
+                            } else if (NEAREST_FIRST.compare(candidate, nearest.peek()) < 0) {
                                 nearest.remove();
                                 nearest.add(candidate);
                             }
@@ -156,12 +167,16 @@ public final class TrafficGenerator {
         }
 
         List<Ranked> ranked = new ArrayList<Ranked>(nearest);
-        ranked.sort(matched > cap ? nearestFirst : Comparator.comparingInt(r -> r.order));
+        Collections.sort(ranked, matched > cap ? NEAREST_FIRST : ENCOUNTER_ORDER);
         List<Flight> result = new ArrayList<Flight>(ranked.size());
         for (Ranked item : ranked) {
             result.add(item.flight);
         }
         return result;
+    }
+
+    private static boolean isFinite(double value) {
+        return !Double.isNaN(value) && !Double.isInfinite(value);
     }
 
     synchronized int cachedCellCount() {
