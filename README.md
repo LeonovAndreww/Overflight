@@ -101,10 +101,10 @@ you can see.
 | `/overflight shell <blocks>` | move the sky shell without a restart, to find what sits in front of what |
 | `/overflight diagnostics` | show the commands below, for when the sky is empty and you cannot tell whether that is correct |
 | `/overflight skyphase <on\|off>` | draw trails with the sky (on) or with the world's translucent geometry (off), to compare the two |
-| `/overflight skyprogram <plain\|sky\|textured>` | which shader pack program draws trails when drawn with the sky |
+| `/overflight skyprogram <plain\|sky\|textured>` | which shader pack program draws trails when drawn with the sky (Fabric 26.2 only) |
 | `/overflight debug` | paint every quad solid magenta: missing geometry, or geometry too faint to see? |
-| `/overflight rendertype <name>` | force a different render type |
-| `/overflight depth <off\|test\|write>` | change how the sky treats the depth buffer |
+| `/overflight rendertype <name>` | force a different render type (Fabric 26.2 only) |
+| `/overflight depth <off\|test\|write>` | change how the sky treats the depth buffer (Fabric 26.2 only) |
 | `/overflight reload` | re-read the config |
 | `/overflight clear` | remove everything spawned by hand |
 
@@ -205,7 +205,11 @@ Worth knowing about:
 
 - `traffic.mix` — weights per category. Anything omitted keeps its default; zero
   removes a category from the sky.
-- `trails.persistenceMultiplier` — how long a surviving trail lasts.
+- Trail persistence scales the survival time, up to 6×. Ambient density
+  is capped at 700 departures per hour per million square kilometres and
+  collection never scans more than four hours of trail history. Very long,
+  dense windows share a fixed generation budget; ordinary presets including
+  Busy are unchanged at their normal trail lifetime.
 - `trails.spreadVariation` — how unevenly a trail spreads along its length. 0
   gives a ribbon of constant width.
 - `trails.shearVariationMs` — how much an ageing trail meanders. 0 keeps it

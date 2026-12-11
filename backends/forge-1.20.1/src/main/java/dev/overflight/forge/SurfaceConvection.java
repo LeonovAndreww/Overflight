@@ -1,5 +1,8 @@
 package dev.overflight.forge;
 
+import dev.overflight.core.atmo.SampleClock;
+import dev.overflight.core.atmo.WorldScope;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -30,7 +33,8 @@ public final class SurfaceConvection {
 	private static final double EASING = 0.08;
 
 	private double current = NEUTRAL;
-	private long lastSampledTick = Long.MIN_VALUE;
+	private final SampleClock sampleClock = new SampleClock();
+	private final WorldScope worldScope = new WorldScope();
 
 	/** The eased value, safe to call every frame. */
 	public double value() {
@@ -38,10 +42,13 @@ public final class SurfaceConvection {
 	}
 
 	public void update(ClientLevel level, double x, double y, double z, long gameTime) {
-		if (level == null || gameTime - lastSampledTick < INTERVAL_TICKS) {
+		if (worldScope.changed(level)) {
+			sampleClock.reset();
+			current = NEUTRAL;
+		}
+		if (level == null || !sampleClock.sample(gameTime, INTERVAL_TICKS)) {
 			return;
 		}
-		lastSampledTick = gameTime;
 
 		double total = 0.0;
 		int samples = 0;

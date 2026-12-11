@@ -133,9 +133,12 @@ public final class TrailPuffBuilder {
             }
             interpolate(points.get(segment), points.get(segment + 1), emitTime, at);
 
-            double level = log2(Math.max(SPACING * at.halfWidth / speed / BASE_STEP_S, 1.0));
+            double spacing = SPACING * at.halfWidth / speed / BASE_STEP_S;
+            // Between levels zero and one the step cannot change. Only a visible
+            // sprite needs the fractional level to fade out of the grid.
+            boolean fractional = spacing > 1.0 && spacing <= 1.5;
+            double level = fractional || spacing <= 1.0 ? 0.0 : log2(spacing);
             int whole = Math.min((int) level, 40);
-            double step = BASE_STEP_S * (1L << whole);
 
             // The cheap tests first: opacity is a field, spread is two smoothsteps.
             double spread = at.opacity > FAINT ? spread(at.age, at.life) : 0.0;
@@ -145,7 +148,8 @@ public final class TrailPuffBuilder {
                 long index = Math.round(emitTime / BASE_STEP_S);
                 int rank = index == 0 ? 63 : Long.numberOfTrailingZeros(index);
                 // Leaving the grid: fade over a whole level of spreading.
-                double presence = 1.0 - smoothstep(rank, rank + 1.0, level);
+                double presence = 1.0 - smoothstep(rank, rank + 1.0,
+                        fractional ? log2(spacing) : level);
                 if (presence > 0.01) {
                     puffs(index, flightSeed, presence, spread, forwardX, forwardZ, sideX, sideZ,
                             red, green, blue, soot, camX, camY, camZ, sunX, sunY, sunZ,
@@ -153,11 +157,14 @@ public final class TrailPuffBuilder {
                 }
             }
 
-            double next = Math.floor(emitTime / step) * step;
-            if (next >= emitTime) {
-                next -= step;
+            if (whole == 0) {
+                // Every coarser step is an exact multiple of the finest grid.
+                emitTime -= BASE_STEP_S;
+            } else {
+                double step = BASE_STEP_S * (1L << whole);
+                double next = Math.floor(emitTime / step) * step;
+                emitTime = next < emitTime ? next : next - step;
             }
-            emitTime = next;
         }
     }
 

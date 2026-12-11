@@ -16,11 +16,20 @@ on:
         description: 'forge-1-7-10-client: with angelica=true, enable a shader pack: true/sildur (Sildur''s Vibrant Lite), bsl, complementary'
         default: 'false'
 
+permissions:
+  contents: read
+
+env:
+  OVERFLIGHT_TIME: ${{ github.event.inputs.time || '6000' }}
+  OVERFLIGHT_SHADERPACK: ${{ github.event.inputs.shaderpack }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       # Three of them: 26.x requires Java 25, 1.21.x requires 21 and 1.20.1/1.19.4/1.18.2 require 17. Gradle picks
       # the right one per backend from the toolchains it is pointed at below.
@@ -61,6 +70,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -82,6 +93,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -108,6 +121,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -125,12 +140,15 @@ jobs:
           echo 12000 > backends/forge-1.20.1/run/overflight-autoshot
           echo "onboardAccessibility:false" > backends/forge-1.20.1/run/options.txt
       - name: Run client
-        run: >-
-          LIBGL_ALWAYS_SOFTWARE=1 timeout 1500
-          xvfb-run -a -s "-screen 0 1280x720x24"
-          gradle :backends:forge-1.20.1:runClient --no-daemon -PwithForge -PclothRuntime
-          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
-          | tee client.log
+        shell: bash
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 bash tools/client-smoke.sh backends/forge-1.20.1/run/screenshots client.log \
+            timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" \
+            gradle :backends:forge-1.20.1:runClient --no-daemon -PwithForge -PclothRuntime \
+            -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
+          grep -qF "Net check: server flights before: 0, local flights: 0" client.log
+          grep -qF "Net check: server flights after /airspace spawn: 1, local flights: 0" client.log
+          grep -qF "Net check: server flights after /airspace clear: 0, local flights: 0" client.log
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -148,6 +166,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -193,6 +213,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -247,6 +269,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -318,6 +342,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -332,12 +358,15 @@ jobs:
           echo 12000 > backends/neoforge-1.21.1/run/overflight-autoshot
           echo "onboardAccessibility:false" > backends/neoforge-1.21.1/run/options.txt
       - name: Run client
-        run: >-
-          LIBGL_ALWAYS_SOFTWARE=1 timeout 1500
-          xvfb-run -a -s "-screen 0 1280x720x24"
-          ./gradlew :backends:neoforge-1.21.1:runClient --no-daemon -PwithNeoForge -PclothRuntime
-          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64
-          | tee client.log
+        shell: bash
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 bash tools/client-smoke.sh backends/neoforge-1.21.1/run/screenshots client.log \
+            timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" \
+            ./gradlew :backends:neoforge-1.21.1:runClient --no-daemon -PwithNeoForge -PclothRuntime \
+            -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64
+          grep -qF "Net check: server flights before: 0, local flights: 0" client.log
+          grep -qF "Net check: server flights after /airspace spawn: 1, local flights: 0" client.log
+          grep -qF "Net check: server flights after /airspace clear: 0, local flights: 0" client.log
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -355,6 +384,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -395,6 +426,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -432,6 +465,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -456,6 +491,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -481,6 +518,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -496,7 +535,8 @@ jobs:
       - name: Prepare run directory
         run: |
           mkdir -p backends/forge-1.12.2/run
-          echo "${{ github.event.inputs.time || '6000' }}" > backends/forge-1.12.2/run/overflight-autoshot
+          world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
+          echo "$world_time" > backends/forge-1.12.2/run/overflight-autoshot
       - name: Run client
         working-directory: backends/forge-1.12.2
         shell: bash
@@ -529,6 +569,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -585,6 +627,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -604,7 +648,8 @@ jobs:
             echo "eula=true" > backends/forge-1.12.2/$d/eula.txt
             printf 'online-mode=false\nlevel-type=FLAT\ngamemode=1\nserver-port=25565\n' > backends/forge-1.12.2/$d/server.properties
           done
-          echo "remote ${{ github.event.inputs.time || '6000' }}" > backends/forge-1.12.2/run/overflight-autoshot
+          world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
+          echo "remote $world_time" > backends/forge-1.12.2/run/overflight-autoshot
       - name: Start server
         working-directory: backends/forge-1.12.2
         run: |
@@ -614,7 +659,8 @@ jobs:
           echo n >&3; echo y >&3
           for i in $(seq 1 240); do grep -q "Done (" ../../server.log && break; sleep 5; done
           grep -q "Done (" ../../server.log
-          echo "time set ${{ github.event.inputs.time || '6000' }}" >&3
+          world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
+          echo "time set $world_time" >&3
           # Before anyone is online: only the replay on login can bring this convoy to the client.
           echo "airspace convoy 3 airliner_narrowbody line" >&3
           (
@@ -634,6 +680,7 @@ jobs:
           grep -q "Sky hook seen: true" ../../client.log
           grep -q "Airspace request received: 1 flight" ../../client.log
           grep -q "Airspace request received: 3 flight" ../../client.log
+          grep -qF "Local flights: 3, server flights: 4" ../../client.log
           grep -q "Replayed 1 airspace request" ../../server.log
           ! grep -q "sky rendering failed" ../../client.log
       - name: Stop server
@@ -658,6 +705,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -709,6 +758,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -733,6 +784,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -748,7 +801,8 @@ jobs:
       - name: Prepare run directory
         run: |
           mkdir -p backends/forge-1.5.2/run
-          echo "${{ github.event.inputs.time || '6000' }}" > backends/forge-1.5.2/run/overflight-autoshot
+          world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
+          echo "$world_time" > backends/forge-1.5.2/run/overflight-autoshot
       - name: Run client
         working-directory: backends/forge-1.5.2
         shell: bash
@@ -764,7 +818,7 @@ jobs:
           grep -q "Chat screen swapped: true" ../../client.log
           grep -q "Chat line before Enter: /overflight spawn airliner_widebody 360" ../../client.log
           grep -q "Airspace request received: 3" ../../client.log
-          grep -q "Manual flights: 6" ../../client.log
+          grep -qF "Local flights: 3, server flights: 3" ../../client.log
           grep -q "Config screen open: true" ../../client.log
           grep -q "Config screen result: maxAircraft=37 message=$" ../../client.log
           grep -q "trail.png found: true" ../../client.log
@@ -785,6 +839,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -813,7 +869,7 @@ jobs:
           grep -q "Airspace request received: 1 flight" "$C"
           grep -q "Airspace request received: 3 flight" "$C"
           grep -q "Chat line before Enter: /overflight spawn airliner_widebody 360" "$C"
-          grep -q "Manual flights: 7" "$C"
+          grep -qF "Local flights: 3, server flights: 4" "$C"
           grep -q "Sky hook seen: true" "$C"
           grep -q "Autoshot: done" "$C"
           ! grep -q "sky rendering failed" "$C"
@@ -834,6 +890,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -858,6 +916,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -873,7 +933,8 @@ jobs:
       - name: Prepare run directory
         run: |
           mkdir -p backends/forge-1.6.4/run
-          echo "${{ github.event.inputs.time || '6000' }}" > backends/forge-1.6.4/run/overflight-autoshot
+          world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
+          echo "$world_time" > backends/forge-1.6.4/run/overflight-autoshot
       - name: Run client
         working-directory: backends/forge-1.6.4
         shell: bash
@@ -888,7 +949,7 @@ jobs:
           grep -q "Sky hook seen: true" ../../client.log
           grep -q "Chat line before Enter: /overflight spawn airliner_widebody 360" ../../client.log
           grep -q "Airspace request received: 3" ../../client.log
-          grep -q "Manual flights: 6" ../../client.log
+          grep -qF "Local flights: 3, server flights: 3" ../../client.log
           grep -q "Config screen open: true" ../../client.log
           grep -q "Config screen result: maxAircraft=37 message=$" ../../client.log
           grep -q "trail.png found: true" ../../client.log
@@ -909,6 +970,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -937,7 +1000,7 @@ jobs:
           grep -q "Airspace request received: 1 flight" "$C"
           grep -q "Airspace request received: 3 flight" "$C"
           grep -q "Chat line before Enter: /overflight spawn airliner_widebody 360" "$C"
-          grep -q "Manual flights: 7" "$C"
+          grep -qF "Local flights: 3, server flights: 4" "$C"
           grep -q "Sky hook seen: true" "$C"
           grep -q "Autoshot: done" "$C"
           ! grep -q "sky rendering failed" "$C"
@@ -958,6 +1021,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -982,6 +1047,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -997,7 +1064,8 @@ jobs:
       - name: Prepare run directory
         run: |
           mkdir -p backends/forge-1.6.3/run
-          echo "${{ github.event.inputs.time || '6000' }}" > backends/forge-1.6.3/run/overflight-autoshot
+          world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
+          echo "$world_time" > backends/forge-1.6.3/run/overflight-autoshot
       - name: Run client
         working-directory: backends/forge-1.6.3
         shell: bash
@@ -1012,7 +1080,7 @@ jobs:
           grep -q "Sky hook seen: true" ../../client.log
           grep -q "Chat line before Enter: /overflight spawn airliner_widebody 360" ../../client.log
           grep -q "Airspace request received: 3" ../../client.log
-          grep -q "Manual flights: 6" ../../client.log
+          grep -qF "Local flights: 3, server flights: 3" ../../client.log
           grep -q "Config screen open: true" ../../client.log
           grep -q "Config screen result: maxAircraft=37 message=$" ../../client.log
           grep -q "trail.png found: true" ../../client.log
@@ -1033,6 +1101,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -1061,7 +1131,7 @@ jobs:
           grep -q "Airspace request received: 1 flight" "$C"
           grep -q "Airspace request received: 3 flight" "$C"
           grep -q "Chat line before Enter: /overflight spawn airliner_widebody 360" "$C"
-          grep -q "Manual flights: 7" "$C"
+          grep -qF "Local flights: 3, server flights: 4" "$C"
           grep -q "Sky hook seen: true" "$C"
           grep -q "Autoshot: done" "$C"
           ! grep -q "sky rendering failed" "$C"
@@ -1083,6 +1153,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -1105,6 +1177,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -1118,7 +1192,8 @@ jobs:
       - name: Prepare run directory
         run: |
           mkdir -p backends/fabric-1.7.5/run
-          echo "${{ github.event.inputs.time || '6000' }}" > backends/fabric-1.7.5/run/overflight-autoshot
+          world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
+          echo "$world_time" > backends/fabric-1.7.5/run/overflight-autoshot
       - name: Run client
         working-directory: backends/fabric-1.7.5
         shell: bash
@@ -1150,6 +1225,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -1172,7 +1249,8 @@ jobs:
         run: |
           mkdir -p ~/.minecraft/mods
           cp backends/fabric-1.7.5/build/libs/overflight-fabric-1.7.5-*.jar ~/.minecraft/mods/
-          echo "${{ github.event.inputs.time || '6000' }}" > ~/.minecraft/overflight-autoshot
+          world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
+          echo "$world_time" > ~/.minecraft/overflight-autoshot
       - name: Run client on Legacy Fabric
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" \
@@ -1202,6 +1280,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -1230,6 +1310,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -1284,6 +1366,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -1303,7 +1387,8 @@ jobs:
           mkdir -p backends/forge-1.7.10/run/server backends/forge-1.7.10/run/client
           echo "eula=true" > backends/forge-1.7.10/run/server/eula.txt
           printf 'online-mode=false\nlevel-type=FLAT\ngamemode=1\nserver-port=25565\n' > backends/forge-1.7.10/run/server/server.properties
-          echo "remote ${{ github.event.inputs.time || '6000' }}" > backends/forge-1.7.10/run/client/overflight-autoshot
+          world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
+          echo "remote $world_time" > backends/forge-1.7.10/run/client/overflight-autoshot
       - name: Start server
         working-directory: backends/forge-1.7.10
         run: |
@@ -1312,7 +1397,8 @@ jobs:
           timeout 1700 ./gradlew runServer --no-daemon < ../../console > ../../server.log 2>&1 &
           for i in $(seq 1 240); do grep -q "Done (" ../../server.log && break; sleep 5; done
           grep -q "Done (" ../../server.log
-          echo "time set ${{ github.event.inputs.time || '6000' }}" >&3
+          world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
+          echo "time set $world_time" >&3
           # Before anyone is online: only the replay on login can bring this convoy to the client.
           echo "airspace convoy 3 airliner_narrowbody line" >&3
           # Once the client is in, give it a moment and send the server command.
@@ -1333,6 +1419,7 @@ jobs:
           grep -q "Sky hook seen: true" ../../client.log
           grep -q "Airspace request received: 1 flight" ../../client.log
           grep -q "Airspace request received: 3 flight" ../../client.log
+          grep -qF "Local flights: 3, server flights: 4" ../../client.log
           grep -q "Replayed 1 airspace request" ../../server.log
           ! grep -q "sky rendering failed" ../../client.log
       - name: Stop server
@@ -1356,6 +1443,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -1373,7 +1462,8 @@ jobs:
       - name: Prepare run directory
         run: |
           mkdir -p backends/forge-1.7.10/run/client
-          echo "${{ github.event.inputs.time || '6000' }}" > backends/forge-1.7.10/run/client/overflight-autoshot
+          world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
+          echo "$world_time" > backends/forge-1.7.10/run/client/overflight-autoshot
       # Development (deobfuscated) jars from Modrinth, so the dev environment can load them.
       - name: Add Angelica
         if: github.event.inputs.angelica == 'true'
@@ -1389,10 +1479,11 @@ jobs:
         run: |
           cd backends/forge-1.7.10/run/client
           mkdir -p shaderpacks config
-          case "${{ github.event.inputs.shaderpack }}" in
+          shaderpack=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" shaderpack "$OVERFLIGHT_SHADERPACK")
+          case "$shaderpack" in
             bsl) pack="BSL_v10.1.8.zip"; url="https://cdn.modrinth.com/data/Q1vvjJYV/versions/Y68yiql9/BSL_v10.1.8.zip" ;;
             complementary) pack="ComplementaryReimagined_r5.10.zip"; url="https://cdn.modrinth.com/data/HVnmMxH1/versions/RKfUB9VC/ComplementaryReimagined_r5.10.zip" ;;
-            *) pack="SildursVibrantLite.zip"; url="https://cdn.modrinth.com/data/z8EjLYqN/versions/cianYi38/Sildur%27s%20Vibrant%20Shaders%20v2.02%20Lite.zip" ;;
+            true|sildur) pack="SildursVibrantLite.zip"; url="https://cdn.modrinth.com/data/z8EjLYqN/versions/cianYi38/Sildur%27s%20Vibrant%20Shaders%20v2.02%20Lite.zip" ;;
           esac
           curl -fsSL -o "shaderpacks/$pack" "$url"
           printf 'shaderPack=%s\nenableShaders=true\n' "$pack" > config/shaders.properties
@@ -1406,7 +1497,7 @@ jobs:
             ./gradlew runClient --no-daemon | tee ../../client.log
           grep -q "Autoshot: done" ../../client.log
           grep -q "Sky hook seen: true" ../../client.log
-          grep -q "Manual flights: 4" ../../client.log
+          grep -qF "Local flights: 3, server flights: 1" ../../client.log
           grep -q "Command spawn handled: 1" ../../client.log
           grep -q "Command list handled: 1" ../../client.log
           grep -q "Command probe handled: 1" ../../client.log

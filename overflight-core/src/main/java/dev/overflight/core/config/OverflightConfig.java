@@ -1,5 +1,6 @@
 package dev.overflight.core.config;
 
+import dev.overflight.core.traffic.TrafficGenerator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -343,7 +344,7 @@ public final class OverflightConfig {
     public OverflightConfig sanitise() {
         restoreMissingSections();
         dropBadMixWeights();
-        traffic.densityPerHour = clamp(traffic.densityPerHour, 0.0, 5000.0);
+        traffic.densityPerHour = clamp(traffic.densityPerHour, 0.0, TrafficGenerator.MAX_DENSITY);
         traffic.maxAircraft = (int) clamp(traffic.maxAircraft, 0, 512);
         atmosphere.supersaturatedFraction = clamp(atmosphere.supersaturatedFraction, 0.0, 1.0);
         atmosphere.biomeInfluence = clamp(atmosphere.biomeInfluence, 0.0, 2.0);
@@ -352,7 +353,7 @@ public final class OverflightConfig {
         atmosphere.driftSpeedMs = clamp(atmosphere.driftSpeedMs, 0.0, 500.0);
         atmosphere.weatherInfluence = clamp(atmosphere.weatherInfluence, 0.0, 2.0);
         trails.maxSkyCover = clamp(trails.maxSkyCover, 0.0, 1.0);
-        trails.persistenceMultiplier = clamp(trails.persistenceMultiplier, 0.0, 100.0);
+        trails.persistenceMultiplier = clamp(trails.persistenceMultiplier, 0.0, TrafficGenerator.MAX_PERSISTENCE_MULTIPLIER);
         trails.fibres = (int) clamp(trails.fibres, 1, 8);
         trails.spreadRateMPerSec = clamp(trails.spreadRateMPerSec, 0.0, 100.0);
         trails.maxHalfWidthM = clamp(trails.maxHalfWidthM, 1.0, 50000.0);

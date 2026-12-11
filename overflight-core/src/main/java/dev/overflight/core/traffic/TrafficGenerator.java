@@ -5,8 +5,8 @@ import dev.overflight.core.atmo.Isa;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
-import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.PriorityQueue;
 import java.util.List;
 import java.util.Map;
 
@@ -37,8 +37,27 @@ public final class TrafficGenerator {
     /** Lateral spacing inside a formation, in wingspans. */
     private static final double FORMATION_SPACING = 3.0;
 
-    /** Cached cell-slots allowed to pile up before the stale ones are dropped. */
-    private static final int CACHE_LIMIT = 2048;
+    /** Bounds work even when the renderer or another mod passes extreme inputs. */
+    public static final double MAX_DENSITY = 700.0;
+    public static final double MAX_TRAIL_WINDOW_S = 14400.0;
+    public static final double MAX_PERSISTENCE_MULTIPLIER = 6.0;
+    static final int CACHE_LIMIT = 1024;
+    private static final int DEPARTURE_LIMIT = 48;
+    private static final int FORMATION_LIMIT = 4;
+    private static final int RESULT_LIMIT = 512;
+
+    private static final Comparator<Ranked> ENCOUNTER_ORDER = new Comparator<Ranked>() {
+        @Override public int compare(Ranked first, Ranked second) {
+            return Integer.compare(first.order, second.order);
+        }
+    };
+    private static final Comparator<Ranked> NEAREST_FIRST = new Comparator<Ranked>() {
+        @Override public int compare(Ranked first, Ranked second) {
+            int distance = Double.compare(first.distance, second.distance);
+            return distance != 0 ? distance : ENCOUNTER_ORDER.compare(first, second);
+        }
+    };
+    private static final Comparator<Ranked> FARTHEST_FIRST = Collections.reverseOrder(NEAREST_FIRST);
 
     private final AircraftCatalog catalog;
 
@@ -47,7 +66,11 @@ public final class TrafficGenerator {
      * seed alone, so there is no reason to draw them again every frame; only
      * which of them are close enough to keep depends on the moment.
      */
-    private final Map<CellSlot, List<Flight>> departures = new HashMap<CellSlot, List<Flight>>();
+    private final Map<CellSlot, List<Flight>> departures = new LinkedHashMap<CellSlot, List<Flight>>(256, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<CellSlot, List<Flight>> eldest) {
+            return size() > CACHE_LIMIT;
+        }
+    };
     private long cachedSeed;
     private double cachedMean = Double.NaN;
 
@@ -57,6 +80,7 @@ public final class TrafficGenerator {
 
     /**
      * Every aircraft airborne within {@code radiusM} of the given point.
+     * Returns a fresh mutable list so callers can append requested flights.
      *
      * @param worldSeed      shared between all clients; the whole sky follows from it
      * @param timeS          seconds on a clock all clients agree on
@@ -70,6 +94,8 @@ public final class TrafficGenerator {
     }
 
     /**
+     * Returns a fresh mutable list so callers can append requested flights.
+     *
      * @param trailWindowS how far back a trail can still be hanging in the sky,
      *                     which is what decides whether a flight is worth keeping
      */
@@ -77,7 +103,16 @@ public final class TrafficGenerator {
                                              double centreX, double centreZ,
                                              double radiusM, double densityPerHour,
                                              int maxAircraft, double trailWindowS) {
-        List<Flight> found = new ArrayList<Flight>();
+        int cap = Math.min(maxAircraft, RESULT_LIMIT);
+        if (cap <= 0 || !(densityPerHour > 0) || !(radiusM > 0)
+                || !isFinite(timeS) || !isFinite(centreX) || !isFinite(centreZ)
+                || Math.abs(timeS) > 1.0e12 || Math.abs(centreX) > 1.0e12 || Math.abs(centreZ) > 1.0e12
+                || catalog.types().isEmpty()) {
+            return new ArrayList<Flight>(0);
+        }
+        trailWindowS = trailWindowS > 0 ? Math.min(trailWindowS, MAX_TRAIL_WINDOW_S) : 0.0;
+        PriorityQueue<Ranked> nearest = new PriorityQueue<Ranked>(cap, FARTHEST_FIRST);
+        int matched = 0;
 
         long centreCellX = (long) StrictMath.floor(centreX / CELL_M);
         long centreCellZ = (long) StrictMath.floor(centreZ / CELL_M);
@@ -89,24 +124,17 @@ public final class TrafficGenerator {
 
         // Flights entering a 1000 x 1000 km area per hour, converted to a mean
         // count for one cell over one slot.
-        double mean = densityPerHour / (1.0e12 * 3600.0) * CELL_M * CELL_M * SLOT_S;
+        double requestedMean = Math.min(densityPerHour, MAX_DENSITY) / (1.0e12 * 3600.0) * CELL_M * CELL_M * SLOT_S;
+        // Preserve the ordinary presets, including Busy. At a deliberately
+        // long look-back, lower the density smoothly to a fixed per-cell
+        // expectation instead of admitting the product of two maxima.
+        double mean = Math.min(requestedMean, 350.0 / (7 + StrictMath.ceil(trailWindowS / SLOT_S)));
 
         if (worldSeed != cachedSeed || mean != cachedMean) {
             departures.clear();
             cachedSeed = worldSeed;
             cachedMean = mean;
         }
-        // Lazily, so that a one-off question about somewhere else does not
-        // throw away what the renderer will want again next frame.
-        // The limit grows with the window: a long trail window needs more cells
-        // than the fixed limit, and sweeping the whole map every frame just to
-        // find nothing outside the window cost more than the lookups did.
-        long wanted = (2 * CELL_REACH + 1) * (2 * CELL_REACH + 1)
-                * Math.max(1L, lastSlot - firstSlot + 1);
-        if (departures.size() > Math.max((long) CACHE_LIMIT, 2 * wanted)) {
-            forgetOutside(centreCellX, centreCellZ, firstSlot, lastSlot);
-        }
-
         for (long cellX = centreCellX - CELL_REACH; cellX <= centreCellX + CELL_REACH; cellX++) {
             for (long cellZ = centreCellZ - CELL_REACH; cellZ <= centreCellZ + CELL_REACH; cellZ++) {
                 for (long slot = firstSlot; slot <= lastSlot; slot++) {
@@ -125,66 +153,44 @@ public final class TrafficGenerator {
                                 && flight.startTimeS + flight.durationS + trailWindowS >= timeS
                                 && flight.closestApproach(timeS - trailWindowS, timeS,
                                         centreX, centreZ) <= radiusM) {
-                            found.add(flight);
+                            // Rank by the whole leg, not the sliding trail window.
+                            double distance = flight.closestApproach(flight.startTimeS,
+                                    flight.startTimeS + flight.durationS, centreX, centreZ);
+                            Ranked candidate = new Ranked(flight, distance, matched++);
+                            if (nearest.size() < cap) {
+                                nearest.add(candidate);
+                            } else if (NEAREST_FIRST.compare(candidate, nearest.peek()) < 0) {
+                                nearest.remove();
+                                nearest.add(candidate);
+                            }
                         }
                     }
                 }
             }
         }
 
-        maxAircraft = Math.max(maxAircraft, 0);
-        if (found.size() > maxAircraft) {
-            final double cx = centreX;
-            final double cz = centreZ;
-            // Ranked over the flight's whole leg rather than over the window
-            // ending now. The window slides every frame, so its ranking did too,
-            // and a flight that slipped one place past the cap lost its entire
-            // trail between one frame and the next -- gone at a stroke rather
-            // than fading. Over the whole leg the number does not move at all
-            // while the observer stands still, so membership only changes as
-            // legs begin and end, which is where trails begin and end anyway.
-            // Each key is worked out once, not at every comparison; the sort is
-            // stable, so ties keep their order exactly as before.
-            List<Ranked> ranked = new ArrayList<Ranked>(found.size());
-            for (int i = 0; i < found.size(); i++) {
-                Flight f = found.get(i);
-                ranked.add(new Ranked(f,
-                        f.closestApproach(f.startTimeS, f.startTimeS + f.durationS, cx, cz)));
-            }
-            Collections.sort(ranked, new Comparator<Ranked>() {
-                @Override
-                public int compare(Ranked a, Ranked b) {
-                    return Double.compare(a.distance, b.distance);
-                }
-            });
-            List<Flight> nearest = new ArrayList<Flight>(maxAircraft);
-            for (int i = 0; i < maxAircraft; i++) {
-                nearest.add(ranked.get(i).flight);
-            }
-            return nearest;
+        List<Ranked> ranked = new ArrayList<Ranked>(nearest);
+        Collections.sort(ranked, matched > cap ? NEAREST_FIRST : ENCOUNTER_ORDER);
+        List<Flight> result = new ArrayList<Flight>(ranked.size());
+        for (Ranked item : ranked) {
+            result.add(item.flight);
         }
-        return found;
+        return result;
     }
 
-    /** Drops cached departures that have left the window. */
-    private void forgetOutside(long centreCellX, long centreCellZ, long firstSlot, long lastSlot) {
-        Iterator<CellSlot> keys = departures.keySet().iterator();
-        while (keys.hasNext()) {
-            CellSlot key = keys.next();
-            if (key.slot < firstSlot || key.slot > lastSlot
-                    || Math.abs(key.cellX - centreCellX) > CELL_REACH
-                    || Math.abs(key.cellZ - centreCellZ) > CELL_REACH) {
-                keys.remove();
-            }
-        }
+    private static boolean isFinite(double value) {
+        return !Double.isNaN(value) && !Double.isInfinite(value);
     }
 
-    /** Every departure from one cell in one slot, near or far. */
+    synchronized int cachedCellCount() {
+        return departures.size();
+    }
+
     private List<Flight> generateCell(long worldSeed, long cellX, long cellZ,
                                       long slot, double mean) {
         List<Flight> out = new ArrayList<Flight>();
         Rng rng = new Rng(Rng.seedOf(worldSeed, cellX, cellZ, slot));
-        int departures = rng.poisson(mean);
+        int departures = Math.min(DEPARTURE_LIMIT, rng.poisson(mean));
 
         for (int i = 0; i < departures; i++) {
             AircraftType type = catalog.pick(rng);
@@ -197,9 +203,10 @@ public final class TrafficGenerator {
             double altitude = Isa.flightLevelToMetres(level);
             double speed = type.trueAirspeed(Isa.temperature(altitude));
 
-            int formation = type.minFormation
-                    + (type.maxFormation > type.minFormation
-                        ? rng.nextInt(type.maxFormation - type.minFormation + 1) : 0);
+            int minFormation = Math.max(1, Math.min(FORMATION_LIMIT, type.minFormation));
+            int maxFormation = Math.max(minFormation, Math.min(FORMATION_LIMIT, type.maxFormation));
+            int formation = minFormation + (maxFormation > minFormation
+                    ? rng.nextInt(maxFormation - minFormation + 1) : 0);
 
             for (int member = 0; member < formation; member++) {
                 // Members sit off the leader's wing, so a flight of fighters
@@ -220,10 +227,12 @@ public final class TrafficGenerator {
     private static final class Ranked {
         final Flight flight;
         final double distance;
+        final int order;
 
-        Ranked(Flight flight, double distance) {
+        Ranked(Flight flight, double distance, int order) {
             this.flight = flight;
             this.distance = distance;
+            this.order = order;
         }
     }
 

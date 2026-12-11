@@ -16,7 +16,11 @@ public final class AircraftCatalog {
     private final double totalWeight;
 
     public AircraftCatalog(List<AircraftType> types) {
-        if (types == null || types.isEmpty()) {
+        this(types, false);
+    }
+
+    private AircraftCatalog(List<AircraftType> types, boolean allowEmpty) {
+        if (types == null || (types.isEmpty() && !allowEmpty)) {
             throw new IllegalArgumentException("a catalog needs at least one aircraft type");
         }
         this.types = Collections.unmodifiableList(new ArrayList<AircraftType>(types));
@@ -42,6 +46,9 @@ public final class AircraftCatalog {
 
     /** Picks a type by weight. */
     public AircraftType pick(Rng rng) {
+        if (types.isEmpty()) {
+            throw new IllegalStateException("cannot select from a disabled ambient catalogue");
+        }
         double roll = rng.nextDouble() * totalWeight;
         for (int i = 0; i < types.size(); i++) {
             roll -= types.get(i).weight;
@@ -73,7 +80,7 @@ public final class AircraftCatalog {
                     t.engineCount, t.engine, t.wingspanM, t.cruiseMach,
                     t.minFormation, t.maxFormation));
         }
-        return adjusted.isEmpty() ? this : new AircraftCatalog(adjusted);
+        return new AircraftCatalog(adjusted, true);
     }
 
     public static AircraftCatalog defaults() {

@@ -67,15 +67,18 @@ final class DevAutoShot {
         }
         // Network and command check: /airspace on the server must reach this client over the mod channel.
         if (ticks == 5) {
-            LOGGER.info("Net check: manual flights before: {}", renderer.manualTraffic().size());
+            LOGGER.info("Net check: server flights before: {}, local flights: {}",
+                    renderer.serverTraffic().size(), renderer.manualTraffic().size());
             runOnServer(client, "airspace spawn airliner_narrowbody 350 90");
         }
         if (ticks == 40) {
-            LOGGER.info("Net check: manual flights after /airspace spawn: {}", renderer.manualTraffic().size());
+            LOGGER.info("Net check: server flights after /airspace spawn: {}, local flights: {}",
+                    renderer.serverTraffic().size(), renderer.manualTraffic().size());
             runOnServer(client, "airspace clear");
         }
         if (ticks == 60) {
-            LOGGER.info("Net check: manual flights after /airspace clear: {}", renderer.manualTraffic().size());
+            LOGGER.info("Net check: server flights after /airspace clear: {}, local flights: {}",
+                    renderer.serverTraffic().size(), renderer.manualTraffic().size());
             // Client commands (/overflight) are intercepted by NeoForge before they reach the server.
             clientCommand(client, "overflight clear");
         }

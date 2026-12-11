@@ -74,8 +74,8 @@ public final class DevAutoShot {
             return;
         }
         ticks++;
-        if (ticks == 139 && remote(mc) && SkyRenderer.get().manualTraffic().size() < 3 && waited < 1200) {
-            // Wait (up to a minute) for the server's flight to arrive over the channel.
+        if (ticks == 139 && remote(mc) && SkyRenderer.get().serverTraffic().size() < 4 && waited < 1200) {
+            // Wait up to a minute for the three replayed flights and the live spawn.
             waited++;
             ticks--;
             return;
@@ -136,7 +136,8 @@ public final class DevAutoShot {
             }
         }
         if (ticks == 140) {
-            Overflight17.LOG.info("Manual flights: " + SkyRenderer.get().manualTraffic().size());
+            Overflight17.LOG.info("Local flights: " + SkyRenderer.get().manualTraffic().size()
+                + ", server flights: " + SkyRenderer.get().serverTraffic().size());
             Overflight17.LOG.info("Sky quads: " + SkyRenderer.get().lastQuadCount());
         }
         // Wait for chunks, then look straight up and at a slant; two shots, then quit.

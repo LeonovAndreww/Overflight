@@ -47,6 +47,7 @@ public final class Overflight175 implements ClientModInitializer {
 
     /** Called from the end of the client tick. */
     public static void onClientTick(MinecraftClient client) {
+        SkyRenderer.onWorldTick(client.world);
         if (pendingScreen != null) {
             client.setScreen(pendingScreen);
             pendingScreen = null;
