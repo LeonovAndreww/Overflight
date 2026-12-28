@@ -16,7 +16,14 @@ public class ClientProxy extends CommonProxy {
         FMLCommonHandler.instance().bus().register(this);
         ClientCommandHandler.instance.registerCommand(new OverflightCommand());
         dev.overflight.api.Overflight.install(SkyRenderer.get());
-        DevAutoShot.installIfAsked();
+        try {
+            // Not in the shipped jar: only the dev client that CI runs has it.
+            Class.forName("dev.overflight.forge17.DevAutoShot").getMethod("installIfAsked").invoke(null);
+        } catch (ClassNotFoundException e) {
+            // normal in a release jar
+        } catch (ReflectiveOperationException e) {
+            Overflight17.LOG.error("Could not start the test hook", e);
+        }
     }
 
     @SubscribeEvent

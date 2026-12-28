@@ -48,6 +48,13 @@ jobs:
           ./gradlew build --no-daemon
           -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
 
+      - name: Check that no jar carries the screenshot hook
+        run: |
+          for jar in backends/*/build/libs/*.jar; do
+            entries=$(unzip -l "$jar")
+            if grep 'DevAutoShot.*class' <<< "$entries"; then echo "::error::$jar carries DevAutoShot"; exit 1; fi
+          done
+
       # The textures are generated from source, so the generators have to keep
       # running. Byte identity is deliberately not asserted: PNG encoding can
       # differ between JDK builds, and a false failure here would teach everyone
@@ -1353,7 +1360,12 @@ jobs:
           build-root-directory: backends/forge-1.7.10
       - name: Build
         working-directory: backends/forge-1.7.10
-        run: ./gradlew build --no-daemon
+        run: |
+          ./gradlew build --no-daemon
+          for jar in build/libs/*.jar; do
+            entries=$(unzip -l "$jar")
+            if grep 'DevAutoShot.*class' <<< "$entries"; then echo "::error::$jar carries DevAutoShot"; exit 1; fi
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: overflight-forge-1.7.10
@@ -1453,7 +1465,7 @@ jobs:
         run: |
           mkfifo ../../console
           exec 3<>../../console
-          timeout 1700 ./gradlew runServer --no-daemon < ../../console > ../../server.log 2>&1 &
+          timeout 1700 ./gradlew runServer --no-daemon -PkeepDevShot < ../../console > ../../server.log 2>&1 &
           for i in $(seq 1 240); do grep -q "Done (" ../../server.log && break; sleep 5; done
           grep -q "Done (" ../../server.log
           world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
@@ -1472,7 +1484,7 @@ jobs:
         run: |
           set -o pipefail
           LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24 +extension RANDR" \
-            ./gradlew runClient --no-daemon | tee ../../client.log
+            ./gradlew runClient --no-daemon -PkeepDevShot | tee ../../client.log
           grep -q "Autoshot: done" ../../client.log
           grep -q "Remote join: true" ../../client.log
           grep -q "Sky hook seen: true" ../../client.log
@@ -1553,7 +1565,7 @@ jobs:
         run: |
           set -o pipefail
           LIBGL_ALWAYS_SOFTWARE=1 timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24 +extension RANDR" \
-            ./gradlew runClient --no-daemon | tee ../../client.log
+            ./gradlew runClient --no-daemon -PkeepDevShot | tee ../../client.log
           grep -q "Autoshot: done" ../../client.log
           grep -q "Sky hook seen: true" ../../client.log
           grep -qF "Local flights: 3, server flights: 1" ../../client.log

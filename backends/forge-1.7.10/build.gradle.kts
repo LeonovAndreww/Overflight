@@ -14,5 +14,12 @@ tasks.processResources {
     exclude("overflight.mixins.json")
 }
 
+// The screenshot hook is for CI's dev client only; never in the shipped jar.
+tasks.jar {
+    if (!project.hasProperty("keepDevShot")) {
+        exclude("dev/overflight/forge17/DevAutoShot*.class")
+    }
+}
+
 // The core's sources follow the project's tab style, not GTNH's, so the formatting check is off.
 tasks.matching { it.name.startsWith("spotless") }.configureEach { enabled = false }
