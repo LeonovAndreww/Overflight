@@ -1,11 +1,14 @@
 package dev.overflight.fabric;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.renderer.GameRenderer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -72,9 +75,11 @@ final class DevAutoShot {
         }
         if (ticks == 290) {
             LOGGER.info("Sky hook seen: {}", renderer.skyHookSeen());
+            LOGGER.info("Sky quads: {}", renderer.lastQuadCount());
             shoot(client, "2-with-sky");
         }
         if (ticks == 360) {
+            LOGGER.info("Sky quads: {}", renderer.lastQuadCount());
             shoot(client, "3-horizon-with-sky");
         }
         if (ticks == 400) {
@@ -142,25 +147,30 @@ final class DevAutoShot {
         return "1000";
     }
 
-    /** By reflection, since every version names its screenshot method differently. */
     private static void shoot(Minecraft client, String name) {
         LOGGER.info("Autoshot {}", name);
         try {
-            try {
-                Screenshot.class.getMethod("grab", Minecraft.class, boolean.class)
-                        .invoke(null, client, false);
-            } catch (NoSuchMethodException older) {
-                Object target = Minecraft.class.getMethod("getMainRenderTarget").invoke(client);
-                java.util.function.Consumer<Object> ignore = message -> { };
-                for (java.lang.reflect.Method method : Screenshot.class.getMethods()) {
-                    if (method.getName().equals("grab") && method.getParameterCount() == 3) {
-                        method.invoke(null, client.gameDirectory, target, ignore);
-                        return;
-                    }
-                }
-            }
+            Screenshot.grab(client.gameDirectory, mainTarget(client), message -> { });
         } catch (ReflectiveOperationException e) {
             LOGGER.error("Autoshot could not take a screenshot", e);
         }
+    }
+
+    /**
+     * The game's own render target, which 26.2 moved from the client to the game renderer. Found by its type,
+     * not by name: in a real installation of 1.21.11 the names are intermediary ones.
+     */
+    private static RenderTarget mainTarget(Minecraft client) throws ReflectiveOperationException {
+        for (Method method : Minecraft.class.getMethods()) {
+            if (method.getReturnType() == RenderTarget.class && method.getParameterCount() == 0) {
+                return (RenderTarget) method.invoke(client);
+            }
+        }
+        for (Method method : GameRenderer.class.getMethods()) {
+            if (method.getReturnType() == RenderTarget.class && method.getParameterCount() == 0) {
+                return (RenderTarget) method.invoke(client.gameRenderer);
+            }
+        }
+        throw new NoSuchMethodException("no main render target");
     }
 }

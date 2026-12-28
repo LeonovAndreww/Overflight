@@ -37,10 +37,18 @@ final class DevAutoShot {
 
     private static void tick(Minecraft client) {
         SkyRenderer renderer = OverflightClient.renderer();
-        // 1.19.4 has no --quickPlaySingleplayer, so open the dev world from the title screen.
-        if (!opened && client.level == null && client.screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
+        // This version has no --quickPlaySingleplayer, so open the dev world from the title screen; or, with "join" in
+        // the flag file, the server on this machine: told to join one by --server, the game does not wait for its own
+        // resources and may crash on the first chunk.
+        if (!opened && client.level == null && client.getOverlay() == null
+                && client.screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
             opened = true;
-            client.loadLevel("New World");
+            if (flagText(client).contains("join")) {
+                client.setScreen(new net.minecraft.client.gui.screens.ConnectScreen(
+                        client.screen, client, "127.0.0.1", 25565));
+            } else {
+                client.loadLevel("New World");
+            }
             return;
         }
         if (client.player == null || client.level == null || renderer == null) {
@@ -101,44 +109,28 @@ final class DevAutoShot {
         server.execute(() -> server.getCommands().performCommand(server.createCommandSourceStack(), command));
     }
 
-    /** Game time to shoot at: the flag file may hold a tick number, default 1000. */
+    /** Game time to shoot at: the flag file may start with a tick number, default 1000. */
     private static String startTime(Minecraft client) {
-        try {
-            String text = new String(Files.readAllBytes(client.gameDirectory.toPath().resolve("overflight-autoshot")), java.nio.charset.StandardCharsets.UTF_8).trim();
-            if (text.matches("\\d{1,6}")) {
-                return text;
-            }
-        } catch (java.io.IOException ignored) {
-            // fall through to the default
-        }
-        return "1000";
+        String first = flagText(client).split("\\s+")[0];
+        return first.matches("\\d{1,6}") ? first : "1000";
     }
 
-    /** By reflection, since every version names its screenshot method differently. */
+    private static String flagText(Minecraft client) {
+        try {
+            return new String(Files.readAllBytes(client.gameDirectory.toPath().resolve("overflight-autoshot")),
+                    java.nio.charset.StandardCharsets.UTF_8).trim();
+        } catch (java.io.IOException e) {
+            return "";
+        }
+    }
+
+    /**
+     * Direct call: a reflective lookup by name fails where the game runs with intermediary names
+     * (a jar in a real install, as on the fabric-remote CI job).
+     */
     private static void shoot(Minecraft client, String name) {
         LOGGER.info("Autoshot {}", name);
-        try {
-            try {
-                Screenshot.class.getMethod("grab", Minecraft.class, boolean.class)
-                        .invoke(null, client, false);
-            } catch (NoSuchMethodException older) {
-                Object target = Minecraft.class.getMethod("getMainRenderTarget").invoke(client);
-                java.util.function.Consumer<Object> ignore = message -> { };
-                for (java.lang.reflect.Method method : Screenshot.class.getMethods()) {
-                    if (method.getName().equals("grab") && method.getParameterCount() == 3) {
-                        method.invoke(null, client.gameDirectory, target, ignore);
-                        return;
-                    }
-                    if (method.getName().equals("grab") && method.getParameterCount() == 5) {
-                        // 1.16.5: (gameDirectory, width, height, target, feedback)
-                        method.invoke(null, client.gameDirectory, client.getWindow().getWidth(),
-                                client.getWindow().getHeight(), target, ignore);
-                        return;
-                    }
-                }
-            }
-        } catch (ReflectiveOperationException e) {
-            LOGGER.error("Autoshot could not take a screenshot", e);
-        }
+        Screenshot.grab(client.gameDirectory, client.getWindow().getWidth(), client.getWindow().getHeight(),
+                client.getMainRenderTarget(), message -> { });
     }
 }

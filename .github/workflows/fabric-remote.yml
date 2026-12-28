@@ -2,10 +2,12 @@ name: fabric-remote
 
 # A Fabric client joining a dedicated Fabric server with the mod: a server-side /airspace spawn must
 # reach the client over the mod's channel, and one issued before the client joined must be replayed
-# to it on login. 1.20.1 learns the client's channels in play (S2CPlayChannelEvents.REGISTER);
-# 1.21.1 and 26.2 agree them during configuration and replay at JOIN. A command given with
-# "/airspace ... run" is checked on the server first. Manual, or by pushing a
-# branch under ci/ (a workflow file new on a branch cannot be dispatched until it reaches main).
+# to it on login. Up to 1.20.1 the server learns the client's channels in play
+# (S2CPlayChannelEvents.REGISTER); from 1.21.1 they are agreed during configuration and the replay is
+# at JOIN. A command given with "/airspace ... run" is checked on the server first. Every Fabric
+# version is here, since most of them are run in a real installation nowhere else. Look at the shots
+# too, and at time 18000, when the trails are faint. Manual, or by pushing a branch under ci/ (a
+# workflow file new on a branch cannot be dispatched until it reaches main).
 on:
   push:
     branches: ['ci/**']
@@ -29,6 +31,27 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Before 1.19 a client given the server on its command line joins while still loading, and the game itself
+          # may crash; with this flag the screenshot hook joins from the title screen.
+          - mc: '1.16.5'
+            flags: join
+            java: '17'
+            loader: '0.16.14'
+            fapi: '0.42.0+1.16'
+          - mc: '1.17.1'
+            flags: join
+            java: '17'
+            loader: '0.16.14'
+            fapi: '0.46.1+1.17'
+          - mc: '1.18.2'
+            flags: join
+            java: '17'
+            loader: '0.16.14'
+            fapi: '0.77.0+1.18.2'
+          - mc: '1.19.4'
+            java: '17'
+            loader: '0.16.14'
+            fapi: '0.87.2+1.19.4'
           - mc: '1.20.1'
             java: '17'
             loader: '0.16.14'
@@ -37,10 +60,23 @@ jobs:
             java: '21'
             loader: '0.16.14'
             fapi: '0.116.18+1.21.1'
+          - mc: '1.21.11'
+            java: '21'
+            loader: '0.17.3'
+            fapi: '0.141.6+1.21.11'
+          - mc: '26.1.2'
+            backend: '26.1'
+            java: '25'
+            loader: '0.19.5'
+            fapi: '0.155.3+26.1.2'
           - mc: '26.2'
             java: '25'
             loader: '0.19.5'
             fapi: '0.159.0+26.2'
+          - mc: '26.3'
+            java: '25'
+            loader: '0.19.5'
+            fapi: '0.162.0+26.3'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,7 +91,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build the jar
         run: >-
-          ./gradlew :backends:fabric-${{ matrix.mc }}:build --no-daemon -PkeepDevShot
+          ./gradlew :backends:fabric-${{ matrix.backend || matrix.mc }}:build --no-daemon -PkeepDevShot
           -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
       - name: Install Mesa, Xvfb and portablemc
         run: |
@@ -64,28 +100,30 @@ jobs:
           pip install portablemc
       - name: Prepare server and client
         run: |
-          fapi="https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/${{ matrix.fapi }}/fabric-api-${{ matrix.fapi }}.jar"
+          # From Modrinth: Fabric's own maven has the jars of 1.18.2 and older without the modules inside.
+          fapi="https://api.modrinth.com/maven/maven/modrinth/fabric-api/${{ matrix.fapi }}/fabric-api-${{ matrix.fapi }}.jar"
           fapi="${fapi//+/%2B}"
           mkdir -p srv/mods ~/.minecraft/mods
-          jar=$(ls backends/fabric-${{ matrix.mc }}/build/libs/overflight-fabric-${{ matrix.mc }}-*.jar | grep -v -- -sources | head -1)
+          jar=$(ls backends/fabric-${{ matrix.backend || matrix.mc }}/build/libs/overflight-fabric-${{ matrix.mc }}-*.jar | grep -v -- -sources | head -1)
           cp "$jar" srv/mods/; cp "$jar" ~/.minecraft/mods/
           curl -fsSL -o srv/mods/fabric-api.jar "$fapi"
           cp srv/mods/fabric-api.jar ~/.minecraft/mods/
           installer=$(curl -fsSL https://meta.fabricmc.net/v2/versions/installer | python3 -c "import json,sys;print(json.load(sys.stdin)[0]['version'])")
           curl -fsSL -o srv/server.jar "https://meta.fabricmc.net/v2/versions/loader/${{ matrix.mc }}/${{ matrix.loader }}/$installer/server/jar"
           echo "eula=true" > srv/eula.txt
-          printf 'enable-rcon=true\nrcon.port=25575\nrcon.password=ci\nonline-mode=false\nlevel-type=flat\ngamemode=creative\nserver-port=25565\nspawn-protection=0\npause-when-empty-seconds=0\n' > srv/server.properties
+          printf 'enable-rcon=true\nrcon.port=25575\nrcon.password=ci\nonline-mode=false\nlevel-type=flat\ngamemode=creative\nserver-port=25565\nspawn-protection=0\npause-when-empty-seconds=0\nwhite-list=false\n' > srv/server.properties
           echo "onboardAccessibility:false" > ~/.minecraft/options.txt
           world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
-          echo "$world_time" > ~/.minecraft/overflight-autoshot
+          echo "$world_time ${{ matrix.flags }}" > ~/.minecraft/overflight-autoshot
           ls -l srv/mods ~/.minecraft/mods
       - name: Start server
         run: |
           jh=JAVA_HOME_${{ matrix.java }}_X64
           cd srv
           setsid nohup timeout 1800 "${!jh}/bin/java" -Xmx1g -jar server.jar nogui > ../server.log 2>&1 < /dev/null &
+          server=$!
           cd ..
-          for i in $(seq 1 240); do grep -q "Done (" server.log && break; sleep 5; done
+          for i in $(seq 1 240); do grep -q "Done (" server.log && break; kill -0 $server || break; sleep 5; done
           grep -q "Done (" server.log || { tail -100 server.log; exit 1; }
           world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
           python3 tools/rcon.py 25575 ci "time set $world_time" "weather clear"
@@ -98,17 +136,23 @@ jobs:
             sleep 3
             python3 tools/rcon.py 25575 ci "airspace spawn airliner_widebody 380 90 smoking"
           ' > spawn.log 2>&1 < /dev/null &
+      # 26.3 insists on an sRGB window, which Xvfb offers through EGL only.
       - name: Run client
+        env:
+          SDL_VIDEO_FORCE_EGL: '1'
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" \
-            portablemc start --join-server 127.0.0.1 fabric:${{ matrix.mc }}:${{ matrix.loader }} 2>&1 | tee client.log || true
+            portablemc start ${{ !matrix.flags && '--join-server 127.0.0.1' || '' }} fabric:${{ matrix.mc }}:${{ matrix.loader }} 2>&1 | tee client.log || true
       - name: Check the logs
         run: |
           cp ~/.minecraft/logs/latest.log latest.log || true
           mkdir -p shots; cp ~/.minecraft/screenshots/* shots/ || true
-          grep -n -E "Airspace request received|Autoshot|Sky hook seen" latest.log || true
+          grep -n -E "Airspace request received|Autoshot|Sky hook seen|Sky quads" latest.log || true
           grep -n -E "Replayed|joined the game|airspace" server.log || true
           grep -q "Sky hook seen: true" latest.log
+          # Counted before both shots drawn with the sky; a zero is an empty sky.
+          [ "$(grep -cE "Sky quads: [1-9]" latest.log)" = 2 ]
+          [ "$(ls shots/*.png | wc -l)" = 3 ]
           grep -q "Airspace request received: 3 flight" latest.log
           grep -q "Airspace request received: 1 flight" latest.log
           grep -q "Replayed 1 airspace request" server.log

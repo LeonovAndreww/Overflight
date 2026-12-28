@@ -61,9 +61,11 @@ final class DevAutoShot {
         }
         if (ticks == 290) {
             LOGGER.info("Sky hook seen: {}", renderer.skyHookSeen());
+            LOGGER.info("Sky quads: {}", renderer.lastQuadCount());
             shoot(client, "2-with-sky");
         }
         if (ticks == 360) {
+            LOGGER.info("Sky quads: {}", renderer.lastQuadCount());
             shoot(client, "3-horizon-with-sky");
         }
         if (ticks == 400) {
