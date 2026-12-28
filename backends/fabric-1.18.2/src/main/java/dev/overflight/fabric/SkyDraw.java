@@ -46,6 +46,10 @@ public final class SkyDraw {
 			RenderSystem.setShader(GameRenderer::getRendertypeEyesShader);
 			RenderSystem.setShaderFogStart(Float.MAX_VALUE);
 		}
+		// The game leaves the sky with the colour of the ground below the horizon set, which would all but black out
+		// the trails; from 1.19 on it leaves white.
+		float[] tint = RenderSystem.getShaderColor().clone();
+		RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
 		RenderSystem.setShaderTexture(0, texture);
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
@@ -67,6 +71,7 @@ public final class SkyDraw {
 		builder.end();
 		BufferUploader.end(builder);
 		RenderSystem.setShaderFogStart(fogStart);
+		RenderSystem.setShaderColor(tint[0], tint[1], tint[2], tint[3]);
 		RenderSystem.enableCull();
 		RenderSystem.depthMask(true);
 		RenderSystem.enableDepthTest();
