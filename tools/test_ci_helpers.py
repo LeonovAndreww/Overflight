@@ -13,7 +13,7 @@ class CiHelperTests(unittest.TestCase):
                               text=True, capture_output=True)
 
     def test_accepts_supported_dispatch_values(self):
-        for name, value in (("time", "6000"), ("shaderpack", "complementary"),
+        for name, value in (("time", "6000"), ("weather", "rain"), ("shaderpack", "complementary"),
                             ("shaderpack", "true"), ("broken_pack", "false")):
             with self.subTest(name=name, value=value):
                 result = self.check_input(name, value)
@@ -21,7 +21,7 @@ class CiHelperTests(unittest.TestCase):
                 self.assertEqual(result.stdout, value + "\n")
 
     def test_rejects_invalid_dispatch_values(self):
-        for name, value in (("time", "dusk"), ("time", "1000000000"),
+        for name, value in (("time", "dusk"), ("time", "1000000000"), ("weather", "hail"),
                             ("shaderpack", "custom"), ("broken_pack", "maybe")):
             with self.subTest(name=name, value=value):
                 result = self.check_input(name, value)

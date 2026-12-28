@@ -6,7 +6,8 @@ name: fabric-remote
 # (S2CPlayChannelEvents.REGISTER); from 1.21.1 they are agreed during configuration and the replay is
 # at JOIN. A command given with "/airspace ... run" is checked on the server first. Every Fabric
 # version is here, since most of them are run in a real installation nowhere else. Look at the shots
-# too, and at time 18000, when the trails are faint. Manual, or by pushing a branch under ci/ (a
+# too, and at time 18000, when the trails are faint; in rain only the smoking aircraft may be there, since it
+# is sent in below the cloud. Manual, or by pushing a branch under ci/ (a
 # workflow file new on a branch cannot be dispatched until it reaches main).
 on:
   push:
@@ -16,12 +17,16 @@ on:
       time:
         description: 'World time (ticks) for the shots'
         default: '6000'
+      weather:
+        description: 'clear or rain'
+        default: 'clear'
 
 permissions:
   contents: read
 
 env:
   OVERFLIGHT_TIME: ${{ github.event.inputs.time || '6000' }}
+  OVERFLIGHT_WEATHER: ${{ github.event.inputs.weather || 'clear' }}
 
 jobs:
   fabric-remote:
@@ -126,7 +131,9 @@ jobs:
           for i in $(seq 1 240); do grep -q "Done (" server.log && break; kill -0 $server || break; sleep 5; done
           grep -q "Done (" server.log || { tail -100 server.log; exit 1; }
           world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
-          python3 tools/rcon.py 25575 ci "time set $world_time" "weather clear"
+          weather=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" weather "$OVERFLIGHT_WEATHER")
+          python3 tools/rcon.py 25575 ci "time set $world_time" "weather $weather 1000000"
+          if [ "$weather" = rain ]; then export SMOKING_LEVEL=60; else export SMOKING_LEVEL=380; fi
           # Leaves the sky clear behind it.
           python3 tools/airspace_run_test.py 25575 ci
           # Before anyone is online: only the replay on login can bring this convoy to the client.
@@ -134,7 +141,7 @@ jobs:
           setsid nohup bash -c '
             for i in $(seq 1 600); do grep -q "joined the game" server.log && break; sleep 2; done
             sleep 3
-            python3 tools/rcon.py 25575 ci "airspace spawn airliner_widebody 380 90 smoking"
+            python3 tools/rcon.py 25575 ci "airspace spawn airliner_widebody $SMOKING_LEVEL 90 smoking"
           ' > spawn.log 2>&1 < /dev/null &
       # 26.3 insists on an sRGB window, which Xvfb offers through EGL only.
       - name: Run client
