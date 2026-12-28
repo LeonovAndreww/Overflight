@@ -35,6 +35,10 @@ public final class SkyDraw {
 			return;
 		}
 		boolean pack = ShaderPacks.inUse();
+		if (!pack && GameRenderer.getRendertypeEyesShader() == null) {
+			// A client told to join a server at once can be in the world before the shaders are loaded.
+			return;
+		}
 		float fogStart = RenderSystem.getShaderFogStart();
 		if (pack) {
 			RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
