@@ -3,7 +3,8 @@ name: fabric-remote
 # A Fabric client joining a dedicated Fabric server with the mod: a server-side /airspace spawn must
 # reach the client over the mod's channel, and one issued before the client joined must be replayed
 # to it on login. 1.20.1 learns the client's channels in play (S2CPlayChannelEvents.REGISTER);
-# 1.21.1 and 26.2 agree them during configuration and replay at JOIN. Manual, or by pushing a
+# 1.21.1 and 26.2 agree them during configuration and replay at JOIN. A command given with
+# "/airspace ... run" is checked on the server first. Manual, or by pushing a
 # branch under ci/ (a workflow file new on a branch cannot be dispatched until it reaches main).
 on:
   push:
@@ -73,7 +74,7 @@ jobs:
           installer=$(curl -fsSL https://meta.fabricmc.net/v2/versions/installer | python3 -c "import json,sys;print(json.load(sys.stdin)[0]['version'])")
           curl -fsSL -o srv/server.jar "https://meta.fabricmc.net/v2/versions/loader/${{ matrix.mc }}/${{ matrix.loader }}/$installer/server/jar"
           echo "eula=true" > srv/eula.txt
-          printf 'enable-rcon=true\nrcon.port=25575\nrcon.password=ci\nonline-mode=false\nlevel-type=flat\ngamemode=creative\nserver-port=25565\nspawn-protection=0\n' > srv/server.properties
+          printf 'enable-rcon=true\nrcon.port=25575\nrcon.password=ci\nonline-mode=false\nlevel-type=flat\ngamemode=creative\nserver-port=25565\nspawn-protection=0\npause-when-empty-seconds=0\n' > srv/server.properties
           echo "onboardAccessibility:false" > ~/.minecraft/options.txt
           world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
           echo "$world_time" > ~/.minecraft/overflight-autoshot
@@ -88,6 +89,8 @@ jobs:
           grep -q "Done (" server.log || { tail -100 server.log; exit 1; }
           world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
           python3 tools/rcon.py 25575 ci "time set $world_time" "weather clear"
+          # Leaves the sky clear behind it.
+          python3 tools/airspace_run_test.py 25575 ci
           # Before anyone is online: only the replay on login can bring this convoy to the client.
           python3 tools/rcon.py 25575 ci "airspace convoy 3 airliner_narrowbody line"
           setsid nohup bash -c '

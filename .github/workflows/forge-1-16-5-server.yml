@@ -34,6 +34,7 @@ jobs:
             -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64 > ../../server.log 2>&1 &
           for i in $(seq 1 240); do grep -q "Done (" ../../server.log && break; sleep 5; done
           grep -q "Done (" ../../server.log
+          python3 ../../tools/airspace_run_test.py 25575 ci
           python3 ../../tools/rcon.py 25575 ci "airspace spawn airliner_narrowbody 350 90" "airspace clear" "stop" | tee ../../rcon.log
           wait || true
           if grep -E "NoClassDefFoundError|ClassNotFoundException|Mixin apply failed" ../../server.log; then exit 1; fi

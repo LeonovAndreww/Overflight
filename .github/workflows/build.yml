@@ -377,7 +377,7 @@ jobs:
             backends/neoforge-1.21.1/run/logs/latest.log
 
   # Dedicated server with the mod: it has to start without client classes, register /airspace
-  # and run a manual flight. Manual only: it downloads Minecraft.
+  # and run a manual flight, then a command as one passes over. Manual only: it downloads Minecraft.
   forge-server:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -402,10 +402,11 @@ jobs:
           printf 'enable-rcon=true\nrcon.port=25575\nrcon.password=ci\nonline-mode=false\n' > backends/forge-1.20.1/run-server/server.properties
       - name: Run server
         run: |
-          timeout 900 gradle :backends:forge-1.20.1:runServer --no-daemon -PwithForge \
+          timeout 1200 gradle :backends:forge-1.20.1:runServer --no-daemon -PwithForge \
             -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 > server.log 2>&1 &
           for i in $(seq 1 120); do grep -q "Done (" server.log && break; sleep 5; done
           grep -q "Done (" server.log
+          python3 tools/airspace_run_test.py 25575 ci
           python3 tools/rcon.py 25575 ci "airspace spawn airliner_narrowbody 350 90" "airspace clear" "stop" | tee rcon.log
           wait || true
           grep -q "Done (" server.log
@@ -419,7 +420,7 @@ jobs:
             backends/forge-1.20.1/run-server/logs/latest.log
 
   # Dedicated server with the mod: it has to start without client classes, register /airspace
-  # and run a manual flight. Manual only: it downloads Minecraft.
+  # and run a manual flight, then a command as one passes over. Manual only: it downloads Minecraft.
   neoforge-server:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -441,10 +442,11 @@ jobs:
           printf 'enable-rcon=true\nrcon.port=25575\nrcon.password=ci\nonline-mode=false\n' > backends/neoforge-1.21.1/run-server/server.properties
       - name: Run server
         run: |
-          timeout 900 ./gradlew :backends:neoforge-1.21.1:runServer --no-daemon -PwithNeoForge \
+          timeout 1200 ./gradlew :backends:neoforge-1.21.1:runServer --no-daemon -PwithNeoForge \
             -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 > server.log 2>&1 &
           for i in $(seq 1 120); do grep -q "Done (" server.log && break; sleep 5; done
           grep -q "Done (" server.log
+          python3 tools/airspace_run_test.py 25575 ci
           python3 tools/rcon.py 25575 ci "airspace spawn airliner_narrowbody 350 90" "airspace clear" "stop" | tee rcon.log
           wait || true
           grep -q "Done (" server.log

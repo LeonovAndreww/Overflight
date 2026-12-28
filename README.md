@@ -120,14 +120,30 @@ everybody. Gamemaster permission, the same bar as `/time` or `/weather`.
 |---|---|
 | `/airspace spawn <type> [fl] [heading] [smoking\|burning]` | one aircraft, for every player |
 | `/airspace convoy <count> <type> [line\|vee\|echelon]` | a formation, for every player |
-| `/airspace clear` | remove hand-placed aircraft everywhere |
+| `/airspace … run <command>` | after any `spawn`, or after a `convoy` with its formation named: run a command as the aircraft passes over (1.16.5 and later) |
+| `/airspace clear` | remove hand-placed aircraft everywhere, and the commands waiting for them |
 
 The request travels, not the aircraft: a type, a place and a heading, from which
 each client builds the same flight with the same code. Positions are never sent
 and nothing is streamed. Players without the mod are skipped, and the command
 says so if that turns out to be everyone.
 
-The server remembers the requests it sent (the last 64, each until its aircraft
+`run` is how an aircraft gets to mean something on the ground. The command runs
+once, on the server, when the aircraft — the leader, in a formation — is over
+the point it was called to, about fifty seconds after the order. `~ ~ ~` is that
+point, so with `/execute positioned` the aircraft can be sent anywhere:
+
+```
+/airspace spawn military_transport 280 90 smoking run summon chest_minecart ~ ~40 ~
+/execute positioned 1200 80 -300 run airspace spawn cargo run function mymap:airdrop
+```
+
+A command that cannot run is refused when it is given, and no aircraft is sent.
+It has the permissions of whoever gave it, and as with any command the point has
+to be in loaded chunks when it runs. Waiting commands are not saved: a server
+restart forgets them.
+
+The server remembers the requests it sent (the last 256, each until its aircraft
 have landed and their trails have had six hours to fade) and replays them to a
 player who joins later. Each request carries the game tick it was issued at, so
 the late joiner builds the same flights, in the same places, as everyone who saw

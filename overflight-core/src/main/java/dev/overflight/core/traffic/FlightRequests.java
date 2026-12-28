@@ -98,10 +98,18 @@ public final class FlightRequests {
 
     /** Seconds until the leader reaches the point it was aimed at. */
     public static long secondsToOverhead(AircraftType type, int flightLevel) {
+        return StrictMath.round(approachS(type, flightLevel));
+    }
+
+    /** The first game tick, counted from the order, at which the leader has reached that point. */
+    public static long ticksToOverhead(AircraftType type, int flightLevel) {
+        return (long) StrictMath.ceil(approachS(type, flightLevel) * 20.0);
+    }
+
+    private static double approachS(AircraftType type, int flightLevel) {
         int level = flightLevel > 0 ? Math.min(flightLevel, MAX_FLIGHT_LEVEL)
                 : (type.minFlightLevel + type.maxFlightLevel) / 2;
         double altitude = Isa.flightLevelToMetres(level);
-        double speed = type.trueAirspeed(Isa.temperature(altitude));
-        return StrictMath.round(APPROACH_M / speed);
+        return APPROACH_M / type.trueAirspeed(Isa.temperature(altitude));
     }
 }

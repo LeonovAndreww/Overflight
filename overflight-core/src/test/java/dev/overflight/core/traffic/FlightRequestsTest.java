@@ -31,6 +31,21 @@ class FlightRequestsTest {
     }
 
     @Test
+    @DisplayName("the overhead tick is the first one with the leader at or past the point")
+    void overheadTick() {
+        for (AircraftType type : AircraftCatalog.defaults().types()) {
+            for (int level : new int[] {0, 50, 350, 700}) {
+                // Heading east, so distance past the point is plain X.
+                Flight f = FlightRequests.build(type, 0.0, 0.0, level, 90.0,
+                        Flight.Condition.NORMAL, 1, "vee", 0.0, 1L).get(0);
+                long tick = FlightRequests.ticksToOverhead(type, level);
+                assertTrue(f.xAt(tick / 20.0) >= -1.0e-6, type.id + " FL" + level);
+                assertTrue(f.xAt((tick - 1) / 20.0) < 0.0, type.id + " FL" + level);
+            }
+        }
+    }
+
+    @Test
     @DisplayName("a line spreads across the track, a vee sweeps back")
     void formations() {
         List<Flight> line = FlightRequests.build(TYPE, 0.0, 0.0, 350, 0.0,

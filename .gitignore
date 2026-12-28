@@ -28,3 +28,4 @@ external/
 
 # JDK 8 font cache written into the working directory
 .java/
+__pycache__/
