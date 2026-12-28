@@ -377,14 +377,16 @@ public final class SkyRenderer {
         Vec3 forward = camera instanceof EntityLiving
             ? ((EntityLiving) camera).getLook(partialTick)
             : camera.getLookVec();
+        // Seen from the front, the camera looks back at the player.
+        double way = mc.gameSettings.thirdPersonView == 2 ? -1.0 : 1.0;
         // The slider runs from 0 to 1, for 70 to 110 degrees.
         double fov = Math.toRadians(70.0 + 40.0 * mc.gameSettings.fovSetting);
         double height = Math.max(mc.displayHeight, 1);
         double aspect = mc.displayWidth / height;
         double halfDiagonal = Math.atan(Math.tan(fov * 0.5 * 1.15) * Math.sqrt(1.0 + aspect * aspect));
-        trailSettings.viewX = forward.xCoord;
-        trailSettings.viewY = forward.yCoord;
-        trailSettings.viewZ = forward.zCoord;
+        trailSettings.viewX = way * forward.xCoord;
+        trailSettings.viewY = way * forward.yCoord;
+        trailSettings.viewZ = way * forward.zCoord;
         trailSettings.viewCos = Math.cos(Math.min(halfDiagonal, Math.PI));
         trailSettings.pixelAngle = fov / height;
     }
