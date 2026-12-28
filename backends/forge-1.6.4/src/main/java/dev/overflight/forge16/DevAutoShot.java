@@ -158,7 +158,8 @@ public final class DevAutoShot implements ITickHandler {
         if (ticks == 140) {
             Overflight16.LOG.info("Local flights: " + SkyRenderer.get().manualTraffic().size()
                 + ", server flights: " + SkyRenderer.get().serverTraffic().size());
-            Overflight16.LOG.info("Sky quads: " + SkyRenderer.get().lastQuadCount());
+            Overflight16.LOG.info("Sky quads: " + SkyRenderer.get().lastQuadCount() + ", sprites: "
+                + SkyRenderer.get().lastSpriteCount());
             Overflight16.LOG.info("Sky hook seen: " + SkyHook.seen());
             logTextures(mc);
         }

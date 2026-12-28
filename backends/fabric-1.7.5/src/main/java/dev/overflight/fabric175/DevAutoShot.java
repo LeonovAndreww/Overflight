@@ -154,7 +154,8 @@ public final class DevAutoShot implements Overflight175.Ticker {
             Overflight175.LOG.info("Remote join: " + (mc.getServer() == null));
             Overflight175.LOG.info("Local flights: " + SkyRenderer.get().manualTraffic().size() + ", server flights: "
                 + SkyRenderer.get().serverTraffic().size() + ", manual or server flights listed: " + listed(mc));
-            Overflight175.LOG.info("Sky quads: " + SkyRenderer.get().lastQuadCount());
+            Overflight175.LOG.info("Sky quads: " + SkyRenderer.get().lastQuadCount() + ", sprites: "
+                + SkyRenderer.get().lastSpriteCount());
         }
         // Wait for chunks, then look straight up and at a slant; two shots, then quit.
         if (ticks == 100) {

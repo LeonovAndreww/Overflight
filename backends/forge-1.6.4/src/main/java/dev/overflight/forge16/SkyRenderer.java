@@ -191,6 +191,11 @@ public final class SkyRenderer {
         return lastQuadCount;
     }
 
+    /** How many of them were sprites, the spread-out part of the older trails. */
+    public int lastSpriteCount() {
+        return puffMesh.quadCount();
+    }
+
     MeshBuffer trails() {
         return trailMesh.quadCount() > 0 ? trailMesh : null;
     }
@@ -372,7 +377,8 @@ public final class SkyRenderer {
         Vec3 forward = camera instanceof EntityLiving
             ? ((EntityLiving) camera).getLook(partialTick)
             : camera.getLookVec();
-        double fov = Math.toRadians(mc.gameSettings.fovSetting);
+        // The slider runs from 0 to 1, for 70 to 110 degrees.
+        double fov = Math.toRadians(70.0 + 40.0 * mc.gameSettings.fovSetting);
         double height = Math.max(mc.displayHeight, 1);
         double aspect = mc.displayWidth / height;
         double halfDiagonal = Math.atan(Math.tan(fov * 0.5 * 1.15) * Math.sqrt(1.0 + aspect * aspect));
