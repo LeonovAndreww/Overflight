@@ -131,7 +131,8 @@ public final class DevAutoShot implements ITickHandler {
             Overflight16.LOG.info("Manual flights after /overflight spawn: " + SkyRenderer.get().manualTraffic().size());
         }
         if (typedAt > 0 && ticks == typedAt + 2) {
-            mc.thePlayer.sendChatMessage("/airspace convoy 3 airliner_narrowbody");
+            // Its command is due long after this client has left; the install test looks for it in the server's log.
+            mc.thePlayer.sendChatMessage("/airspace convoy 3 airliner_narrowbody vee run say the convoy is overhead");
         }
         // The settings screen: opened from chat, typed into, saved with Done.
         if (ticks == 84) {

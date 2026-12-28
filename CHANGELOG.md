@@ -9,7 +9,7 @@ Not released yet; the version number is still 0.2.0.
 `/airspace spawn … run <command>` and `/airspace convoy <count> <type> <formation>
 run <command>` run a command on the server once the aircraft is over the point it
 was called to: a crate, a wreck, a function of your own map. `/airspace clear` calls
-it off. Minecraft 1.16.5 and later, on every loader.
+it off. On every version and loader.
 
 ### Minecraft 1.7.5 (Legacy Fabric)
 

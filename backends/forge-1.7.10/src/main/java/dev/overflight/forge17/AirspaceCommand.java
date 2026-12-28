@@ -1,6 +1,8 @@
 package dev.overflight.forge17;
 
 import net.minecraft.command.CommandBase;
+import net.minecraft.command.CommandNotFoundException;
+import net.minecraft.command.ICommand;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.server.MinecraftServer;
@@ -14,11 +16,13 @@ import java.util.List;
 import dev.overflight.core.traffic.AircraftCatalog;
 import dev.overflight.core.traffic.AircraftType;
 import dev.overflight.core.traffic.Flight;
+import dev.overflight.core.traffic.FlightRequests;
+import dev.overflight.core.traffic.RunClause;
 
 /**
  * Server command: the sky as everyone sees it. A different root from the client's own /overflight, which answers for
  * the player who typed it and works on any server. /airspace spawn type [fl] [heading] [smoking|burning]
- * | convoy count type [formation] | clear.
+ * | convoy count type [formation] | clear; the first two may end in "run command".
  */
 public final class AirspaceCommand extends CommandBase {
 
@@ -31,7 +35,8 @@ public final class AirspaceCommand extends CommandBase {
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "/airspace spawn <type> [flightLevel] [heading] [smoking|burning] | convoy <count> <type> [line|vee|echelon] | clear";
+        return "/airspace spawn <type> [flightLevel] [heading] [smoking|burning] [run <command>]"
+            + " | convoy <count> <type> [line|vee|echelon] [run <command>] | clear";
     }
 
     /** The bar of /time and /weather. */
@@ -42,6 +47,10 @@ public final class AirspaceCommand extends CommandBase {
 
     @Override
     public List addTabCompletionOptions(ICommandSender sender, String[] args) {
+        String command = RunClause.command(args);
+        if (command != null) {
+            return MinecraftServer.getServer().getCommandManager().getPossibleCommands(sender, command);
+        }
         if (args.length == 1) {
             return getListOfStringsMatchingLastWord(args, "spawn", "convoy", "clear");
         }
@@ -61,14 +70,18 @@ public final class AirspaceCommand extends CommandBase {
     }
 
     @Override
-    public void processCommand(ICommandSender sender, String[] args) {
+    public void processCommand(ICommandSender sender, String[] words) {
+        String[] args = RunClause.order(words);
+        String command = RunClause.command(words);
         if (args.length == 0) {
             throw new WrongUsageException(getCommandUsage(sender));
         }
-        if ("clear".equals(args[0])) {
-            AirspaceReplay.clear();
+        if ("clear".equals(args[0]) && command == null) {
+            int waiting = AirspaceReplay.clear();
             AirspaceNet.CHANNEL.sendToAll(AirspaceMessage.clearAll());
-            say(sender, "Cleared hand-placed aircraft for everyone.");
+            say(sender, "Cleared hand-placed aircraft for everyone"
+                + (waiting == 0 ? "" : ", and " + waiting + " command" + (waiting == 1 ? "" : "s") + " waiting for them")
+                + ".");
         } else if ("spawn".equals(args[0]) && args.length >= 2) {
             AirspaceMessage message = request(sender, args[1]);
             if (args.length > 2) {
@@ -86,17 +99,44 @@ public final class AirspaceCommand extends CommandBase {
                     throw new WrongUsageException(getCommandUsage(sender));
                 }
             }
-            AirspaceReplay.issue(message);
-            say(sender, "Put a " + message.typeId + " over the sky for everyone.");
+            issue(sender, message, command, "Put a " + message.typeId + " over the sky for everyone.");
         } else if ("convoy".equals(args[0]) && args.length >= 3) {
             AirspaceMessage message = request(sender, args[2]);
             message.count = parseIntBounded(sender, args[1], 1, 24);
-            message.formation = dev.overflight.core.traffic.FlightRequests.normaliseFormation(args.length > 3 ? args[3] : "vee");
-            AirspaceReplay.issue(message);
-            say(sender, "Put a " + dev.overflight.core.traffic.FlightRequests.normaliseFormation(message.formation) + " of " + message.count + " " + message.typeId
+            message.formation = FlightRequests.normaliseFormation(args.length > 3 ? args[3] : "vee");
+            issue(sender, message, command, "Put a " + message.formation + " of " + message.count + " " + message.typeId
                 + " over the sky for everyone.");
         } else {
             throw new WrongUsageException(getCommandUsage(sender));
+        }
+    }
+
+    private void issue(ICommandSender sender, AirspaceMessage message, String command, String done) {
+        if (command != null) {
+            checkCommand(sender, command);
+        }
+        AirspaceReplay.issue(message);
+        say(sender, done);
+        if (command != null) {
+            AircraftType type = CATALOG.byId(message.typeId);
+            AirspaceReplay.whenOverhead(type, message, new OverheadCommand(sender, command));
+            say(sender, "Overhead in " + FlightRequests.secondsToOverhead(type, message.flightLevel)
+                + " s, and then this runs: " + command);
+        }
+    }
+
+    /** Refuses what the game would refuse at once: only the command itself can tell whether its arguments make sense. */
+    private void checkCommand(ICommandSender sender, String command) {
+        if (command.trim().isEmpty()) {
+            throw new WrongUsageException(getCommandUsage(sender));
+        }
+        ICommand known = (ICommand) MinecraftServer.getServer().getCommandManager().getCommands()
+            .get(RunClause.name(command));
+        if (known == null) {
+            throw new CommandNotFoundException();
+        }
+        if (!known.canCommandSenderUseCommand(sender)) {
+            throw new net.minecraft.command.CommandException("commands.generic.permission");
         }
     }
 

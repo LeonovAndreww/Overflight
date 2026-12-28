@@ -45,9 +45,11 @@ public final class DevAutoShot implements Overflight175.Ticker {
     private static final int JOIN_WAIT_TICKS = 2400;
     private static final int JOIN_ATTEMPTS = 3;
     private static final int WAIT_TICKS = 1200;
-    /** Typed into chat, then Tab: the mod's own command, its name among the server's, and the server's command. */
+    /** Typed into chat, then Tab: the mod's own command, its name among the server's, the server's command, and one
+     * the server would run later. */
     private static final String[] TAB_LINES = {"/overflight sp", "/overflight spawn airliner_w",
-        "/overflight set detailedT", "/overfl", "/airspace con", "/airspace convoy 3 airliner_n"};
+        "/overflight set detailedT", "/overfl", "/airspace con", "/airspace convoy 3 airliner_n",
+        "/airspace spawn cargo run weat", "/airspace spawn cargo run /weather thun"};
 
     @Override
     public void tick(MinecraftClient mc) {

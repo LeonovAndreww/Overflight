@@ -13,6 +13,7 @@
 #
 # Logs: <work dir>/server/out.log, <work dir>/client/client.log; screenshots in <work dir>/client/game/screenshots.
 set -u
+TOOLS=$(dirname "$(readlink -f "$0")")
 JAR=$(readlink -f "$1")
 W=$(readlink -m "$2")
 JAVA8=${JAVA8:-java}
@@ -74,13 +75,15 @@ echo "6000 join 127.0.0.1:25565" > "$W/client/game/overflight-autoshot"
 
 # The server reads its console from a fifo kept open on fd 3.
 mkfifo "$W/server/in"
-(cd "$W/server" && cat in | timeout 600 "$JAVA8" -Xmx512m -Doverflight.test="$W" -jar forge-universal.jar nogui \
+(cd "$W/server" && cat in | timeout 900 "$JAVA8" -Xmx512m -Doverflight.test="$W" -jar forge-universal.jar nogui \
     > out.log 2>&1) &
 exec 3>"$W/server/in"
 for _ in $(seq 1 120); do
     grep -q "Done (" "$W/server/out.log" 2>/dev/null && break
     sleep 2
 done
+failed=0
+python3 "$TOOLS/airspace_run_legacy_test.py" "$W/server/in" "$W/server/out.log" || failed=1
 # Issued before the client joins, so it has to reach it as a replay.
 echo "airspace spawn airliner_widebody 350" >&3
 sleep 2
@@ -115,7 +118,14 @@ CP="$CP:$(ls "$VOLDELOOM"/minecraft-$MC-client-*.jar | grep -v etag | head -1)"
     net.minecraft.launchwrapper.Launch --username Dev --session - --version $MC --gameDir "$W/client/game" \
     --assetsDir "$W/client/assets" --tweakClass cpw.mods.fml.common.launcher.FMLTweaker > client.log 2>&1)
 echo "client exited with $?"
+# What the player ordered with their convoy still runs, though they have left.
+for _ in $(seq 1 90); do
+    grep -qF "[Dev] the convoy is overhead" "$W/server/out.log" && break
+    sleep 1
+done
+grep -F "[Dev] the convoy is overhead" "$W/server/out.log" || { echo "the player's command never ran" >&2; failed=1; }
 echo "stop" >&3
 sleep 10
 exec 3>&-
 pkill -f "overflight.test=$W" || true
+exit "$failed"

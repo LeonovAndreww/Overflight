@@ -8,6 +8,8 @@ import cpw.mods.fml.common.SidedProxy;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
 import cpw.mods.fml.common.registry.GameRegistry;
+import cpw.mods.fml.common.registry.TickRegistry;
+import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.common.network.NetworkMod;
 
 /** Forge 1.6.4 entry point. The simulation and the mesh builders come from overflight-core. */
@@ -27,7 +29,9 @@ public class Overflight16 {
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
-        GameRegistry.registerPlayerTracker(new AirspaceReplay());
+        AirspaceReplay replay = new AirspaceReplay();
+        GameRegistry.registerPlayerTracker(replay);
+        TickRegistry.registerTickHandler(replay, Side.SERVER);
         proxy.init();
     }
 

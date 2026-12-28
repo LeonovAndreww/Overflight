@@ -10,6 +10,7 @@
 # Logs: <work dir>/server.log, <work dir>/client.log; screenshots in <work dir>/client/screenshots.
 set -euo pipefail
 
+TOOLS=$(dirname "$(readlink -f "$0")")
 JAR=$(readlink -f "$1")
 W=$(readlink -m "$2")
 WORLD_TIME=${3:-6000}
@@ -36,7 +37,7 @@ fi
 cp "$JAR" "$W/server/mods/overflight.jar"
 cp "$JAR" "$W/client/mods/overflight.jar"
 echo "eula=true" > "$W/server/eula.txt"
-printf 'online-mode=false\nlevel-type=FLAT\ngamemode=1\nserver-ip=127.0.0.1\nserver-port=25565\n' > "$W/server/server.properties"
+printf 'online-mode=false\nlevel-type=FLAT\ngamemode=1\nenable-command-block=true\nserver-ip=127.0.0.1\nserver-port=25565\n' > "$W/server/server.properties"
 echo "remote $WORLD_TIME" > "$W/client/overflight-autoshot"
 
 rm -f "$W/console" "$W/server.log" "$W/client.log"
@@ -63,6 +64,7 @@ wait_for() { # <pattern> <seconds>
 }
 
 wait_for 'Done (' 300
+python3 "$TOOLS/airspace_run_legacy_test.py" "$W/console" "$W/server.log" --blocks "$W/server/world"
 echo "time set $WORLD_TIME" >&3
 # Nothing of these may reach the client: the sky is cleared, and the other four are mistakes.
 echo "airspace spawn airliner_narrowbody 350 90" >&3
@@ -102,6 +104,7 @@ expect client.log 'Airspace request received: 1 flight(s)'
 expect client.log 'Local flights: 3, server flights: 4, manual or server flights listed: 7'
 expect client.log "Tab: '/overflight sp' -> '/overflight spawn'"
 expect client.log "Tab: '/overfl' -> '/overflight'"
+expect client.log "Tab: '/airspace spawn cargo run /weather thun' -> '/airspace spawn cargo run /weather thunder'"
 expect client.log 'Sky hook seen: true'
 expect client.log 'After leaving: local flights 0, server flights 0'
 expect client.log 'Autoshot: done'

@@ -2,9 +2,13 @@ package dev.overflight.forge17;
 
 import java.util.List;
 
+import dev.overflight.core.traffic.AircraftType;
 import dev.overflight.core.traffic.AirspaceLog;
+import dev.overflight.core.traffic.FlightRequests;
+import dev.overflight.core.traffic.OverheadQueue;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
+import cpw.mods.fml.common.gameevent.TickEvent;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 
@@ -15,6 +19,8 @@ import net.minecraft.server.MinecraftServer;
 public final class AirspaceReplay {
 
     private static final AirspaceLog LOG = new AirspaceLog();
+    /** Commands given with "run", each until its aircraft passes over the point it was called to. */
+    private static final OverheadQueue<OverheadCommand> OVERHEAD = new OverheadQueue<OverheadCommand>();
 
     /** Stamps the request with the server tick, remembers it and sends it to everyone. */
     static void issue(AirspaceMessage message) {
@@ -23,9 +29,25 @@ public final class AirspaceReplay {
         AirspaceNet.CHANNEL.sendToAll(message);
     }
 
-    /** The sky was cleared, or a new server run began: nothing to replay. */
-    static void clear() {
+    /** Runs the command when the aircraft of a request just issued is over the point it was called to. */
+    static void whenOverhead(AircraftType type, AirspaceMessage message, OverheadCommand command) {
+        OVERHEAD.add(message.issuedTick + FlightRequests.ticksToOverhead(type, message.flightLevel), command);
+    }
+
+    /** The sky was cleared, or a new server run began: nothing to replay. Returns how many commands were waiting. */
+    static int clear() {
         LOG.clear();
+        return OVERHEAD.clear();
+    }
+
+    @SubscribeEvent
+    public void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        for (OverheadCommand command : OVERHEAD.takeDue(gameTick())) {
+            command.run();
+        }
     }
 
     @SubscribeEvent

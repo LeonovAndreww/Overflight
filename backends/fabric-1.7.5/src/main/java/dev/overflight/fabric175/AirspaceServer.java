@@ -9,7 +9,10 @@ import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.network.packet.s2c.play.CustomPayloadS2CPacket;
 import net.minecraft.server.MinecraftServer;
 
+import dev.overflight.core.traffic.AircraftType;
 import dev.overflight.core.traffic.AirspaceLog;
+import dev.overflight.core.traffic.FlightRequests;
+import dev.overflight.core.traffic.OverheadQueue;
 
 /**
  * Server side of the shared sky: sends what an operator asked for to everyone, remembers it, and replays what is
@@ -19,12 +22,21 @@ public final class AirspaceServer {
 
     private static final Logger LOGGER = LogManager.getLogger("overflight");
     private static final AirspaceLog LOG = new AirspaceLog();
+    /** Commands given with "run", each until its aircraft passes over the point it was called to. */
+    private static final OverheadQueue<OverheadCommand> OVERHEAD = new OverheadQueue<OverheadCommand>();
 
     private AirspaceServer() {}
 
     /** A new server run begins; a singleplayer world must not inherit the aircraft of the one before it. */
     public static void onServerCreated() {
-        LOG.clear();
+        forgetAll();
+    }
+
+    /** The end of a server tick, when the worlds already have their new time. */
+    public static void onServerTick() {
+        for (OverheadCommand command : OVERHEAD.takeDue(gameTick())) {
+            command.run();
+        }
     }
 
     /** The end of the login, when the player already has the world and its time. */
@@ -43,9 +55,20 @@ public final class AirspaceServer {
         MinecraftServer.getServer().getPlayerManager().sendToAll(packet(AirspaceMessage.spawn(request)));
     }
 
-    static void clear() {
-        LOG.clear();
+    /** Runs the command when an aircraft ordered now is over the point it was called to. */
+    static void whenOverhead(AircraftType type, int flightLevel, OverheadCommand command) {
+        OVERHEAD.add(gameTick() + FlightRequests.ticksToOverhead(type, flightLevel), command);
+    }
+
+    /** Clears the sky for everyone, returning how many commands were waiting for it. */
+    static int clear() {
         MinecraftServer.getServer().getPlayerManager().sendToAll(packet(AirspaceMessage.clearAll()));
+        return forgetAll();
+    }
+
+    private static int forgetAll() {
+        LOG.clear();
+        return OVERHEAD.clear();
     }
 
     /** Total world time, which /time set does not move; the overworld's, as every dimension shares it. */

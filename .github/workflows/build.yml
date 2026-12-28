@@ -590,7 +590,7 @@ jobs:
           for d in run run/server; do
             mkdir -p backends/forge-1.12.2/$d
             echo "eula=true" > backends/forge-1.12.2/$d/eula.txt
-            printf 'online-mode=false\nlevel-type=FLAT\n' > backends/forge-1.12.2/$d/server.properties
+            printf 'online-mode=false\nlevel-type=FLAT\nenable-command-block=true\n' > backends/forge-1.12.2/$d/server.properties
           done
       - name: Run server
         working-directory: backends/forge-1.12.2
@@ -602,6 +602,8 @@ jobs:
           echo n >&3; echo y >&3
           for i in $(seq 1 240); do grep -q "Done (" ../../server.log && break; sleep 5; done
           grep -q "Done (" ../../server.log
+          python3 ../../tools/airspace_run_legacy_test.py ../../console ../../server.log \
+            --blocks "$(dirname "$(find run -name session.lock | head -1)")"
           for c in "airspace spawn airliner_narrowbody 350 90" "airspace convoy 3 airliner_narrowbody vee" "airspace clear" "airspace spawn nonsense"; do
             echo "$c" >&3
             sleep 3
@@ -1209,6 +1211,7 @@ jobs:
           grep -q "Command '/overflight set maxAircraft many' handled on the client: true" ../../client.log
           grep -qF "Tab: '/overflight set detailedT' -> '/overflight set detailedTrails'" ../../client.log
           grep -qF "Tab: '/airspace con' -> '/airspace convoy'" ../../client.log
+          grep -qF "Tab: '/airspace spawn cargo run weat' -> '/airspace spawn cargo run weather'" ../../client.log
           grep -qF "Local flights: 3, server flights: 1, manual or server flights listed: 4" ../../client.log
           grep -qF "In the Nether: server flights 1" ../../client.log
           grep -qF "After leaving: local flights 0, server flights 0" ../../client.log
@@ -1378,7 +1381,7 @@ jobs:
         run: |
           mkdir -p backends/forge-1.7.10/run/server
           echo "eula=true" > backends/forge-1.7.10/run/server/eula.txt
-          printf 'enable-rcon=true\nrcon.port=25575\nrcon.password=ci\nonline-mode=false\n' > backends/forge-1.7.10/run/server/server.properties
+          printf 'online-mode=false\nlevel-type=FLAT\nenable-command-block=true\n' > backends/forge-1.7.10/run/server/server.properties
       # RCON of the 1.7.10 server throws a NullPointerException on the first packet, so the commands go
       # through the console (stdin) instead; the server answers in its log.
       - name: Run server
@@ -1389,6 +1392,8 @@ jobs:
           timeout 1500 ./gradlew runServer --no-daemon < ../../console > ../../server.log 2>&1 &
           for i in $(seq 1 240); do grep -q "Done (" ../../server.log && break; sleep 5; done
           grep -q "Done (" ../../server.log
+          python3 ../../tools/airspace_run_legacy_test.py ../../console ../../server.log \
+            --blocks "$(dirname "$(find run -name session.lock | head -1)")"
           for c in "airspace spawn airliner_narrowbody 350 90" "airspace convoy 3 airliner_narrowbody vee" "airspace clear" "airspace spawn nonsense"; do
             echo "$c" >&3
             sleep 3
