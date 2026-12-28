@@ -17,6 +17,11 @@ Trails and aircraft used to be drawn over the rain clouds as if the sky were cle
 They now go out of sight as the rain sets in, together with the sun, moon and stars,
 and return when it stops. Aircraft below about FL65 stay in view, under the cloud.
 
+### A crash on Minecraft 26.3
+
+The game no longer crashes when the first aircraft or trail appears in a sky that
+was empty when you joined.
+
 ### Minecraft 1.7.5 (Legacy Fabric)
 
 A Legacy Fabric 1.7.5 build: trails and aircraft are drawn right after

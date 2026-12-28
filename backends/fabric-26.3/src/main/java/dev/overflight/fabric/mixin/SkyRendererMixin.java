@@ -19,6 +19,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(SkyRenderer.class)
 abstract class SkyRendererMixin {
 
+	/** Before the pass is opened. */
+	@Inject(method = "render", at = @At("HEAD"))
+	private void overflight$loadTextures(CallbackInfo info) {
+		SkyDraw.loadTextures();
+	}
+
 	@Inject(method = "renderSunMoonAndStars", at = @At("TAIL"))
 	private void overflight$drawTrails(RenderPass pass, PoseStack poseStack, float a, float b,
 			float c, MoonPhase phase, float d, float e, CallbackInfo info) {

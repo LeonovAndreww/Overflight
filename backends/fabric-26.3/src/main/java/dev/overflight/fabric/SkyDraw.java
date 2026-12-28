@@ -12,6 +12,7 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import dev.overflight.core.render.MeshBuffer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
@@ -30,6 +31,18 @@ public final class SkyDraw {
 	private static ByteBufferBuilder bytes;
 
 	private SkyDraw() {}
+
+	/**
+	 * Loads whatever is not loaded yet. A texture loads when it is first asked for,
+	 * and 26.3 refuses to upload one while a render pass is open, so asking for it
+	 * first in {@link #draw} would crash the game.
+	 */
+	public static void loadTextures() {
+		TextureManager textures = Minecraft.getInstance().getTextureManager();
+		textures.getTexture(SkyRenderer.AIRCRAFT_TEXTURE);
+		textures.getTexture(SkyRenderer.TRAIL_TEXTURE);
+		textures.getTexture(SkyRenderer.PUFF_TEXTURE);
+	}
 
 	public static void draw(RenderPass pass, MeshBuffer mesh, Identifier texture) {
 		if (mesh == null || mesh.quadCount() == 0) {
