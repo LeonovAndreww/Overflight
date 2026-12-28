@@ -11,6 +11,12 @@ run <command>` run a command on the server once the aircraft is over the point i
 was called to: a crate, a wreck, a function of your own map. `/airspace clear` calls
 it off. On every version and loader.
 
+### Rain hides the sky
+
+Trails and aircraft used to be drawn over the rain clouds as if the sky were clear.
+They now go out of sight as the rain sets in, together with the sun, moon and stars,
+and return when it stops. Aircraft below about FL65 stay in view, under the cloud.
+
 ### Minecraft 1.7.5 (Legacy Fabric)
 
 A Legacy Fabric 1.7.5 build: trails and aircraft are drawn right after

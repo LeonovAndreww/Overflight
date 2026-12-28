@@ -377,6 +377,11 @@ public final class SkyRenderer {
             Flight flight = flights.get(i);
             double altitude = flight.altitudeM;
             Trail trail = trails.get(i);
+            // Rain is an overcast sky, and what flies above the cloud goes with the sun and moon.
+            double seen = clearSky * Illumination.throughOvercast(rain, altitude);
+            if (seen < 0.01) {
+                continue;
+            }
             // Worked out per aircraft, because how much sun a trail is getting
             // depends on how high it is. After sunset the high ones are still lit
             // while the low ones have gone into the earth's shadow, which is
@@ -385,14 +390,14 @@ public final class SkyRenderer {
                     Illumination.effectiveElevationDegrees(sunElevationDeg, altitude);
             double sunlit = Illumination.sunlight(effectiveElevation);
             Illumination.tintFromSky(sunlit, skyColours[0], skyColours[1], skyColours[2], tint);
-            double lightOnTrail = Math.max(sunlit, nightGlow) * clearSky;
+            double lightOnTrail = Math.max(sunlit, nightGlow) * seen;
             // A crisp trail carries far more opacity than a spread one, and at
             // night that reads as a lit strip against a dark sky rather than as
             // something the moon is catching. Capping the alpha leaves the
             // diffuse ones alone and takes the glare off the dense ones, which
             // scaling everything down could not do.
-            trailSettings.alphaCap = sunlit > 0.05
-                    ? config.trails.dayAlphaCap : config.trails.nightAlphaCap;
+            trailSettings.alphaCap = seen * (sunlit > 0.05
+                    ? config.trails.dayAlphaCap : config.trails.nightAlphaCap);
 
             // Scaling the sun vector by how lit the trail is flattens the
             // forward-scattering peak as the sun goes, instead of leaving trails
@@ -407,10 +412,8 @@ public final class SkyRenderer {
                         tint[0], tint[1], tint[2],
                         projection, trailSettings, puffMesh);
             }
-            if (clearSky > 0.5f) {
-                aircraftBuilder.build(flight, timeS, eye.x, eye.y, eye.z, sunX, sunY, sunZ,
-                        lightsDaylight, projection, aircraftMesh);
-            }
+            aircraftBuilder.build(flight, timeS, eye.x, eye.y, eye.z, sunX, sunY, sunZ,
+                    lightsDaylight, seen, projection, aircraftMesh);
         }
 
         lastFlightCount = flights.size();

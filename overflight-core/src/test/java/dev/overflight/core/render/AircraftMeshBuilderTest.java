@@ -30,8 +30,13 @@ class AircraftMeshBuilderTest {
     }
 
     private static MeshBuffer build(Flight f, double timeS, double camX, double daylight) {
+        return build(f, timeS, camX, daylight, 1.0);
+    }
+
+    private static MeshBuffer build(Flight f, double timeS, double camX, double daylight,
+                                    double visibility) {
         MeshBuffer out = new MeshBuffer();
-        new AircraftMeshBuilder().build(f, timeS, camX, 64, 0, 0.3, 0.8, 0.5, daylight,
+        new AircraftMeshBuilder().build(f, timeS, camX, 64, 0, 0.3, 0.8, 0.5, daylight, visibility,
                 new SkyProjection(512.0), out);
         return out;
     }
@@ -54,6 +59,18 @@ class AircraftMeshBuilderTest {
     @DisplayName("at night the wingtip lights are added")
     void nightAddsLights() {
         assertTrue(build(flight(), 600.0, 0.0, 0.0).quadCount() >= 5);
+    }
+
+    @Test
+    @DisplayName("the aircraft and its lights fade with the visibility and are gone at zero")
+    void fadesWithVisibility() {
+        for (double daylight : new double[] {1.0, 0.0}) {
+            MeshBuffer plain = build(flight(), 600.0, 0.0, daylight);
+            MeshBuffer half = build(flight(), 600.0, 0.0, daylight, 0.5);
+            assertEquals(maxAlpha(plain) * 0.5f, maxAlpha(half), 1.0e-6f);
+            assertEquals(0, build(flight(), 600.0, 0.0, daylight, 0.0).quadCount());
+            assertEquals(0, build(flight(), 600.0, 0.0, daylight, Double.NaN).quadCount());
+        }
     }
 
     @Test

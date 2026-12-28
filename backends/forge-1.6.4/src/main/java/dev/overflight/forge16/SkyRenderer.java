@@ -316,11 +316,16 @@ public final class SkyRenderer {
         for (int i = 0; i < flights.size(); i++) {
             Flight flight = flights.get(i);
             Trail trail = trails.get(i);
+            // Rain is an overcast sky, and what flies above the cloud goes with the sun and moon.
+            double seen = clearSky * Illumination.throughOvercast(rain, flight.altitudeM);
+            if (seen < 0.01) {
+                continue;
+            }
             double effectiveElevation = Illumination.effectiveElevationDegrees(sunElevationDeg, flight.altitudeM);
             double sunlit = Illumination.sunlight(effectiveElevation);
             Illumination.tintFromSky(sunlit, skyColours[0], skyColours[1], skyColours[2], tint);
-            double lightOnTrail = Math.max(sunlit, nightGlow) * clearSky;
-            trailSettings.alphaCap = sunlit > 0.05 ? config.trails.dayAlphaCap : config.trails.nightAlphaCap;
+            double lightOnTrail = Math.max(sunlit, nightGlow) * seen;
+            trailSettings.alphaCap = seen * (sunlit > 0.05 ? config.trails.dayAlphaCap : config.trails.nightAlphaCap);
             meshBuilder.build(
                 trail,
                 eyeX,
@@ -353,20 +358,19 @@ public final class SkyRenderer {
                     trailSettings,
                     puffMesh);
             }
-            if (clearSky > 0.5f) {
-                aircraftBuilder.build(
-                    flight,
-                    timeS,
-                    eyeX,
-                    eyeY,
-                    eyeZ,
-                    sunX,
-                    sunY,
-                    sunZ,
-                    lightsDaylight,
-                    projection,
-                    aircraftMesh);
-            }
+            aircraftBuilder.build(
+                flight,
+                timeS,
+                eyeX,
+                eyeY,
+                eyeZ,
+                sunX,
+                sunY,
+                sunZ,
+                lightsDaylight,
+                seen,
+                projection,
+                aircraftMesh);
         }
         lastFlightCount = flights.size();
         lastQuadCount = trailMesh.quadCount() + aircraftMesh.quadCount() + puffMesh.quadCount();

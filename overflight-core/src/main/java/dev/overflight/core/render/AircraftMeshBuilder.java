@@ -77,11 +77,12 @@ public final class AircraftMeshBuilder {
     /**
      * @param daylight 1 in full day, 0 at night; decides whether the hull is lit
      *                 and whether the navigation lights are worth drawing
+     * @param visibility 1 in plain view, 0 hidden altogether
      */
     public void build(Flight flight, double timeS, double camX, double camY, double camZ,
-                      double sunX, double sunY, double sunZ, double daylight,
+                      double sunX, double sunY, double sunZ, double daylight, double visibility,
                       SkyProjection projection, MeshBuffer out) {
-        if (!flight.airborneAt(timeS)) {
+        if (!flight.airborneAt(timeS) || !(visibility > 0.0)) {
             return;
         }
 
@@ -119,7 +120,8 @@ public final class AircraftMeshBuilder {
         // plain view, so the aircraft fades in and out over the first and last
         // seconds of it instead of appearing and vanishing between two frames.
         double presence = smoothstep(0.0, PRESENCE_FADE_S, timeS - flight.startTimeS)
-                * smoothstep(0.0, PRESENCE_FADE_S, flight.startTimeS + flight.durationS - timeS);
+                * smoothstep(0.0, PRESENCE_FADE_S, flight.startTimeS + flight.durationS - timeS)
+                * Math.min(visibility, 1.0);
         float alpha = (float) ((0.30 + 0.70 * daylight) * presence);
 
         // Fuselage.

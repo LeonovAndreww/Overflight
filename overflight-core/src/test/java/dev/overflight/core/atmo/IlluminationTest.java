@@ -215,4 +215,18 @@ class IlluminationTest {
             assertTrue(Double.isFinite(c), "tintFromSky channel " + c);
         }
     }
+
+    @Test
+    @DisplayName("rain hides what cruises above the cloud, by its strength, and not what flies low")
+    void rainIsOvercast() {
+        double cruise = Isa.flightLevelToMetres(350);
+        double low = Isa.flightLevelToMetres(60);
+        assertEquals(1.0, Illumination.throughOvercast(0.0, cruise));
+        assertEquals(0.75, Illumination.throughOvercast(0.25, cruise), 1.0e-9);
+        assertEquals(0.0, Illumination.throughOvercast(1.0, cruise));
+        assertEquals(1.0, Illumination.throughOvercast(1.0, low));
+        assertEquals(1.0, Illumination.throughOvercast(Double.NaN, cruise));
+        double between = Illumination.throughOvercast(1.0, Isa.flightLevelToMetres(80));
+        assertTrue(between > 0.0 && between < 1.0);
+    }
 }

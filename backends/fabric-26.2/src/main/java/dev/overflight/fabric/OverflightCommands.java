@@ -216,6 +216,8 @@ public final class OverflightCommands {
         } else if (trails == 0) {
             note(source, "Aircraft are up but the air is too dry or too warm for any of them "
                     + "to trail. Check /overflight list.");
+        } else if (quads == 0 && level.getRainLevel(1.0f) > 0.5f) {
+            note(source, "It is raining, and the trails are above the cloud, out of sight like the sun.");
         } else if (quads == 0) {
             note(source, "Trails exist but produced no geometry. That is a bug in the mesh "
                     + "builder, not in the weather.");

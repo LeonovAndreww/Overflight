@@ -34,7 +34,29 @@ public final class Illumination {
     private static final double MOON_GREEN = 0.88;
     private static final double MOON_BLUE = 1.0;
 
+    /**
+     * Where the cloud that rain falls from starts and where it has closed, in
+     * metres: about FL65 and FL100. Its base is usually lower and its top far
+     * higher, so what cruises is always above it.
+     */
+    private static final double OVERCAST_BASE_M = 2000.0;
+    private static final double OVERCAST_CLOSED_M = 3000.0;
+
     private Illumination() {}
+
+    /**
+     * How much of something at this altitude shows from the ground, 1 all of it
+     * and 0 nothing.
+     *
+     * Rain in Minecraft is an overcast sky: the game takes the sun, moon and
+     * stars out of it by the strength of the rain. Whatever flies above the
+     * cloud goes with them, and whatever flies below it stays.
+     *
+     * @param rainLevel 0 in clear weather, 1 in a downpour
+     */
+    public static double throughOvercast(double rainLevel, double altitudeM) {
+        return 1.0 - clamp01(rainLevel) * smoothstep(OVERCAST_BASE_M, OVERCAST_CLOSED_M, altitudeM);
+    }
 
     /**
      * How far below the observer's horizon the sun can be while still lighting

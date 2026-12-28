@@ -31,6 +31,8 @@ timer.
 - **Aircraft fly where they really fly.** Cruise levels from FL180 for
   turboprops to FL600+ for high-altitude reconnaissance, eastbound on odd levels
   and westbound on even ones.
+- **Rain is an overcast sky.** Everything above the cloud goes out of sight with
+  the sun, and comes back with it. Only what flies below about FL65 stays.
 - **The traffic mix is yours.** Eleven categories with independent weights, from
   narrowbody airliners to tankers, so the sky over a survival world and the sky
   over a Cold War roleplay server can differ.
@@ -110,8 +112,8 @@ you can see.
 
 An empty sky is the one failure that looks exactly like correct behaviour, since
 most aircraft really do leave nothing behind. `status` tells the cases apart: no
-aircraft in range, aircraft but air too dry, or trails that produced no geometry
-— which would be a bug, and says so.
+aircraft in range, aircraft but air too dry, trails above the rain clouds, or
+trails that produced no geometry — which would be a bug, and says so.
 
 `/airspace` appears when the mod is on the server too, and puts aircraft over
 everybody. Gamemaster permission, the same bar as `/time` or `/weather`.
@@ -137,6 +139,9 @@ point, so with `/execute positioned` the aircraft can be sent anywhere:
 /airspace spawn military_transport 280 90 smoking run summon chest_minecart ~ ~40 ~
 /execute positioned 1200 80 -300 run airspace spawn cargo run function mymap:airdrop
 ```
+
+In rain an aircraft called up at cruise level passes unseen above the cloud,
+though its command still runs. Send it in low, at level 60 say, for it to be seen.
 
 A command that cannot run is refused when it is given, and no aircraft is sent.
 It has the permissions of whoever gave it, and as with any command the point has
