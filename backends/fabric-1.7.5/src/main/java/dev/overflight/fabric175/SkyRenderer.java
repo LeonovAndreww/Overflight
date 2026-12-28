@@ -3,7 +3,6 @@ package dev.overflight.fabric175;
 import dev.overflight.core.atmo.SampleClock;
 import dev.overflight.core.atmo.WorldScope;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -32,7 +31,7 @@ import dev.overflight.core.traffic.AircraftCatalog;
 import dev.overflight.core.traffic.Flight;
 import dev.overflight.core.traffic.ManualTraffic;
 import dev.overflight.core.traffic.TrafficGenerator;
-import dev.overflight.core.trail.SkyCover;
+import dev.overflight.core.trail.SkySample;
 import dev.overflight.core.trail.Trail;
 import dev.overflight.core.trail.TrailSampler;
 import dev.overflight.core.trail.TrailSettings;
@@ -57,7 +56,6 @@ public final class SkyRenderer {
 
     private static SkyRenderer instance;
 
-    private final TrailSampler sampler = new TrailSampler();
     private final TrailMeshBuilder meshBuilder = new TrailMeshBuilder();
     private final TrailPuffBuilder puffBuilder = new TrailPuffBuilder();
     private final AircraftMeshBuilder aircraftBuilder = new AircraftMeshBuilder();
@@ -67,8 +65,8 @@ public final class SkyRenderer {
     private final double[] sun = new double[3];
     private final EmissionAir air = new EmissionAir();
     private final int[] skyColours = {0, 0xFF78A7FF, 0xFFFFFFFF};
-    private final SkyCover skyCover = new SkyCover();
-    private final List<Trail> trails = new ArrayList<Trail>();
+    /** Every trail, sampled ten times a second and drawn anew each frame. */
+    private final SkySample sky = new SkySample();
 
     private final MeshBuffer trailMesh = new MeshBuffer();
     private final MeshBuffer aircraftMesh = new MeshBuffer();
@@ -217,7 +215,7 @@ public final class SkyRenderer {
             return;
         }
         manual.clear();
-        trails.clear();
+        sky.forget();
         clearMeshes();
         lastBuildKey = null;
         lastClearNanos = 0L;
@@ -251,6 +249,7 @@ public final class SkyRenderer {
             humidity.weatherInfluence = config.atmosphere.weatherInfluence;
             humidity.biomeInfluence = config.atmosphere.biomeInfluence;
             humiditySeed = seed;
+            sky.forget();
         }
 
         long gameTime = level.getLastUpdateTime();
@@ -310,25 +309,32 @@ public final class SkyRenderer {
         boolean detailed = config.graphics.detailedTrails;
         meshBuilder.spine = detailed;
 
-        double trailWindow = longestTrailSeconds();
-        List<Flight> flights = traffic.collect(
-            seed,
-            timeS,
-            eyeX,
-            eyeZ,
-            config.graphics.visibleRangeM,
-            config.traffic.densityPerHour,
-            config.traffic.maxAircraft,
-            trailWindow);
-        flights.addAll(manual.collect(timeS, trailWindow));
-        flights.addAll(server.visible(timeS, trailWindow));
-
-        trails.clear();
-        for (int i = 0; i < flights.size(); i++) {
-            trails.add(sampler.sample(flights.get(i), timeS, air, trailSettings));
+        if (!sky.advance(timeS, eyeX, eyeZ, now)) {
+            double trailWindow = longestTrailSeconds();
+            double range = config.graphics.visibleRangeM;
+            List<Flight> inSight = traffic.collect(
+                seed,
+                timeS,
+                eyeX,
+                eyeZ,
+                range,
+                config.traffic.densityPerHour,
+                config.traffic.maxAircraft,
+                trailWindow);
+            inSight.addAll(manual.collect(timeS, trailWindow));
+            inSight.addAll(server.visible(timeS, trailWindow));
+            sky.take(
+                inSight,
+                timeS,
+                eyeX,
+                eyeZ,
+                now,
+                air,
+                trailSettings,
+                config.trails.maxSkyCover * Math.PI * range * range);
         }
-        double range = config.graphics.visibleRangeM;
-        skyCover.limit(trails, config.trails.maxSkyCover * Math.PI * range * range);
+        List<Flight> flights = sky.flights();
+        List<Trail> trails = sky.trails();
 
         for (int i = 0; i < flights.size(); i++) {
             Flight flight = flights.get(i);

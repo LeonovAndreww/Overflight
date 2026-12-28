@@ -17,6 +17,8 @@ public final class Trail {
     public final boolean persistent;
     /** 0 for clean ice, 1 for the black smoke of an aircraft on fire. */
     public final double sootFraction;
+    /** Whether the first point is where the aircraft is emitting now, and so moves with it. */
+    boolean growing;
 
     public Trail(Flight flight, List<TrailPoint> points, int ribbonCount,
                  double ribbonSpacingM, boolean persistent, double sootFraction) {

@@ -16,7 +16,7 @@ import dev.overflight.core.traffic.AircraftCatalog;
 import dev.overflight.core.traffic.Flight;
 import dev.overflight.core.traffic.ManualTraffic;
 import dev.overflight.core.traffic.TrafficGenerator;
-import dev.overflight.core.trail.SkyCover;
+import dev.overflight.core.trail.SkySample;
 import dev.overflight.core.trail.Trail;
 import dev.overflight.core.trail.TrailSampler;
 import dev.overflight.core.trail.TrailSettings;
@@ -58,7 +58,6 @@ public final class SkyRenderer {
     private static final double TICKS_PER_SECOND = 20.0;
     private static final long DAY_LENGTH_TICKS = 24000L;
 
-    private final TrailSampler sampler = new TrailSampler();
     private final TrailMeshBuilder meshBuilder = new TrailMeshBuilder();
     private final TrailPuffBuilder puffBuilder = new TrailPuffBuilder();
     private final AircraftMeshBuilder aircraftBuilder = new AircraftMeshBuilder();
@@ -79,8 +78,8 @@ public final class SkyRenderer {
     private double lastBuildTimeS;
     /** An aircraft crosses about a pixel in this long, so the quads may stand that long. */
     private static final double REUSE_WINDOW_S = 0.04;
-    private final SkyCover skyCover = new SkyCover();
-    private final List<Trail> trails = new java.util.ArrayList<Trail>();
+    /** Every trail, sampled ten times a second and drawn anew each frame. */
+    private final SkySample sky = new SkySample();
     /** Smoke is not ice; how long it hangs is fixed rather than set by the air. */
     private static final double SMOKE_LIFETIME_S = 90.0;
 
@@ -262,6 +261,7 @@ public final class SkyRenderer {
             humidity.weatherInfluence = config.atmosphere.weatherInfluence;
             humidity.biomeInfluence = config.atmosphere.biomeInfluence;
             humiditySeed = seed;
+            sky.forget();
         }
 
         // Game time is the same number on every client, so two players standing
@@ -357,28 +357,21 @@ public final class SkyRenderer {
         boolean detailed = config.graphics.detailedTrails;
         meshBuilder.spine = detailed;
 
-        // Kept for as long as anything they left could still be in the sky, not
-        // only while they are flying.
-        double trailWindow = longestTrailSeconds();
-        List<Flight> flights = traffic.collect(seed, timeS, eye.x, eye.z,
-                config.graphics.visibleRangeM, config.traffic.densityPerHour,
-                config.traffic.maxAircraft, trailWindow);
-        flights.addAll(manual.collect(timeS, trailWindow));
-        flights.addAll(server.visible(timeS, trailWindow));
-
-        // Every trail first, so the sky's share can be judged across all of
-        // them before any is drawn.
-        int trailsDrawn = 0;
-        trails.clear();
-        for (int i = 0; i < flights.size(); i++) {
-            Trail trail = sampler.sample(flights.get(i), timeS, air, trailSettings);
-            if (!trail.isEmpty()) {
-                trailsDrawn++;
-            }
-            trails.add(trail);
+        if (!sky.advance(timeS, eye.x, eye.z, now)) {
+            // Kept for as long as anything they left could still be in the sky, not
+            // only while they are flying.
+            double trailWindow = longestTrailSeconds();
+            double range = config.graphics.visibleRangeM;
+            List<Flight> inSight = traffic.collect(seed, timeS, eye.x, eye.z,
+                    range, config.traffic.densityPerHour,
+                    config.traffic.maxAircraft, trailWindow);
+            inSight.addAll(manual.collect(timeS, trailWindow));
+            inSight.addAll(server.visible(timeS, trailWindow));
+            sky.take(inSight, timeS, eye.x, eye.z, now, air, trailSettings,
+                    config.trails.maxSkyCover * Math.PI * range * range);
         }
-        double range = config.graphics.visibleRangeM;
-        skyCover.limit(trails, config.trails.maxSkyCover * Math.PI * range * range);
+        List<Flight> flights = sky.flights();
+        List<Trail> trails = sky.trails();
 
         for (int i = 0; i < flights.size(); i++) {
             Flight flight = flights.get(i);
@@ -421,7 +414,7 @@ public final class SkyRenderer {
         }
 
         lastFlightCount = flights.size();
-        lastTrailCount = trailsDrawn;
+        lastTrailCount = sky.trailCount();
         lastQuadCount = trailMesh.quadCount() + aircraftMesh.quadCount() + puffMesh.quadCount();
 
         if (debugSolid) {

@@ -167,6 +167,10 @@ together takes about a third less time and what is on screen looks the same.
 The soft sprites of old trails take about a quarter less time to work out, and
 look the same.
 
+While the camera turns or moves, the trails are worked out ten times a second
+rather than for every frame; only the end behind each aircraft keeps moving in
+between. The more frames per second, the more this saves.
+
 ### Fixes
 
 - Flights you placed by hand with `/overflight spawn` are forgotten when you

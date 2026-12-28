@@ -148,8 +148,10 @@ public final class TrailSampler {
                 place(p, flight, onsetAge, settings, spreadBias, windX, windZ, sideX, sideZ);
             }
         }
-        return new Trail(flight, points, ribbonCount(flight, settings),
+        Trail trail = new Trail(flight, points, ribbonCount(flight, settings),
                 flight.type.wingspanM * 0.34, longLifetime > shortLifetime, soot);
+        trail.growing = !points.isEmpty() && points.get(0).emitTime == newest && newest < legEnd;
+        return trail;
     }
 
     private static final double SMOKE_LIFETIME_S = 90.0;
@@ -410,8 +412,14 @@ public final class TrailSampler {
     }
 
     private static double smoothstep(double edge0, double edge1, double x) {
+        // Flat on either side, which is where most readings fall.
+        if (x <= edge0) {
+            return 0.0;
+        }
+        if (x >= edge1) {
+            return 1.0;
+        }
         double t = (x - edge0) / (edge1 - edge0);
-        t = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
         return t * t * (3.0 - 2.0 * t);
     }
 }
