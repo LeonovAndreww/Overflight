@@ -48,9 +48,18 @@ public final class HumidityField {
      * thread sees either the old pair or the new one.
      */
     private volatile double[] centreAt = {Double.NaN, 0.0, Double.NaN};
+    /**
+     * The lattice cell each octave was last read in. Readings come in runs along
+     * a trail, a few hundred metres apart in cells tens of kilometres across,
+     * so most fall where the one before did. Swapped whole, as above.
+     */
+    private volatile Cell broadCell;
+    private volatile Cell raggedCell;
 
     public HumidityField(long seed) {
         this.seed = seed;
+        broadCell = new Cell(0, 0, 0);
+        raggedCell = new Cell(0, 0, 0);
     }
 
     /**
@@ -87,7 +96,19 @@ public final class HumidityField {
 
         // Two octaves: broad regions with ragged edges, which is what the real
         // ones look like on satellite imagery.
-        double value = noise(u, v, w) * 0.68 + noise(u * 2.7, v * 2.7, w * 1.6) * 0.32;
+        Cell broad = broadCell;
+        if (!broad.holds(u, v, w)) {
+            broad = new Cell((int) Math.floor(u), (int) Math.floor(v), (int) Math.floor(w));
+            broadCell = broad;
+        }
+        Cell ragged = raggedCell;
+        if (!ragged.holds(u * 2.7, v * 2.7, w * 1.6)) {
+            ragged = new Cell((int) Math.floor(u * 2.7), (int) Math.floor(v * 2.7),
+                    (int) Math.floor(w * 1.6));
+            raggedCell = ragged;
+        }
+        double value = broad.noise(u, v, w) * 0.68
+                + ragged.noise(u * 2.7, v * 2.7, w * 1.6) * 0.32;
 
         // Place the distribution so that exactly the configured fraction of the
         // sky clears the ice-saturation threshold. Guessing at the offset put a
@@ -131,29 +152,50 @@ public final class HumidityField {
         return Saturation.overIce(tempK) / Saturation.overWater(tempK);
     }
 
-    /** Smooth value noise on a lattice, seeded so all clients see the same sky. */
-    private double noise(double x, double y, double z) {
-        int xi = (int) Math.floor(x);
-        int yi = (int) Math.floor(y);
-        int zi = (int) Math.floor(z);
-        double xf = fade(x - xi);
-        double yf = fade(y - yi);
-        double zf = fade(z - zi);
+    /** One cell of a lattice of smooth value noise, seeded so all clients see the same sky. */
+    private final class Cell {
+        private final int xi;
+        private final int yi;
+        private final int zi;
+        private final double c000;
+        private final double c100;
+        private final double c010;
+        private final double c110;
+        private final double c001;
+        private final double c101;
+        private final double c011;
+        private final double c111;
 
-        double c000 = lattice(xi, yi, zi);
-        double c100 = lattice(xi + 1, yi, zi);
-        double c010 = lattice(xi, yi + 1, zi);
-        double c110 = lattice(xi + 1, yi + 1, zi);
-        double c001 = lattice(xi, yi, zi + 1);
-        double c101 = lattice(xi + 1, yi, zi + 1);
-        double c011 = lattice(xi, yi + 1, zi + 1);
-        double c111 = lattice(xi + 1, yi + 1, zi + 1);
+        Cell(int xi, int yi, int zi) {
+            this.xi = xi;
+            this.yi = yi;
+            this.zi = zi;
+            c000 = lattice(xi, yi, zi);
+            c100 = lattice(xi + 1, yi, zi);
+            c010 = lattice(xi, yi + 1, zi);
+            c110 = lattice(xi + 1, yi + 1, zi);
+            c001 = lattice(xi, yi, zi + 1);
+            c101 = lattice(xi + 1, yi, zi + 1);
+            c011 = lattice(xi, yi + 1, zi + 1);
+            c111 = lattice(xi + 1, yi + 1, zi + 1);
+        }
 
-        double x00 = lerp(c000, c100, xf);
-        double x10 = lerp(c010, c110, xf);
-        double x01 = lerp(c001, c101, xf);
-        double x11 = lerp(c011, c111, xf);
-        return lerp(lerp(x00, x10, yf), lerp(x01, x11, yf), zf);
+        boolean holds(double x, double y, double z) {
+            return (int) Math.floor(x) == xi && (int) Math.floor(y) == yi
+                    && (int) Math.floor(z) == zi;
+        }
+
+        double noise(double x, double y, double z) {
+            double xf = fade(x - xi);
+            double yf = fade(y - yi);
+            double zf = fade(z - zi);
+
+            double x00 = lerp(c000, c100, xf);
+            double x10 = lerp(c010, c110, xf);
+            double x01 = lerp(c001, c101, xf);
+            double x11 = lerp(c011, c111, xf);
+            return lerp(lerp(x00, x10, yf), lerp(x01, x11, yf), zf);
+        }
     }
 
     private double lattice(int x, int y, int z) {

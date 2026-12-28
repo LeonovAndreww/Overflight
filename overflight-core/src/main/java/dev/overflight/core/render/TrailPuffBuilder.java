@@ -127,18 +127,34 @@ public final class TrailPuffBuilder {
             }
         }
 
+        int judged = -1;
+        boolean bare = false;
         while (emitTime > oldest) {
             while (segment + 2 < points.size() && points.get(segment + 1).emitTime > emitTime) {
                 segment++;
             }
-            interpolate(points.get(segment), points.get(segment + 1), emitTime, at);
-
-            double spacing = SPACING * at.halfWidth / speed / BASE_STEP_S;
-            // Between levels zero and one the step cannot change. Only a visible
-            // sprite needs the fractional level to fade out of the grid.
-            boolean fractional = spacing > 1.0 && spacing <= 1.5;
-            double level = fractional || spacing <= 1.0 ? 0.0 : log2(spacing);
-            int whole = Math.min((int) level, 40);
+            TrailPoint newer = points.get(segment);
+            TrailPoint older = points.get(segment + 1);
+            if (segment != judged) {
+                judged = segment;
+                bare = bare(newer, older, camX, camY, camZ, settings);
+            }
+            if (bare) {
+                // Nothing here to draw; walk on by the same steps, so that the
+                // grid beyond does not depend on where the camera is looking.
+                int coarse = level(newer.halfWidth, speed);
+                if (coarse == level(older.halfWidth, speed) && emitTime > older.emitTime) {
+                    // The step is the same all the way: straight to the first
+                    // line at or past the end.
+                    double step = BASE_STEP_S * (1L << coarse);
+                    emitTime = Math.floor(older.emitTime / step) * step;
+                } else {
+                    emitTime = stepBack(emitTime,
+                            level(halfWidth(newer, older, emitTime), speed));
+                }
+                continue;
+            }
+            interpolate(newer, older, emitTime, at);
 
             // The cheap tests first: opacity is a field, spread is two smoothsteps.
             double spread = at.opacity > FAINT ? spread(at.age, at.life) : 0.0;
@@ -148,8 +164,10 @@ public final class TrailPuffBuilder {
                 long index = Math.round(emitTime / BASE_STEP_S);
                 int rank = index == 0 ? 63 : Long.numberOfTrailingZeros(index);
                 // Leaving the grid: fade over a whole level of spreading.
-                double presence = 1.0 - smoothstep(rank, rank + 1.0,
-                        fractional ? log2(spacing) : level);
+                double spacing = SPACING * at.halfWidth / speed / BASE_STEP_S;
+                // The logarithm only where it can make a difference.
+                double presence = rank > Math.getExponent(spacing) ? 1.0
+                        : 1.0 - smoothstep(rank, rank + 1.0, spacing <= 1.0 ? 0.0 : log2(spacing));
                 if (presence > 0.01) {
                     puffs(index, flightSeed, presence, spread, forwardX, forwardZ, sideX, sideZ,
                             red, green, blue, soot, camX, camY, camZ, sunX, sunY, sunZ,
@@ -157,15 +175,36 @@ public final class TrailPuffBuilder {
                 }
             }
 
-            if (whole == 0) {
-                // Every coarser step is an exact multiple of the finest grid.
-                emitTime -= BASE_STEP_S;
-            } else {
-                double step = BASE_STEP_S * (1L << whole);
-                double next = Math.floor(emitTime / step) * step;
-                emitTime = next < emitTime ? next : next - step;
-            }
+            emitTime = stepBack(emitTime, level(at.halfWidth, speed));
         }
+    }
+
+    /** How many times over the grid has doubled its step where the trail is this wide. */
+    private static int level(double halfWidth, double speed) {
+        double spacing = SPACING * halfWidth / speed / BASE_STEP_S;
+        // The binary exponent is the whole part of the logarithm.
+        return spacing >= 2.0 ? Math.min(Math.getExponent(spacing), 40) : 0;
+    }
+
+    /** The next line of the grid back from one, at a given level. */
+    private static double stepBack(double emitTime, int level) {
+        if (level == 0) {
+            // Every coarser step is an exact multiple of the finest grid.
+            return emitTime - BASE_STEP_S;
+        }
+        double step = BASE_STEP_S * (1L << level);
+        double next = Math.floor(emitTime / step) * step;
+        return next < emitTime ? next : next - step;
+    }
+
+    /** Whether a piece of trail has no sprite to show: too faint, too young or off screen. */
+    private static boolean bare(TrailPoint newer, TrailPoint older,
+                                double camX, double camY, double camZ, TrailSettings settings) {
+        return Math.max(newer.opacity, older.opacity) < FAINT * 0.999
+                || spread(Math.max(newer.age, older.age), Math.max(newer.life, older.life)) <= SPREAD_MIN
+                || SkyProjection.offScreen(newer, older,
+                        3.5 * Math.max(newer.halfWidth, older.halfWidth), 0.0,
+                        camX, camY, camZ, settings);
     }
 
     private void puffs(long index, long seed, double presence, double spread,
@@ -519,6 +558,18 @@ public final class TrailPuffBuilder {
             return;
         }
 
+        double viewX = centre[0] / projection.shellRadius;
+        double viewY = centre[1] / projection.shellRadius;
+        double viewZ = centre[2] / projection.shellRadius;
+
+        double scatter = Scattering.brightness(viewX * sunX + viewY * sunY + viewZ * sunZ, soot);
+        double glow = scatter * illumination;
+        float cap = settings.alphaCap == settings.alphaCap ? (float) settings.alphaCap : 0.0f;
+        float shown = Math.min(cap, clamp01f((float) (alpha * glow * SkyProjection.haze(distance))));
+        if (shown <= FAINT) {
+            return;
+        }
+
         double d0 = projection.project(cx - axisX * halfLength, cy - axisY * halfLength,
                 cz - axisZ * halfLength, camX, camY, camZ, a);
         double d1 = projection.project(cx + axisX * halfLength, cy + axisY * halfLength,
@@ -526,10 +577,6 @@ public final class TrailPuffBuilder {
         if (d0 < 1.0 || d1 < 1.0) {
             return;
         }
-
-        double viewX = centre[0] / projection.shellRadius;
-        double viewY = centre[1] / projection.shellRadius;
-        double viewZ = centre[2] / projection.shellRadius;
 
         double axX = b[0] - a[0];
         double axY = b[1] - a[1];
@@ -572,15 +619,7 @@ public final class TrailPuffBuilder {
         sideY *= half;
         sideZ *= half;
 
-        double scatter = Scattering.brightness(viewX * sunX + viewY * sunY + viewZ * sunZ, soot);
-        double glow = scatter * illumination;
         float shade = (float) Scattering.shade(scatter);
-        float cap = settings.alphaCap == settings.alphaCap ? (float) settings.alphaCap : 0.0f;
-        float shown = Math.min(cap, clamp01f((float) (alpha * glow * SkyProjection.haze(distance))));
-        if (shown <= FAINT) {
-            return;
-        }
-
         set(v0, a, -sideX, -sideY, -sideZ);
         set(v1, a, sideX, sideY, sideZ);
         set(v2, b, sideX, sideY, sideZ);
@@ -609,6 +648,13 @@ public final class TrailPuffBuilder {
         double toward = (centre[0] * settings.viewX + centre[1] * settings.viewY
                 + centre[2] * settings.viewZ) / projection.shellRadius;
         return toward >= settings.viewCos - radius / distance;
+    }
+
+    /** The half-width alone, exactly as {@link #interpolate} gives it. */
+    private static double halfWidth(TrailPoint newer, TrailPoint older, double emitTime) {
+        double span = newer.emitTime - older.emitTime;
+        double t = span > 0.0 ? (newer.emitTime - emitTime) / span : 0.0;
+        return lerp(newer.halfWidth, older.halfWidth, t);
     }
 
     /** The trail between two samples, at a moment of emission between theirs. */

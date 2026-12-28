@@ -1,5 +1,8 @@
 package dev.overflight.core.render;
 
+import dev.overflight.core.trail.TrailPoint;
+import dev.overflight.core.trail.TrailSettings;
+
 /**
  * Maps things that are genuinely kilometres away onto a shell drawn a few
  * hundred blocks from the camera.
@@ -49,6 +52,38 @@ public final class SkyProjection {
         out[1] = dy * k;
         out[2] = dz * k;
         return distance;
+    }
+
+    /**
+     * Whether a stretch of trail is certain to be off screen: everything within
+     * {@code reach} metres of the straight line between two points, and within
+     * {@code angle} radians more as seen from the camera, lies outside the cone
+     * {@link TrailSettings#viewCos} describes. Errs towards saying no. Says no
+     * for anything around the camera, and for coordinates that are not numbers.
+     */
+    static boolean offScreen(TrailPoint p0, TrailPoint p1, double reach, double angle,
+                             double camX, double camY, double camZ, TrailSettings settings) {
+        double hx = (p1.x - p0.x) * 0.5;
+        double hy = (p1.y - p0.y) * 0.5;
+        double hz = (p1.z - p0.z) * 0.5;
+        double dx = p0.x + hx - camX;
+        double dz = p0.z + hz - camZ;
+        double level = dx * dx + dz * dz;
+        double dy = p0.y + hy - camY - level / (2.0 * EARTH_RADIUS_M);
+        double distance = Math.sqrt(level + dy * dy);
+
+        // A ball round the middle that holds all of it. Bending the flat world
+        // over the planet, as project() does, stretches it by no more than its
+        // distance over the radius.
+        double ball = Math.sqrt(hx * hx + hy * hy + hz * hz) + reach;
+        ball *= 1.0 + (Math.sqrt(level) + ball) / EARTH_RADIUS_M;
+        ball += angle * (distance + ball);
+
+        // For a point q in the ball round m, view.q <= view.m + ball and
+        // |q| >= |m| - ball, so this puts every one of them outside the cone.
+        double toward = dx * settings.viewX + dy * settings.viewY + dz * settings.viewZ;
+        return distance - ball > 1.0
+                && toward + ball * (1.0 + Math.abs(settings.viewCos)) < settings.viewCos * distance;
     }
 
     /**

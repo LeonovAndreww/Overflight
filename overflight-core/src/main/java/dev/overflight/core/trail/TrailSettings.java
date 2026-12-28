@@ -101,7 +101,7 @@ public final class TrailSettings {
 
     /**
      * Where the camera is looking, as a unit vector, and the cosine of the
-     * widest angle from there that is still on screen. Sprites outside it are
+     * widest angle from there that is still on screen. Trails outside it are
      * not built. The default of -2 builds everything.
      */
     public double viewX;

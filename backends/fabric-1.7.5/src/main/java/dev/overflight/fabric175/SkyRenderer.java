@@ -406,7 +406,9 @@ public final class SkyRenderer {
         double fov = Math.toRadians(70.0 + 40.0 * mc.options.fov);
         double height = Math.max(mc.height, 1);
         double aspect = mc.width / height;
-        double halfDiagonal = Math.atan(Math.tan(fov * 0.5 * 1.15) * Math.sqrt(1.0 + aspect * aspect));
+        // Half the diagonal of the view. Sprinting, flying and potions widen it, by
+        // half again at the most.
+        double halfDiagonal = Math.atan(Math.tan(fov * 0.5 * 1.5) * Math.sqrt(1.0 + aspect * aspect));
         trailSettings.viewX = way * forward.x;
         trailSettings.viewY = way * forward.y;
         trailSettings.viewZ = way * forward.z;

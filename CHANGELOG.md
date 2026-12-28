@@ -160,6 +160,10 @@ While the camera stands still, the last frame's trail quads are reused for up
 to 40 ms instead of being rebuilt. Picking the nearest flights each frame is
 several times cheaper, which matters with a long trail window.
 
+Trails behind the camera and off to the sides are no longer built or drawn, and
+parts that have already gone are passed over. With a full sky, putting it
+together takes about a third less time and what is on screen looks the same.
+
 ### Fixes
 
 - Flights you placed by hand with `/overflight spawn` are forgotten when you

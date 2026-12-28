@@ -141,6 +141,13 @@ public final class TrailSampler {
         if (!anyFormed) {
             points.clear();
         }
+        // The invisible points still here mark the edges of gaps.
+        for (int i = 0; i < points.size(); i++) {
+            TrailPoint p = points.get(i);
+            if (p.opacity == 0.0) {
+                place(p, flight, onsetAge, settings, spreadBias, windX, windZ, sideX, sideZ);
+            }
+        }
         return new Trail(flight, points, ribbonCount(flight, settings),
                 flight.type.wingspanM * 0.34, longLifetime > shortLifetime, soot);
     }
@@ -149,13 +156,16 @@ public final class TrailSampler {
     /** Opacity below which a point contributes nothing to the picture. */
     private static final double FAINT = 0.002;
 
+    /**
+     * One piece of exhaust. Where nothing is left of it, or nothing formed, only
+     * how much of it there is gets worked out: on a dry day that is most of the
+     * samples, and nearly all of them are dropped again. {@link #place} does the
+     * rest for the few that stay.
+     */
     private TrailPoint point(Flight flight, double emitTime, double age, double onsetAge,
                              double shortLifetime, double longLifetime, boolean smoke,
                              Conditions conditions, TrailSettings settings, double spreadBias,
                              double windX, double windZ, double sideX, double sideZ) {
-        double wingspan = flight.type.wingspanM;
-        double grown = Math.max(age - onsetAge, 0.0);
-
         double formation;
         double persistence;
         if (smoke) {
@@ -169,6 +179,66 @@ public final class TrailSampler {
         }
         double lifetime = shortLifetime + (longLifetime - shortLifetime) * persistence;
 
+        TrailPoint p = new TrailPoint();
+        p.age = age;
+        p.emitTime = emitTime;
+
+        // The oldest end dissolves rather than stopping, which is what makes a
+        // short-lived trail read as a spindle rather than a ribbon cut off
+        // square. Both terms are keyed to the piece of exhaust, never to its
+        // place in the sample list: age over lifetime is how far along its own
+        // dissolution this piece is, and the time since the leg started does
+        // not change once the piece exists. Narrowing is done by fading, not by
+        // contracting the ribbon: ice does not shrink back, it disperses.
+        p.life = age / lifetime;
+        double dissolving = 1.0 - smoothstep(0.72, 1.0, p.life);
+        double fromLegStart = smoothstep(0.0, LEG_FADE_S, emitTime - flight.startTimeS);
+        // And at the end of the leg, where the aircraft fades out: what it was
+        // emitting fades with it, rather than stopping at full width.
+        double toLegEnd = smoothstep(0.0, LEG_FADE_S,
+                flight.startTimeS + flight.durationS - emitTime);
+        p.tailFade = Math.min(dissolving, Math.min(fromLegStart, toLegEnd));
+        if (p.tailFade == 0.0 || formation == 0.0) {
+            return p;
+        }
+
+        double moisture = place(p, flight, onsetAge, settings, spreadBias, windX, windZ, sideX, sideZ);
+
+        // Thinner where it has been pinched, which is what separates the puffs
+        // from each other instead of leaving a wavy band.
+        double lump = lump(emitTime);
+        double lumpAmount = settings.lumpiness * p.breakup;
+        p.opacity = (1.0 - p.breakup * 0.30) * (0.86 + 0.14 * moisture)
+                * (1.0 - lumpAmount * 0.45 * (1.0 - lump) * 0.5);
+
+        double remaining = Math.max(1.0 - age / lifetime, 0.0);
+        double dilution = settings.initialHalfWidthWingspans * flight.type.wingspanM / p.halfWidth;
+        // A persistent trail is not being diluted. It grows on the moisture
+        // already in the air around it, which is why one stays solid white for
+        // minutes and only pales once it has spread into cirrus. One that
+        // cannot persist really is disappearing, and fast. Air in between
+        // gives something in between.
+        double holding = Math.pow(remaining, 0.8) * Math.pow(dilution, 0.08);
+        double fading = Math.pow(remaining, 1.4) * Math.sqrt(dilution);
+        p.opacity *= settings.opacity * (fading + (holding - fading) * persistence);
+
+        p.opacity *= p.tailFade * formation;
+        return p;
+    }
+
+    /**
+     * Where a piece of exhaust has got to and how wide it is.
+     *
+     * @return how damp the stretch it belongs to is, -1 to 1
+     */
+    private static double place(TrailPoint p, Flight flight, double onsetAge, TrailSettings settings,
+                                double spreadBias, double windX, double windZ,
+                                double sideX, double sideZ) {
+        double emitTime = p.emitTime;
+        double age = p.age;
+        double wingspan = flight.type.wingspanM;
+        double grown = Math.max(age - onsetAge, 0.0);
+
         // The air is not uniform, so neighbouring stretches are pushed by
         // slightly different amounts and grow at slightly different rates.
         // Both differences accumulate with age, which is why a fresh trail is a
@@ -181,9 +251,6 @@ public final class TrailSampler {
         double moisture = variation(emitTime, age, 41.9);
         double drift = variation(emitTime, age, 3.3) * settings.shearVariationMs * grown;
 
-        TrailPoint p = new TrailPoint();
-        p.age = age;
-        p.emitTime = emitTime;
         p.x = flight.xAt(emitTime) + windX * age + sideX * drift;
         p.z = flight.zAt(emitTime) + windZ * age + sideZ * drift;
         // The vortex pair drags the trail down before it levels off.
@@ -202,44 +269,15 @@ public final class TrailSampler {
         // wavelength the samples can carry. Shorter ones only alias into beads
         // that jump about, which is how an earlier attempt failed.
         p.breakup = smoothstep(settings.crowOnsetSeconds, settings.crowFullSeconds, age);
-        double lump = (Noise.value(emitTime / 55.0 + 3.9) - 0.5) * 2.0;
+        double lump = lump(emitTime);
         double lumpAmount = settings.lumpiness * p.breakup;
         p.halfWidth *= 1.0 + p.breakup * 0.35 + lumpAmount * 0.55 * lump;
+        return moisture;
+    }
 
-        // The oldest end dissolves rather than stopping, which is what makes a
-        // short-lived trail read as a spindle rather than a ribbon cut off
-        // square. Both terms are keyed to the piece of exhaust, never to its
-        // place in the sample list: age over lifetime is how far along its own
-        // dissolution this piece is, and the time since the leg started does
-        // not change once the piece exists. Narrowing is done by fading, not by
-        // contracting the ribbon: ice does not shrink back, it disperses.
-        p.life = age / lifetime;
-        double dissolving = 1.0 - smoothstep(0.72, 1.0, p.life);
-        double fromLegStart = smoothstep(0.0, LEG_FADE_S, emitTime - flight.startTimeS);
-        // And at the end of the leg, where the aircraft fades out: what it was
-        // emitting fades with it, rather than stopping at full width.
-        double toLegEnd = smoothstep(0.0, LEG_FADE_S,
-                flight.startTimeS + flight.durationS - emitTime);
-        p.tailFade = Math.min(dissolving, Math.min(fromLegStart, toLegEnd));
-
-        // Thinner where it has been pinched, which is what separates the puffs
-        // from each other instead of leaving a wavy band.
-        p.opacity = (1.0 - p.breakup * 0.30) * (0.86 + 0.14 * moisture)
-                * (1.0 - lumpAmount * 0.45 * (1.0 - lump) * 0.5);
-
-        double remaining = Math.max(1.0 - age / lifetime, 0.0);
-        double dilution = settings.initialHalfWidthWingspans * wingspan / p.halfWidth;
-        // A persistent trail is not being diluted. It grows on the moisture
-        // already in the air around it, which is why one stays solid white for
-        // minutes and only pales once it has spread into cirrus. One that
-        // cannot persist really is disappearing, and fast. Air in between
-        // gives something in between.
-        double holding = Math.pow(remaining, 0.8) * Math.pow(dilution, 0.08);
-        double fading = Math.pow(remaining, 1.4) * Math.pow(dilution, 0.5);
-        p.opacity *= settings.opacity * (fading + (holding - fading) * persistence);
-
-        p.opacity *= p.tailFade * formation;
-        return p;
+    /** How far a stretch bulges or pinches as the vortices break up, -1 to 1. */
+    private static double lump(double emitTime) {
+        return (Noise.value(emitTime / 55.0 + 3.9) - 0.5) * 2.0;
     }
 
     /**
@@ -317,7 +355,8 @@ public final class TrailSampler {
 
     /** Seconds between samples at a given age: doubling with each level. */
     static double stepFor(double age, double levelSpan) {
-        int level = (int) Math.floor(log2(1.0 + Math.max(age, 0.0) / levelSpan));
+        // The binary exponent is the whole part of the logarithm.
+        int level = Math.getExponent(1.0 + Math.max(age, 0.0) / levelSpan);
         return BASE_STEP_S * (1L << Math.min(level, 30));
     }
 

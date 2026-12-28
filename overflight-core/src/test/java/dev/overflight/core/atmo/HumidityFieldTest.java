@@ -127,4 +127,19 @@ class HumidityFieldTest {
         }
         assertTrue(wet > dry, "deep convection should be damper than sinking air");
     }
+
+    @Test
+    @DisplayName("a reading does not depend on where the one before it was taken")
+    void readingsAreIndependent() {
+        HumidityField walked = new HumidityField(20261016L);
+        // Out and back through the origin's own cell, and over it into negative ones.
+        for (double x = -900000.0; x <= 900000.0; x += 37000.0) {
+            for (double timeS : new double[] {0.0, 5000.0}) {
+                assertEquals(new HumidityField(20261016L).relativeHumidity(x, -x * 0.3, CRUISE, timeS, 0.0),
+                        walked.relativeHumidity(x, -x * 0.3, CRUISE, timeS, 0.0));
+            }
+        }
+        assertTrue(new HumidityField(1L).relativeHumidity(1000.0, 1000.0, CRUISE, 0.0, 0.0)
+                != new HumidityField(2L).relativeHumidity(1000.0, 1000.0, CRUISE, 0.0, 0.0));
+    }
 }

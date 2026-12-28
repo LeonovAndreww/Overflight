@@ -35,8 +35,11 @@ public final class TrailMeshBuilder {
      */
     public boolean spine;
 
-    private final double[] a = new double[3];
-    private final double[] b = new double[3];
+    /** The two ends of the piece being drawn. */
+    private End near = new End();
+    private End far = new End();
+    /** The points of the trail being drawn, as every strand of it sees them. */
+    private Look[] looks = new Look[0];
     private final float[] v0 = new float[3];
     private final float[] v1 = new float[3];
     private final float[] v2 = new float[3];
@@ -108,6 +111,14 @@ public final class TrailMeshBuilder {
         // trails that have begun to fray pay for the extra strands.
         int strands = Math.max(ribbons, Math.max(1, settings.fibres));
 
+        double minHalf = 1.0 * settings.safePixelAngle() * projection.shellRadius;
+        // NaN would win every Math.min and poison the colour.
+        float cap = settings.alphaCap == settings.alphaCap ? (float) settings.alphaCap : 0.0f;
+        double engines = (ribbons - 1) * 0.5 * Math.abs(trail.ribbonSpacingM);
+        // Strand width, wobble and every strand's wandering, at their largest.
+        double fringe = 1.25 + 1.55 * Math.abs(settings.fibreSpread) + Math.abs(settings.fibreSag);
+        forget(points.size());
+
         for (int r = 0; r < strands; r++) {
             double engineLateral = r < ribbons
                     ? (r - (ribbons - 1) * 0.5) * trail.ribbonSpacingM : 0.0;
@@ -117,6 +128,8 @@ public final class TrailMeshBuilder {
             double fan = settings.fibres > ribbons && strands > 1
                     ? (r / (strands - 1.0)) * 2.0 - 1.0 : 0.0;
 
+            near.index = -1;
+            far.index = -1;
             for (int i = 0; i < points.size() - 1; i++) {
                 TrailPoint p0 = points.get(i);
                 TrailPoint p1 = points.get(i + 1);
@@ -125,27 +138,42 @@ public final class TrailMeshBuilder {
                     continue;
                 }
 
-                // Strands draw back together as the tail dissolves; left to fan
-                // out they end in a splay of separate tentacles.
-                double off0 = engineLateral * mergeFactor(p0.age, settings)
-                        + fibreOffset(p0, fan, r, settings) * p0.tailFade;
-                double off1 = engineLateral * mergeFactor(p1.age, settings)
-                        + fibreOffset(p1, fan, r, settings) * p1.tailFade;
+                // Most of a long trail is behind the camera or off to a side.
+                Look look0 = looks[i];
+                if (look0.nextUnknown) {
+                    look0.nextUnknown = false;
+                    look0.nextOffScreen = SkyProjection.offScreen(p0, p1,
+                            engines + fringe * Math.max(p0.halfWidth, p1.halfWidth),
+                            2.0 * settings.safePixelAngle(), camX, camY, camZ, settings);
+                }
+                if (look0.nextOffScreen) {
+                    continue;
+                }
+                Look look1 = looks[i + 1];
+                look0.at(p0, trail.flight, spine);
+                look1.at(p1, trail.flight, spine);
 
-                double d0 = projection.project(p0.x + perpX * off0,
-                        p0.y - fibreSag(p0, fan, settings), p0.z + perpZ * off0,
-                        camX, camY, camZ, a);
-                double d1 = projection.project(p1.x + perpX * off1,
-                        p1.y - fibreSag(p1, fan, settings), p1.z + perpZ * off1,
-                        camX, camY, camZ, b);
-                if (d0 < 1.0 || d1 < 1.0) {
+                // One piece starts where the last one ended.
+                if (far.index == i) {
+                    End last = near;
+                    near = far;
+                    far = last;
+                } else {
+                    near.index = i;
+                    place(near, p0, look0, r, ribbons, share, engineLateral, fan, perpX, perpZ,
+                            camX, camY, camZ, projection, settings);
+                }
+                far.index = i + 1;
+                place(far, p1, look1, r, ribbons, share, engineLateral, fan, perpX, perpZ,
+                        camX, camY, camZ, projection, settings);
+                double[] a = near.at;
+                double[] b = far.at;
+                if (near.distance < 1.0 || far.distance < 1.0) {
                     continue;
                 }
 
-                double hw0 = p0.halfWidth * strandWidth(p0, r, ribbons, share)
-                        * spineWidth(p0) * edgeWobble(p0) * projection.scaleFor(d0);
-                double hw1 = p1.halfWidth * strandWidth(p1, r, ribbons, share)
-                        * spineWidth(p1) * edgeWobble(p1) * projection.scaleFor(d1);
+                double hw0 = near.halfWidth;
+                double hw1 = far.halfWidth;
                 // A trail three hundred kilometres off is thinner than a pixel:
                 // nothing to look at, but quads to build, sort and blend.
                 if (hw0 < MIN_ANGULAR_HALF_WIDTH * projection.shellRadius
@@ -159,7 +187,6 @@ public final class TrailMeshBuilder {
                 // slanting trail came out dotted. Widened that far and made
                 // fainter by as much, it covers the same amount of sky,
                 // continuously. See below for what happens to the texture.
-                double minHalf = 1.0 * settings.safePixelAngle() * projection.shellRadius;
                 double cover0 = Math.min(1.0, hw0 / minHalf);
                 double cover1 = Math.min(1.0, hw1 / minHalf);
                 hw0 = Math.max(hw0, minHalf);
@@ -206,14 +233,12 @@ public final class TrailMeshBuilder {
                 float shade = (float) Scattering.shade(scatter);
                 // Overlapping strands would otherwise pile up into something
                 // denser than the trail ever was.
-                // NaN would win every Math.min and poison the colour.
-                float cap = settings.alphaCap == settings.alphaCap ? (float) settings.alphaCap : 0.0f;
                 float alpha0 = (float) (Math.min(cap, clamp01((float) (p0.opacity * glow
-                        * share(p0, strands) * spineOpacity(p0, trail.flight)))) * cover0
-                        * SkyProjection.haze(d0));
+                        * share(p0, strands) * look0.opacity))) * cover0
+                        * near.haze);
                 float alpha1 = (float) (Math.min(cap, clamp01((float) (p1.opacity * glow
-                        * share(p1, strands) * spineOpacity(p1, trail.flight)))) * cover1
-                        * SkyProjection.haze(d1));
+                        * share(p1, strands) * look1.opacity))) * cover1
+                        * far.haze);
                 if (alpha0 < 0.004f && alpha1 < 0.004f) {
                     continue;
                 }
@@ -242,8 +267,8 @@ public final class TrailMeshBuilder {
                 // each piece is drawn as whichever it has reached, crossfading
                 // through the change.
                 for (int stage = 0; stage < STAGES; stage++) {
-                    float w0 = stageWeight(stage, p0.breakup, spine);
-                    float w1 = stageWeight(stage, p1.breakup, spine);
+                    float w0 = look0.stages[stage];
+                    float w1 = look1.stages[stage];
                     if (alpha0 * w0 < 0.004f && alpha1 * w1 < 0.004f) {
                         continue;
                     }
@@ -265,12 +290,80 @@ public final class TrailMeshBuilder {
         }
     }
 
+    /** What a point of the trail looks like, whichever strand is being drawn. */
+    private static final class Look {
+        private boolean known;
+        /** How much narrower and fainter the spine is drawn than the trail. */
+        double width;
+        double wobble;
+        double opacity;
+        final float[] stages = new float[STAGES];
+        /** Whether the piece from here to the next point can be seen at all. */
+        boolean nextUnknown;
+        boolean nextOffScreen;
+
+        void at(TrailPoint p, Flight flight, boolean spine) {
+            if (known) {
+                return;
+            }
+            known = true;
+            width = spine ? spineWidth(p) : 1.0;
+            wobble = edgeWobble(p);
+            opacity = spine ? spineOpacity(p, flight) : 1.0;
+            for (int stage = 0; stage < STAGES; stage++) {
+                stages[stage] = stageWeight(stage, p.breakup, spine);
+            }
+        }
+    }
+
+    private void forget(int count) {
+        if (looks.length < count) {
+            int had = looks.length;
+            looks = java.util.Arrays.copyOf(looks, Math.max(count, had * 2));
+            for (int i = had; i < looks.length; i++) {
+                looks[i] = new Look();
+            }
+        }
+        for (int i = 0; i < count; i++) {
+            looks[i].known = false;
+            looks[i].nextUnknown = true;
+        }
+    }
+
+    /** One end of a piece of a strand. */
+    private static final class End {
+        /** Which point of the trail it is at. */
+        int index;
+        /** On the shell, relative to the camera. */
+        final double[] at = new double[3];
+        /** Metres away. */
+        double distance;
+        /** Half-width on the shell. */
+        double halfWidth;
+        double haze;
+    }
+
+    private static void place(End end, TrailPoint p, Look look, int strand, int ribbons,
+                              double share, double engineLateral, double fan,
+                              double perpX, double perpZ, double camX, double camY, double camZ,
+                              SkyProjection projection, TrailSettings settings) {
+        // Strands draw back together as the tail dissolves; left to fan
+        // out they end in a splay of separate tentacles.
+        double off = engineLateral * mergeFactor(p.age, settings)
+                + fibreOffset(p, fan, strand, settings) * p.tailFade;
+        end.distance = projection.project(p.x + perpX * off,
+                p.y - fibreSag(p, fan, settings), p.z + perpZ * off, camX, camY, camZ, end.at);
+        end.halfWidth = p.halfWidth * strandWidth(p, strand, ribbons, share)
+                * look.width * look.wobble * projection.scaleFor(end.distance);
+        end.haze = SkyProjection.haze(end.distance);
+    }
+
     /**
      * Narrower as the trail spreads, when drawn as the spine under the sprites:
      * the line along one edge stays a line while the rest goes to cloud.
      */
-    private double spineWidth(TrailPoint p) {
-        return spine ? 1.0 - 0.6 * TrailPuffBuilder.spread(p.age, p.life) : 1.0;
+    private static double spineWidth(TrailPoint p) {
+        return 1.0 - 0.6 * TrailPuffBuilder.spread(p.age, p.life);
     }
 
     /**
@@ -278,10 +371,7 @@ public final class TrailMeshBuilder {
      * giving way to the coil where the trail winds into one: then the turns
      * are the trail, and there is no separate line along it.
      */
-    private double spineOpacity(TrailPoint p, Flight flight) {
-        if (!spine) {
-            return 1.0;
-        }
+    private static double spineOpacity(TrailPoint p, Flight flight) {
         return (1.0 - 0.3 * TrailPuffBuilder.spread(p.age, p.life))
                 * unevenness(p)
                 * (1.0 - smoothstep(0.55, 1.0, p.life))

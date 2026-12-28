@@ -18,7 +18,7 @@ public final class Noise {
         if (Double.isNaN(x) || Double.isInfinite(x)) {
             return 0.5;
         }
-        double floor = StrictMath.floor(x);
+        double floor = Math.floor(x);
         long cell = (long) floor;
         double t = x - floor;
         double a = hashToUnit(cell);

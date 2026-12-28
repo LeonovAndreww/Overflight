@@ -438,7 +438,7 @@ public final class SkyRenderer {
 
     /**
      * Tells the builders where the camera is looking and how large a pixel is,
-     * so that sprites off screen are not built and nothing is drawn thinner
+     * so that trails off screen are not built and nothing is drawn thinner
      * than a pixel.
      */
     private void aimAt(Camera camera) {
@@ -451,9 +451,9 @@ public final class SkyRenderer {
         }
         double height = Math.max(client.getWindow().getHeight(), 1);
         double aspect = client.getWindow().getWidth() / height;
-        // Half the diagonal of the view, with room for the dynamic FOV effects
-        // that widen it, such as sprinting.
-        double halfDiagonal = Math.atan(Math.tan(fov * 0.5 * 1.15) * Math.sqrt(1.0 + aspect * aspect));
+        // Half the diagonal of the view. Sprinting, flying and potions widen it, by
+        // half again at the most.
+        double halfDiagonal = Math.atan(Math.tan(fov * 0.5 * 1.5) * Math.sqrt(1.0 + aspect * aspect));
         trailSettings.viewX = forward.x();
         trailSettings.viewY = forward.y();
         trailSettings.viewZ = forward.z();
