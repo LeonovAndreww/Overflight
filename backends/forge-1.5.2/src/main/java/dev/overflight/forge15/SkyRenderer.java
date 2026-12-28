@@ -169,6 +169,7 @@ public final class SkyRenderer {
             config.traffic.maxAircraft,
             longestTrailSeconds());
         flights.addAll(manual.collect(timeS, longestTrailSeconds()));
+        flights.addAll(server.visible(timeS, longestTrailSeconds()));
         return flights;
     }
 
