@@ -33,6 +33,9 @@ loom {
 			// 1.7.x needs the user properties argument (as in Legacy Fabric's example mod).
 			programArgs '--userProperties', '{}'
 		}
+		server {
+			runDir 'run/server'
+		}
 	}
 }
 

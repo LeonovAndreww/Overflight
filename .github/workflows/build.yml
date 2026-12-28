@@ -1205,7 +1205,11 @@ jobs:
           grep -q "Sky hook seen: true" ../../client.log
           grep -q "Command '/overflight get' handled on the client: true" ../../client.log
           grep -q "Command '/overflight set maxAircraft many' handled on the client: true" ../../client.log
-          grep -q "Manual flights: 3" ../../client.log
+          grep -qF "Tab: '/overflight set detailedT' -> '/overflight set detailedTrails'" ../../client.log
+          grep -qF "Tab: '/airspace con' -> '/airspace convoy'" ../../client.log
+          grep -qF "Local flights: 3, server flights: 1, manual or server flights listed: 4" ../../client.log
+          grep -qF "In the Nether: server flights 1" ../../client.log
+          grep -qF "After leaving: local flights 0, server flights 0" ../../client.log
           grep -q "Config screen open: true" ../../client.log
           grep -q "Config screen result: maxAircraft=37 message=$" ../../client.log
           ! grep -q "sky rendering failed" ../../client.log
@@ -1261,7 +1265,9 @@ jobs:
           grep -q "Overflight client initialised" client.log
           grep -q "Sky hook seen: true" client.log
           grep -q "Command '/overflight get' handled on the client: true" client.log
-          grep -q "Manual flights: 3" client.log
+          grep -qF "Local flights: 3, server flights: 1, manual or server flights listed: 4" client.log
+          grep -qF "In the Nether: server flights 1" client.log
+          grep -qF "After leaving: local flights 0, server flights 0" client.log
           grep -q "Config screen open: true" client.log
           grep -q -E "Config screen result: maxAircraft=37 message=.?$" client.log
           grep -q "Autoshot: done" client.log
@@ -1274,6 +1280,48 @@ jobs:
           path: |
             client.log
             shots/
+
+  # The same jar in a dedicated server made by the Legacy Fabric installer and in a client that joins it: /airspace
+  # from the console has to reach the client, live and replayed on login. The script checks both logs.
+  fabric-1-7-5-remote:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+          build-root-directory: backends/fabric-1.7.5
+      - name: Build the jar
+        working-directory: backends/fabric-1.7.5
+        run: ./gradlew build --no-daemon -PkeepDevShot
+      - name: Install Mesa, Xvfb and portablemc
+        run: |
+          sudo apt-get update || true
+          sudo apt-get install -y xvfb x11-xserver-utils libgl1-mesa-dri mesa-utils libopenal1
+          pip install portablemc
+      - name: Run server and client
+        run: |
+          world_time=$(bash tools/dispatch-input.sh time "$OVERFLIGHT_TIME")
+          JAVA8="$JAVA_HOME_8_X64/bin/java" tools/fabric175-install-test.sh \
+            backends/fabric-1.7.5/build/libs/overflight-fabric-1.7.5-*.jar install-test "$world_time"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fabric-1-7-5-remote
+          path: |
+            install-test/client.log
+            install-test/server.log
+            install-test/client/screenshots/
 
   forge-1-7-10:
     runs-on: ubuntu-latest

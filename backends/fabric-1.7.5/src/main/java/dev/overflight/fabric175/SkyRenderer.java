@@ -62,6 +62,7 @@ public final class SkyRenderer {
     private final TrailPuffBuilder puffBuilder = new TrailPuffBuilder();
     private final AircraftMeshBuilder aircraftBuilder = new AircraftMeshBuilder();
     private final ManualTraffic manual = new ManualTraffic();
+    private final ManualTraffic server = new ManualTraffic();
     private final double[] tint = new double[3];
     private final double[] sun = new double[3];
     private final EmissionAir air = new EmissionAir();
@@ -141,7 +142,14 @@ public final class SkyRenderer {
     }
 
     public List<Flight> airborneManual(double timeS) {
-        return manual.airborne(timeS);
+        List<Flight> airborne = manual.airborne(timeS);
+        airborne.addAll(server.airborne(timeS));
+        return airborne;
+    }
+
+    /** What the server put in the sky for everyone; kept apart from this player's own flights. */
+    public ManualTraffic serverTraffic() {
+        return server;
     }
 
     public ManualTraffic manualTraffic() {
@@ -161,6 +169,7 @@ public final class SkyRenderer {
             config.traffic.maxAircraft,
             longestTrailSeconds());
         flights.addAll(manual.collect(timeS, longestTrailSeconds()));
+        flights.addAll(server.visible(timeS, longestTrailSeconds()));
         return flights;
     }
 
@@ -307,6 +316,7 @@ public final class SkyRenderer {
             config.traffic.maxAircraft,
             trailWindow);
         flights.addAll(manual.collect(timeS, trailWindow));
+        flights.addAll(server.visible(timeS, trailWindow));
 
         trails.clear();
         for (int i = 0; i < flights.size(); i++) {

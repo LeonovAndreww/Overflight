@@ -3,7 +3,7 @@
 	"id": "overflight",
 	"version": "${version}",
 	"name": "Overflight",
-	"description": "Airliners at their real cruising altitudes, leaving condensation trails that appear, spread or fail to form depending on what the air up there is actually doing. Client-side and purely cosmetic.",
+	"description": "Airliners at their real cruising altitudes, leaving condensation trails that appear, spread or fail to form depending on what the air up there is actually doing. Purely cosmetic; on a server it only adds /airspace, for aircraft everyone sees.",
 	"authors": [
 		"LeonovAndreww"
 	],
@@ -14,7 +14,7 @@
 	},
 	"license": "MIT",
 	"icon": "assets/overflight/icon.png",
-	"environment": "client",
+	"environment": "*",
 	"entrypoints": {
 		"client": [
 			"dev.overflight.fabric175.Overflight175"

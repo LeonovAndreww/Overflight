@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.text.LiteralText;
 import net.minecraft.util.Formatting;
 
@@ -25,6 +26,7 @@ public final class OverflightCommand {
 
     private static final AircraftCatalog CATALOG = AircraftCatalog.defaults();
 
+    private static final String ROOT = "/overflight";
     private static final String USAGE =
         "/overflight status | list | probe [flightLevel] | spawn [type] [flightLevel] [smoking|burning] | clear | types | get | set <option> <value> | preset <name> | config";
 
@@ -45,11 +47,11 @@ public final class OverflightCommand {
     /** Runs a chat line if it is an /overflight command; says whether it was one. */
     public static boolean run(String message) {
         String line = message.trim();
-        if (!line.equals("/overflight") && !line.startsWith("/overflight ")) {
+        if (!line.equals(ROOT) && !line.startsWith(ROOT + " ")) {
             return false;
         }
         handled++;
-        String rest = line.substring("/overflight".length()).trim();
+        String rest = line.substring(ROOT.length()).trim();
         String[] args = rest.isEmpty() ? new String[0] : rest.split("\\s+");
         try {
             execute(args);
@@ -60,6 +62,72 @@ public final class OverflightCommand {
             say("The command failed: " + e, Formatting.RED);
         }
         return true;
+    }
+
+    /**
+     * What Tab offers for a chat line up to the cursor: the words that can stand where its last one is, or null if
+     * the line is not an /overflight command with a space after it, and so the server's to complete.
+     */
+    public static String[] complete(String line) {
+        if (!line.startsWith(ROOT + " ")) {
+            return null;
+        }
+        // The last word may still be empty, hence the -1.
+        String[] args = line.substring(ROOT.length()).replaceFirst("^\\s+", "").split("\\s+", -1);
+        String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
+        List<String> matching = new ArrayList<String>();
+        for (String option : options(args)) {
+            if (option.toLowerCase(Locale.ROOT).startsWith(typed)) {
+                matching.add(option);
+            }
+        }
+        return matching.toArray(new String[0]);
+    }
+
+    /** Hands a chat screen its completions at the end of the tick: it asks from the middle of handling the Tab key. */
+    public static void answerTab(final ChatScreen screen, final String[] suggestions) {
+        Overflight175.runLater(new Runnable() {
+            @Override
+            public void run() {
+                if (MinecraftClient.getInstance().currentScreen == screen) {
+                    screen.setSuggestions(suggestions);
+                }
+            }
+        });
+    }
+
+    private static String[] options(String[] args) {
+        if (args.length == 1) {
+            return new String[] {"status", "list", "probe", "spawn", "clear", "types", "get", "set", "preset", "config"};
+        }
+        if (args.length == 2 && "set".equals(args[0])) {
+            return ConfigOptions.TYPES.keySet().toArray(new String[0]);
+        }
+        if (args.length == 3 && "set".equals(args[0]) && ConfigOptions.TYPES.get(args[1]) == Boolean.class) {
+            return new String[] {"true", "false"};
+        }
+        if (args.length == 2 && "preset".equals(args[0])) {
+            return new String[] {"realistic", "fancy", "chemtrail", "custom"};
+        }
+        if (args.length == 2 && "spawn".equals(args[0])) {
+            return typeIds();
+        }
+        if (args.length == 4 && "spawn".equals(args[0])) {
+            return new String[] {"smoking", "burning"};
+        }
+        return new String[0];
+    }
+
+    /** Adds /overflight to the commands a server offered for the start of a line, if it fits there. */
+    public static String[] addRoot(String line, String[] offered) {
+        if (!line.startsWith("/") || !ROOT.startsWith(line)) {
+            return offered;
+        }
+        List<String> all = new ArrayList<String>(java.util.Arrays.asList(offered));
+        if (!all.contains(ROOT)) {
+            all.add(ROOT);
+        }
+        return all.toArray(new String[0]);
     }
 
     static void execute(String[] args) {
@@ -97,7 +165,12 @@ public final class OverflightCommand {
                 break;
             case "config":
                 // The chat screen closes right after sending the line, so the settings open on the next tick.
-                Overflight175.openLater(new ConfigScreen(null));
+                Overflight175.runLater(new Runnable() {
+                    @Override
+                    public void run() {
+                        MinecraftClient.getInstance().setScreen(new ConfigScreen(null));
+                    }
+                });
                 break;
             default:
                 throw new UsageException(USAGE);
