@@ -57,6 +57,11 @@ public final class TrailPuffBuilder {
     private final float[] v1 = new float[3];
     private final float[] v2 = new float[3];
     private final float[] v3 = new float[3];
+    /** Noise read along the trail: density in three octaves, and each puff's strength. */
+    private final Noise.Track[] octaves = {new Noise.Track(), new Noise.Track(), new Noise.Track()};
+    private final Noise.Track[] strengths = {new Noise.Track(), new Noise.Track()};
+    /** For the trail being drawn; see {@link Scattering#sideways}. */
+    private double sideways;
 
     /**
      * How far one side of the trail has spread, 0 to 1.
@@ -89,6 +94,7 @@ public final class TrailPuffBuilder {
         double sideZ = Math.sin(heading) * sideSign;
 
         double soot = trail.sootFraction;
+        sideways = Scattering.sideways(soot);
         float red = (float) ((1.0 - 0.86 * soot) * tintR);
         float green = (float) ((1.0 - 0.87 * soot) * tintG);
         float blue = (float) ((1.0 - 0.88 * soot) * tintB);
@@ -109,24 +115,6 @@ public final class TrailPuffBuilder {
         double emitTime = Math.floor(newest / BASE_STEP_S) * BASE_STEP_S;
         int segment = 0;
 
-        // The young end draws nothing and walks the finest grid, so most of
-        // the time went on steps that could not produce a sprite. Jump over it
-        // to the grid line at its far end, where the walk would have arrived.
-        int young = 0;
-        double widest = 0.0;
-        while (young < points.size() && spread(points.get(young).age, points.get(young).life) <= SPREAD_MIN) {
-            widest = Math.max(widest, points.get(young).halfWidth);
-            young++;
-        }
-        // Only while the grid stays at its finest, or the walk would not land
-        // on the same lines.
-        if (young >= 2 && SPACING * widest / speed / BASE_STEP_S < 2.0) {
-            double edge = Math.floor(points.get(young - 1).emitTime / BASE_STEP_S) * BASE_STEP_S;
-            if (edge < emitTime) {
-                emitTime = edge;
-            }
-        }
-
         int judged = -1;
         boolean bare = false;
         while (emitTime > oldest) {
@@ -140,31 +128,22 @@ public final class TrailPuffBuilder {
                 bare = bare(newer, older, camX, camY, camZ, settings);
             }
             if (bare) {
-                // Nothing here to draw; walk on by the same steps, so that the
+                // Nothing here to draw; walk on along the same lines, so that the
                 // grid beyond does not depend on where the camera is looking.
-                int coarse = level(newer.halfWidth, speed);
-                if (coarse == level(older.halfWidth, speed) && emitTime > older.emitTime) {
-                    // The step is the same all the way: straight to the first
-                    // line at or past the end.
-                    double step = BASE_STEP_S * (1L << coarse);
-                    emitTime = Math.floor(older.emitTime / step) * step;
-                } else {
-                    emitTime = stepBack(emitTime,
-                            level(halfWidth(newer, older, emitTime), speed));
-                }
+                emitTime = skip(newer, older, emitTime, speed);
                 continue;
             }
             interpolate(newer, older, emitTime, at);
+            double spacing = SPACING * at.halfWidth / speed / BASE_STEP_S;
 
             // The cheap tests first: opacity is a field, spread is two smoothsteps.
             double spread = at.opacity > FAINT ? spread(at.age, at.life) : 0.0;
             if (spread > SPREAD_MIN
-                    && inView(at.x, at.y, at.z, at.halfWidth * 3.5, camX, camY, camZ,
-                            projection, settings)) {
+                    && SkyProjection.inView(at.x, at.y, at.z, at.halfWidth * 3.5,
+                            camX, camY, camZ, settings)) {
                 long index = Math.round(emitTime / BASE_STEP_S);
                 int rank = index == 0 ? 63 : Long.numberOfTrailingZeros(index);
                 // Leaving the grid: fade over a whole level of spreading.
-                double spacing = SPACING * at.halfWidth / speed / BASE_STEP_S;
                 // The logarithm only where it can make a difference.
                 double presence = rank > Math.getExponent(spacing) ? 1.0
                         : 1.0 - smoothstep(rank, rank + 1.0, spacing <= 1.0 ? 0.0 : log2(spacing));
@@ -175,19 +154,23 @@ public final class TrailPuffBuilder {
                 }
             }
 
-            emitTime = stepBack(emitTime, level(at.halfWidth, speed));
+            emitTime = stepBack(emitTime, level(spacing));
         }
     }
 
     /** How many times over the grid has doubled its step where the trail is this wide. */
-    private static int level(double halfWidth, double speed) {
-        double spacing = SPACING * halfWidth / speed / BASE_STEP_S;
+    static int level(double halfWidth, double speed) {
+        return level(SPACING * halfWidth / speed / BASE_STEP_S);
+    }
+
+    /** The same from the spacing wanted, in steps of the finest grid. */
+    private static int level(double spacing) {
         // The binary exponent is the whole part of the logarithm.
         return spacing >= 2.0 ? Math.min(Math.getExponent(spacing), 40) : 0;
     }
 
     /** The next line of the grid back from one, at a given level. */
-    private static double stepBack(double emitTime, int level) {
+    static double stepBack(double emitTime, int level) {
         if (level == 0) {
             // Every coarser step is an exact multiple of the finest grid.
             return emitTime - BASE_STEP_S;
@@ -195,6 +178,31 @@ public final class TrailPuffBuilder {
         double step = BASE_STEP_S * (1L << level);
         double next = Math.floor(emitTime / step) * step;
         return next < emitTime ? next : next - step;
+    }
+
+    /**
+     * As far back as one stride can go between two samples and still arrive
+     * where single steps would have: to the first line at or past the older
+     * sample, or to where the trail widens or narrows into another level.
+     */
+    static double skip(TrailPoint newer, TrailPoint older, double emitTime, double speed) {
+        int level = level(halfWidth(newer, older, emitTime), speed);
+        int last = level(older.halfWidth, speed);
+        double step = BASE_STEP_S * (1L << level);
+        if (level == last) {
+            // The width only ever goes one way between two samples.
+            return emitTime > older.emitTime
+                    ? Math.floor(older.emitTime / step) * step : stepBack(emitTime, level);
+        }
+        double edge = BASE_STEP_S * (1L << Math.max(level, Math.min(last, level + 1))) * speed / SPACING;
+        double crossing = newer.emitTime - (newer.emitTime - older.emitTime)
+                * (edge - newer.halfWidth) / (older.halfWidth - newer.halfWidth);
+        // Two lines short of it, and the rest by single steps: the crossing is
+        // only as exact as the arithmetic.
+        double line = (Math.floor(crossing / step) + 2.0) * step;
+        boolean ahead = line < emitTime && line > older.emitTime
+                && level(halfWidth(newer, older, line), speed) == level;
+        return stepBack(ahead ? line : emitTime, level);
     }
 
     /** Whether a piece of trail has no sprite to show: too faint, too young or off screen. */
@@ -217,7 +225,7 @@ public final class TrailPuffBuilder {
 
         // Uneven along its length, always; and as it dissolves the thin
         // stretches go first, leaving gaps with remnants hanging between them.
-        double density = 0.55 + 0.45 * (0.5 + 0.5 * fbm(at.emitTime / 36.0, 17.0));
+        double density = 0.55 + 0.45 * (0.5 + 0.5 * fbm(at.emitTime / 36.0, 17.0, octaves));
         double dissolve = smoothstep(0.55, 1.0, at.life);
         density = clamp01((density - 0.85 * dissolve) / Math.max(1.0 - 0.85 * dissolve, 0.05));
         double base = at.opacity * density * presence;
@@ -229,6 +237,12 @@ public final class TrailPuffBuilder {
         // little, each lying at its own angle between the trail and the side.
         int count = spread > 0.4 ? 2 : 1;
         for (int k = 0; k < count; k++) {
+            double strength = 0.3 + 1.2 * Math.max(0.0,
+                    strengths[k].signed(at.emitTime / 3.6 + k * 13.1));
+            float alpha = (float) (base * 0.9 * spread * strength);
+            if (alpha <= FAINT) {
+                continue;
+            }
             double q = hash(index, seed, 30 + k);
             double reach = spread * hw * (0.6 + 1.4 * q);
             double along = (hash(index, seed, 40 + k) - 0.5) * reach * 0.8;
@@ -239,11 +253,11 @@ public final class TrailPuffBuilder {
 
             double size = (hw * 0.45 + reach * 0.35) * (0.35 + 0.5 * hash(index, seed, 45 + k));
             double angle = 0.25 + 0.4 * hash(index, seed, 50 + k);
-            double axisX = forwardX * Math.cos(angle) + sideX * Math.sin(angle);
-            double axisZ = forwardZ * Math.cos(angle) + sideZ * Math.sin(angle);
-            double strength = 0.3 + 1.2 * Math.max(0.0,
-                    Noise.signed(at.emitTime / 3.6 + k * 13.1));
-            float alpha = (float) (base * 0.9 * spread * strength);
+            // Always a sharp angle, so its sine is positive.
+            double cos = Math.cos(angle);
+            double sin = Math.sqrt(1.0 - cos * cos);
+            double axisX = forwardX * cos + sideX * sin;
+            double axisZ = forwardZ * cos + sideZ * sin;
             int variant = (int) (hash(index, seed, 55 + k) * STREAK);
 
             sprite(cx, cy, cz, axisX, 0.0, axisZ, size * (1.6 + q), size * (0.5 + 0.4 * q),
@@ -260,8 +274,10 @@ public final class TrailPuffBuilder {
             for (int k = 0; k < fibres; k++) {
                 double along = (hash(index, seed, 83 + k) - 0.5) * hw * 0.6;
                 double tilt = (hash(index, seed, 90 + k) - 0.5) * 0.7;
-                double axisX = sideX * Math.cos(tilt) + forwardX * Math.sin(tilt);
-                double axisZ = sideZ * Math.cos(tilt) + forwardZ * Math.sin(tilt);
+                double cos = Math.cos(tilt);
+                double sin = Math.sin(tilt);
+                double axisX = sideX * cos + forwardX * sin;
+                double axisZ = sideZ * cos + forwardZ * sin;
                 double reach = band * (0.5 + 0.5 * hash(index, seed, 95 + k));
                 double length = reach * 0.5;
                 double width = Math.max(hw * 0.04, 12.0);
@@ -290,9 +306,10 @@ public final class TrailPuffBuilder {
             float strength = (float) (base * 0.35 * spread);
             for (int piece = 0; piece < 2; piece++) {
                 double angle = lean - 0.35 * piece;
-                double dirX = -forwardX * Math.cos(angle) + sideX * 0.25;
+                double cos = Math.cos(angle);
+                double dirX = -forwardX * cos + sideX * 0.25;
                 double dirY = -Math.sin(angle);
-                double dirZ = -forwardZ * Math.cos(angle) + sideZ * 0.25;
+                double dirZ = -forwardZ * cos + sideZ * 0.25;
                 double norm = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
                 dirX /= norm;
                 dirY /= norm;
@@ -482,8 +499,8 @@ public final class TrailPuffBuilder {
                 double presence = 1.0 - smoothstep(rank, rank + 1.0, level);
                 // A few sprites left out altogether: the tube is ragged, with gaps.
                 boolean gap = hash(index, seed, 100) < 0.08;
-                if (presence > 0.01 && !gap && inView(at.x, at.y, at.z, 2.0 * wavelength + at.halfWidth,
-                        camX, camY, camZ, projection, settings)) {
+                if (presence > 0.01 && !gap && SkyProjection.inView(at.x, at.y, at.z,
+                        2.0 * wavelength + at.halfWidth, camX, camY, camZ, settings)) {
                     coilPoint(trail, at, emitTime, coil, wavelength, turnSign, sideSign,
                             forwardX, forwardZ, sideX, sideZ, a);
                     // Along the curve, measured rather than worked out, since
@@ -544,25 +561,21 @@ public final class TrailPuffBuilder {
             return;
         }
         double distance = projection.project(cx, cy, cz, camX, camY, camZ, centre);
-        if (distance < 1.0) {
+        double size = Math.max(halfLength, halfWidth);
+        if (distance < 1.0 || size < MIN_ANGULAR_HALF_SIZE * distance) {
+            return;
+        }
+        double perRadius = 1.0 / projection.shellRadius;
+        double viewX = centre[0] * perRadius;
+        double viewY = centre[1] * perRadius;
+        double viewZ = centre[2] * perRadius;
+        if (viewX * settings.viewX + viewY * settings.viewY + viewZ * settings.viewZ
+                < settings.viewCos - size / distance) {
             return;
         }
         double scale = projection.scaleFor(distance);
-        double reach = Math.max(halfLength, halfWidth) * scale;
-        if (reach < MIN_ANGULAR_HALF_SIZE * projection.shellRadius) {
-            return;
-        }
-        double toward = (centre[0] * settings.viewX + centre[1] * settings.viewY
-                + centre[2] * settings.viewZ) / projection.shellRadius;
-        if (toward < settings.viewCos - reach / projection.shellRadius) {
-            return;
-        }
 
-        double viewX = centre[0] / projection.shellRadius;
-        double viewY = centre[1] / projection.shellRadius;
-        double viewZ = centre[2] / projection.shellRadius;
-
-        double scatter = Scattering.brightness(viewX * sunX + viewY * sunY + viewZ * sunZ, soot);
+        double scatter = Scattering.brightness(viewX * sunX + viewY * sunY + viewZ * sunZ, soot, sideways);
         double glow = scatter * illumination;
         float cap = settings.alphaCap == settings.alphaCap ? (float) settings.alphaCap : 0.0f;
         float shown = Math.min(cap, clamp01f((float) (alpha * glow * SkyProjection.haze(distance))));
@@ -603,9 +616,10 @@ public final class TrailPuffBuilder {
             axZ = b[2] - a[2];
             axLen = Math.sqrt(axX * axX + axY * axY + axZ * axZ);
         }
-        axX /= axLen;
-        axY /= axLen;
-        axZ /= axLen;
+        double perLength = 1.0 / axLen;
+        axX *= perLength;
+        axY *= perLength;
+        axZ *= perLength;
 
         double sideX = axY * viewZ - axZ * viewY;
         double sideY = axZ * viewX - axX * viewZ;
@@ -633,31 +647,17 @@ public final class TrailPuffBuilder {
                 red * shade, green * shade, blue * shade, shown, shown);
     }
 
-    /**
-     * Whether anything within {@code radius} metres of a point could be on
-     * screen. Most of the sky is not, and building sprites for it is most of
-     * the cost.
-     */
-    private boolean inView(double x, double y, double z, double radius,
-                           double camX, double camY, double camZ,
-                           SkyProjection projection, TrailSettings settings) {
-        double distance = projection.project(x, y, z, camX, camY, camZ, centre);
-        if (distance < 1.0) {
-            return true;
-        }
-        double toward = (centre[0] * settings.viewX + centre[1] * settings.viewY
-                + centre[2] * settings.viewZ) / projection.shellRadius;
-        return toward >= settings.viewCos - radius / distance;
-    }
-
     /** The half-width alone, exactly as {@link #interpolate} gives it. */
-    private static double halfWidth(TrailPoint newer, TrailPoint older, double emitTime) {
+    static double halfWidth(TrailPoint newer, TrailPoint older, double emitTime) {
         double span = newer.emitTime - older.emitTime;
         double t = span > 0.0 ? (newer.emitTime - emitTime) / span : 0.0;
         return lerp(newer.halfWidth, older.halfWidth, t);
     }
 
-    /** The trail between two samples, at a moment of emission between theirs. */
+    /**
+     * The trail between two samples, at a moment of emission between theirs: as
+     * much of it as a sprite needs.
+     */
     private static void interpolate(TrailPoint newer, TrailPoint older, double emitTime,
                                     TrailPoint into) {
         double span = newer.emitTime - older.emitTime;
@@ -669,14 +669,12 @@ public final class TrailPuffBuilder {
         into.age = lerp(newer.age, older.age, t);
         into.halfWidth = lerp(newer.halfWidth, older.halfWidth, t);
         into.opacity = lerp(newer.opacity, older.opacity, t);
-        into.breakup = lerp(newer.breakup, older.breakup, t);
         into.life = lerp(newer.life, older.life, t);
-        into.tailFade = lerp(newer.tailFade, older.tailFade, t);
     }
 
-    private static double fbm(double x, double phase) {
-        return 0.6 * Noise.signed(x + phase) + 0.3 * Noise.signed(x * 2.3 + phase + 5.7)
-                + 0.1 * Noise.signed(x * 5.1 + phase + 11.3);
+    private static double fbm(double x, double phase, Noise.Track[] octaves) {
+        return 0.6 * octaves[0].signed(x + phase) + 0.3 * octaves[1].signed(x * 2.3 + phase + 5.7)
+                + 0.1 * octaves[2].signed(x * 5.1 + phase + 11.3);
     }
 
     /** 0 to 1, fixed for a sprite: which one, on which flight, which property. */
@@ -713,8 +711,14 @@ public final class TrailPuffBuilder {
     }
 
     private static double smoothstep(double edge0, double edge1, double x) {
+        // Flat on either side, which is where most readings fall.
+        if (x <= edge0) {
+            return 0.0;
+        }
+        if (x >= edge1) {
+            return 1.0;
+        }
         double t = (x - edge0) / (edge1 - edge0);
-        t = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
         return t * t * (3.0 - 2.0 * t);
     }
 }

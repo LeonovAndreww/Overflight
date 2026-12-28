@@ -177,4 +177,39 @@ class TrailPuffBuilderTest {
         builder.build(trail, 0, 64, 0, 0.3, 0.8, 0.5, 1.0, 1.0, 1.0, 1.0,
                 projection, settings, new MeshBuffer());
     }
+
+    @Test
+    @DisplayName("striding over a bare stretch arrives where single steps would")
+    void stridesLandOnTheSameLine() {
+        java.util.Random random = new java.util.Random(11L);
+        int strides = 0;
+        int steps = 0;
+        for (int round = 0; round < 20000; round++) {
+            TrailPoint newer = new TrailPoint();
+            TrailPoint older = new TrailPoint();
+            newer.emitTime = random.nextDouble() * 1.0e6 - 1000.0;
+            older.emitTime = newer.emitTime - Math.pow(2.0, random.nextInt(9)) * (0.2 + random.nextDouble());
+            newer.halfWidth = 5.0 + Math.pow(random.nextDouble(), 2.0) * 4000.0;
+            older.halfWidth = random.nextInt(5) == 0 ? newer.halfWidth
+                    : Math.max(5.0, newer.halfWidth * (0.3 + 1.5 * random.nextDouble()));
+            double speed = 40.0 + random.nextDouble() * 300.0;
+            double first = Math.floor(newer.emitTime / 0.5) * 0.5;
+
+            double stepped = first;
+            while (stepped > older.emitTime) {
+                stepped = TrailPuffBuilder.stepBack(stepped, TrailPuffBuilder.level(
+                        TrailPuffBuilder.halfWidth(newer, older, stepped), speed));
+                steps++;
+            }
+            double strode = first;
+            while (strode > older.emitTime) {
+                double next = TrailPuffBuilder.skip(newer, older, strode, speed);
+                assertTrue(next < strode, "no progress in round " + round);
+                strode = next;
+                strides++;
+            }
+            assertEquals(stepped, strode, "round " + round);
+        }
+        assertTrue(strides < steps / 4, strides + " strides for " + steps + " steps");
+    }
 }

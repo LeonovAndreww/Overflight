@@ -164,6 +164,9 @@ Trails behind the camera and off to the sides are no longer built or drawn, and
 parts that have already gone are passed over. With a full sky, putting it
 together takes about a third less time and what is on screen looks the same.
 
+The soft sprites of old trails take about a quarter less time to work out, and
+look the same.
+
 ### Fixes
 
 - Flights you placed by hand with `/overflight spawn` are forgotten when you

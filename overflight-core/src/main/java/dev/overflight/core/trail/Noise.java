@@ -32,6 +32,38 @@ public final class Noise {
         return value(x) * 2.0 - 1.0;
     }
 
+    /**
+     * The same noise for a run of nearby readings, as along a trail. Keeps the
+     * two ends of the cell it last read, which is most of the work.
+     */
+    public static final class Track {
+        private long cell;
+        private double a = hashToUnit(0L);
+        private double b = hashToUnit(1L);
+
+        /** Exactly {@link Noise#value}. */
+        public double value(double x) {
+            if (Double.isNaN(x) || Double.isInfinite(x)) {
+                return 0.5;
+            }
+            double floor = Math.floor(x);
+            long at = (long) floor;
+            if (at != cell) {
+                cell = at;
+                a = hashToUnit(at);
+                b = hashToUnit(at + 1);
+            }
+            double t = x - floor;
+            double smooth = t * t * (3.0 - 2.0 * t);
+            return a + (b - a) * smooth;
+        }
+
+        /** Exactly {@link Noise#signed}. */
+        public double signed(double x) {
+            return value(x) * 2.0 - 1.0;
+        }
+    }
+
     private static double hashToUnit(long value) {
         long h = value * 0x9E3779B97F4A7C15L;
         h = (h ^ (h >>> 30)) * 0xBF58476D1CE4E5B9L;

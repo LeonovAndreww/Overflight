@@ -17,6 +17,8 @@ import dev.overflight.core.trail.TrailSettings;
 public final class SkyProjection {
     /** Mean radius of the Earth, for the curvature of the sky. */
     private static final double EARTH_RADIUS_M = 6371000.0;
+    /** How far the planet drops away below level, per square metre of distance squared. */
+    private static final double DROP = 1.0 / (2.0 * EARTH_RADIUS_M);
 
     public final double shellRadius;
 
@@ -39,7 +41,7 @@ public final class SkyProjection {
         // sixth of a cruising altitude. That is what bends a long trail into
         // a slight arc and draws its far end down towards the horizon; on a
         // flat world it would run off straight to a vanishing point instead.
-        double dy = py - camY - (dx * dx + dz * dz) / (2.0 * EARTH_RADIUS_M);
+        double dy = py - camY - (dx * dx + dz * dz) * DROP;
         double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (distance < 1.0e-6) {
             out[0] = 0.0;
@@ -69,7 +71,7 @@ public final class SkyProjection {
         double dx = p0.x + hx - camX;
         double dz = p0.z + hz - camZ;
         double level = dx * dx + dz * dz;
-        double dy = p0.y + hy - camY - level / (2.0 * EARTH_RADIUS_M);
+        double dy = p0.y + hy - camY - level * DROP;
         double distance = Math.sqrt(level + dy * dy);
 
         // A ball round the middle that holds all of it. Bending the flat world
@@ -84,6 +86,21 @@ public final class SkyProjection {
         double toward = dx * settings.viewX + dy * settings.viewY + dz * settings.viewZ;
         return distance - ball > 1.0
                 && toward + ball * (1.0 + Math.abs(settings.viewCos)) < settings.viewCos * distance;
+    }
+
+    /**
+     * Whether anything within {@code reach} metres of a point could be on
+     * screen. Most of the sky is not, and building it is most of the cost.
+     */
+    static boolean inView(double px, double py, double pz, double reach,
+                          double camX, double camY, double camZ, TrailSettings settings) {
+        double dx = px - camX;
+        double dz = pz - camZ;
+        double level = dx * dx + dz * dz;
+        double dy = py - camY - level * DROP;
+        double distance = Math.sqrt(level + dy * dy);
+        return distance < 1.0 || dx * settings.viewX + dy * settings.viewY + dz * settings.viewZ
+                >= settings.viewCos * distance - reach;
     }
 
     /**

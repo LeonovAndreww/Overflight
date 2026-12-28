@@ -94,6 +94,7 @@ public final class TrailMeshBuilder {
 
         int ribbons = Math.max(1, trail.ribbonCount);
         double soot = trail.sootFraction;
+        double sideways = Scattering.sideways(soot);
         // Ice takes the colour of whatever is lighting it; soot stays dark
         // whatever falls on it.
         float red = (float) ((1.0 - 0.86 * soot) * tintR);
@@ -199,9 +200,10 @@ public final class TrailMeshBuilder {
                 if (axLen < 1.0e-4) {
                     continue;
                 }
-                axX /= axLen;
-                axY /= axLen;
-                axZ /= axLen;
+                double perAxis = 1.0 / axLen;
+                axX *= perAxis;
+                axY *= perAxis;
+                axZ *= perAxis;
 
                 // Face the camera: the ribbon widens along the axis crossed with
                 // the direction we are looking.
@@ -212,9 +214,10 @@ public final class TrailMeshBuilder {
                 if (midLen < 1.0e-4) {
                     continue;
                 }
-                double viewX = midX / midLen;
-                double viewY = midY / midLen;
-                double viewZ = midZ / midLen;
+                double perMid = 1.0 / midLen;
+                double viewX = midX * perMid;
+                double viewY = midY * perMid;
+                double viewZ = midZ * perMid;
 
                 double sideX = axY * viewZ - axZ * viewY;
                 double sideY = axZ * viewX - axX * viewZ;
@@ -223,12 +226,13 @@ public final class TrailMeshBuilder {
                 if (sideLen < 1.0e-4) {
                     continue;
                 }
-                sideX /= sideLen;
-                sideY /= sideLen;
-                sideZ /= sideLen;
+                double perSide = 1.0 / sideLen;
+                sideX *= perSide;
+                sideY *= perSide;
+                sideZ *= perSide;
 
                 double scatter = Scattering.brightness(
-                        viewX * sunX + viewY * sunY + viewZ * sunZ, soot);
+                        viewX * sunX + viewY * sunY + viewZ * sunZ, soot, sideways);
                 double glow = scatter * illumination;
                 float shade = (float) Scattering.shade(scatter);
                 // Overlapping strands would otherwise pile up into something
@@ -431,8 +435,14 @@ public final class TrailMeshBuilder {
     }
 
     private static double smoothstep(double edge0, double edge1, double x) {
+        // Flat on either side, which is where most readings fall.
+        if (x <= edge0) {
+            return 0.0;
+        }
+        if (x >= edge1) {
+            return 1.0;
+        }
         double t = (x - edge0) / (edge1 - edge0);
-        t = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
         return t * t * (3.0 - 2.0 * t);
     }
 

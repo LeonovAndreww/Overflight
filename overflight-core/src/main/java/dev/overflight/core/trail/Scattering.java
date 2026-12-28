@@ -24,12 +24,21 @@ public final class Scattering {
      * @param soot       0 for a clean ice trail, 1 for black smoke
      */
     public static double brightness(double cosViewSun, double soot) {
-        double g = ICE_ASYMMETRY * (1.0 - soot) + SOOT_ASYMMETRY * soot;
-        double phase = henyeyGreenstein(cosViewSun, g);
-        // Referenced against side scattering, so a trail across the sky reads as
-        // 1.0 and only the ones near the sun climb above it.
-        double sideways = henyeyGreenstein(0.0, g);
-        double boost = phase / sideways;
+        return brightness(cosViewSun, soot, sideways(soot));
+    }
+
+    /**
+     * What brightness is measured against: light scattered square to the sun, so
+     * a trail across the sky reads as 1.0 and only the ones near the sun climb
+     * above it. The same all along a trail.
+     */
+    public static double sideways(double soot) {
+        return falloff(0.0, asymmetry(soot));
+    }
+
+    /** As above, with {@link #sideways} worked out beforehand. */
+    public static double brightness(double cosViewSun, double soot, double sideways) {
+        double boost = sideways / falloff(cosViewSun, asymmetry(soot));
 
         // Soot absorbs rather than glows, so it barely brightens whatever the angle.
         double ceiling = 4.0 * (1.0 - soot) + 1.2 * soot;
@@ -49,10 +58,17 @@ public final class Scattering {
         return 0.76 + 0.24 * t * t * (3.0 - 2.0 * t);
     }
 
-    private static double henyeyGreenstein(double cosTheta, double g) {
-        double gg = g * g;
-        double denom = 1.0 + gg - 2.0 * g * cosTheta;
-        return (1.0 - gg) / (4.0 * Math.PI * denom * Math.sqrt(denom));
+    private static double asymmetry(double soot) {
+        return ICE_ASYMMETRY * (1.0 - soot) + SOOT_ASYMMETRY * soot;
+    }
+
+    /**
+     * What the Henyey-Greenstein phase function divides by. Its other factors do
+     * not depend on the angle, and cancel out of the comparison above.
+     */
+    private static double falloff(double cosTheta, double g) {
+        double denom = 1.0 + g * g - 2.0 * g * cosTheta;
+        return denom * Math.sqrt(denom);
     }
 
     private static double clamp(double v, double min, double max) {

@@ -39,4 +39,19 @@ class NoiseTest {
         assertEquals(0.5, Noise.value(Double.POSITIVE_INFINITY));
         assertEquals(0.0, Noise.signed(Double.NEGATIVE_INFINITY));
     }
+
+    @Test
+    void trackReadsTheSameNoise() {
+        java.util.Random random = new java.util.Random(3L);
+        Noise.Track track = new Noise.Track();
+        double x = -40.0;
+        for (int i = 0; i < 5000; i++) {
+            // Mostly small steps, as along a trail, with a jump now and then.
+            x += random.nextInt(50) == 0 ? (random.nextDouble() - 0.5) * 1.0e6 : random.nextDouble() - 0.4;
+            assertEquals(Noise.value(x), track.value(x));
+            assertEquals(Noise.signed(x), track.signed(x));
+        }
+        assertEquals(0.5, track.value(Double.NaN));
+        assertEquals(Noise.value(0.25), new Noise.Track().value(0.25));
+    }
 }
