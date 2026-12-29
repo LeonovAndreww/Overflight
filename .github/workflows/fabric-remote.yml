@@ -7,7 +7,7 @@ name: fabric-remote
 # at JOIN. A command given with "/airspace ... run" is checked on the server first. Every Fabric
 # version is here, since most of them are run in a real installation nowhere else. Look at the shots
 # too, and at time 18000, when the trails are faint; in rain only the smoking aircraft may be there, since it
-# is sent in below the cloud. Manual, or by pushing a branch under ci/ (a
+# is sent in below the cloud. With a shader pack chosen, Iris and Sodium are added and the pack draws the sky. Manual, or by pushing a branch under ci/ (a
 # workflow file new on a branch cannot be dispatched until it reaches main).
 on:
   push:
@@ -20,6 +20,9 @@ on:
       weather:
         description: 'clear or rain'
         default: 'clear'
+      shaderpack:
+        description: 'Iris with a shader pack: none, complementary (Reimagined), unbound, bsl'
+        default: 'none'
 
 permissions:
   contents: read
@@ -27,6 +30,7 @@ permissions:
 env:
   OVERFLIGHT_TIME: ${{ github.event.inputs.time || '6000' }}
   OVERFLIGHT_WEATHER: ${{ github.event.inputs.weather || 'clear' }}
+  OVERFLIGHT_SHADERPACK: ${{ github.event.inputs.shaderpack || 'none' }}
 
 jobs:
   fabric-remote:
@@ -43,45 +47,65 @@ jobs:
             java: '17'
             loader: '0.16.14'
             fapi: '0.42.0+1.16'
+            iris: '1.4.5+1.16.5'
+            sodium: 'mc1.16.5-0.2.0'
           - mc: '1.17.1'
             flags: join
             java: '17'
             loader: '0.16.14'
             fapi: '0.46.1+1.17'
+            iris: '1.17.x-v1.2.7'
+            sodium: 'mc1.17.1-0.3.4'
           - mc: '1.18.2'
             flags: join
             java: '17'
             loader: '0.16.14'
             fapi: '0.77.0+1.18.2'
+            iris: '1.6.11+1.18.2'
+            sodium: 'mc1.18.2-0.4.1'
           - mc: '1.19.4'
             java: '17'
             loader: '0.16.14'
             fapi: '0.87.2+1.19.4'
+            iris: '1.6.11+1.19.4'
+            sodium: 'mc1.19.4-0.4.10'
           - mc: '1.20.1'
             java: '17'
             loader: '0.16.14'
             fapi: '0.92.12+1.20.1'
+            iris: '1.7.6+1.20.1'
+            sodium: 'mc1.20.1-0.5.13-fabric'
           - mc: '1.21.1'
             java: '21'
             loader: '0.16.14'
             fapi: '0.116.18+1.21.1'
+            iris: '1.8.14-beta.1+1.21.1-fabric'
+            sodium: 'mc1.21.1-0.8.13-fabric'
           - mc: '1.21.11'
             java: '21'
             loader: '0.17.3'
             fapi: '0.141.6+1.21.11'
+            iris: '1.10.8+1.21.11-fabric'
+            sodium: 'mc1.21.11-0.8.14-fabric'
           - mc: '26.1.2'
             backend: '26.1'
             java: '25'
             loader: '0.19.5'
             fapi: '0.155.3+26.1.2'
+            iris: '1.11.4+26.1-fabric'
+            sodium: 'mc26.1.2-0.9.2-fabric'
           - mc: '26.2'
             java: '25'
             loader: '0.19.5'
             fapi: '0.159.0+26.2'
+            iris: '1.11.4+26.2-fabric'
+            sodium: 'mc26.2-0.9.2-fabric'
           - mc: '26.3'
             java: '25'
             loader: '0.19.5'
             fapi: '0.162.0+26.3'
+            iris: '1.12.3+26.3-fabric'
+            sodium: 'mc26.3-0.9.3-fabric'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -121,6 +145,33 @@ jobs:
           world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
           echo "$world_time ${{ matrix.flags }}" > ~/.minecraft/overflight-autoshot
           ls -l srv/mods ~/.minecraft/mods
+      - name: Add Iris and the shader pack
+        if: env.OVERFLIGHT_SHADERPACK != 'none'
+        run: |
+          shaderpack=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" shaderpack "$OVERFLIGHT_SHADERPACK")
+          case "$shaderpack" in
+            complementary) url=https://cdn.modrinth.com/data/HVnmMxH1/versions/fokAwHpM/ComplementaryReimagined_r5.10.1.zip ;;
+            unbound) url=https://cdn.modrinth.com/data/R6NEzAwj/versions/6R8q1g3h/ComplementaryUnbound_r5.10.1.zip ;;
+            bsl) url=https://cdn.modrinth.com/data/Q1vvjJYV/versions/7va59jcf/BSL_v10.1.10.zip ;;
+            *) echo "No Fabric run with $shaderpack" >&2; exit 2 ;;
+          esac
+          # The last BSL that compiles in the Iris of 1.16.5.
+          if [ "$shaderpack ${{ matrix.mc }}" = "bsl 1.16.5" ]; then
+            url=https://cdn.modrinth.com/data/Q1vvjJYV/versions/3WGx0wKu/BSL_v10.1.zip
+          fi
+          cd ~/.minecraft
+          mkdir -p shaderpacks config
+          pack=${url##*/}
+          curl -fsSL -o "shaderpacks/$pack" "$url"
+          printf 'shaderPack=%s\nenableShaders=true\ndisableUpdateMessage=true\n' "$pack" > config/iris.properties
+          for mod in "iris ${{ matrix.iris }}" "sodium ${{ matrix.sodium }}"; do
+            read -r name version <<< "$mod"
+            version="${version//+/%2B}"
+            curl -fsSL -o "mods/$name.jar" "https://api.modrinth.com/maven/maven/modrinth/$name/$version/$name-$version.jar"
+          done
+          # Drawn in software: a short view keeps a frame to seconds.
+          echo "renderDistance:6" >> options.txt
+          ls -l mods shaderpacks
       - name: Start server
         run: |
           jh=JAVA_HOME_${{ matrix.java }}_X64
@@ -157,9 +208,12 @@ jobs:
         run: |
           cp ~/.minecraft/logs/latest.log latest.log || true
           mkdir -p shots; cp ~/.minecraft/screenshots/* shots/ || true
-          grep -n -E "Airspace request received|Autoshot|Sky hook seen|Sky quads" latest.log || true
+          grep -n -E "Airspace request received|Autoshot|Sky hook seen|Sky quads|Shader pack in use|Failed to create shader" latest.log || true
           grep -n -E "Replayed|joined the game|airspace" server.log || true
           grep -q "Sky hook seen: true" latest.log
+          # A pack that does not compile leaves the plain game on the shots.
+          if [ "$OVERFLIGHT_SHADERPACK" = none ]; then pack=false; else pack=true; fi
+          grep -q "Shader pack in use: $pack" latest.log
           # Counted before both shots drawn with the sky; a zero is an empty sky.
           [ "$(grep -cE "Sky quads: [1-9]" latest.log)" = 2 ]
           [ "$(ls shots/*.png | wc -l)" = 3 ]

@@ -14,7 +14,7 @@ class CiHelperTests(unittest.TestCase):
 
     def test_accepts_supported_dispatch_values(self):
         for name, value in (("time", "6000"), ("weather", "rain"), ("shaderpack", "complementary"),
-                            ("shaderpack", "true"), ("broken_pack", "false")):
+                            ("shaderpack", "true"), ("shaderpack", "unbound"), ("broken_pack", "false")):
             with self.subTest(name=name, value=value):
                 result = self.check_input(name, value)
                 self.assertEqual(result.returncode, 0)
