@@ -200,6 +200,29 @@ class IlluminationTest {
         assertEquals(1.0, out[2], 1.0e-9);
     }
 
+    @Test
+    @DisplayName("a shader pack gets the night colour brighter and the sunlit one unchanged")
+    void shadeIsLiftedForPacks() {
+        double[] sunlit = {1.0, 0.8, 0.6};
+        Illumination.liftShade(1.0, sunlit);
+        assertEquals(0.8, sunlit[1], 1.0e-12);
+        assertEquals(0.6, sunlit[2], 1.0e-12);
+
+        double[] night = {0.25, 0.26, 0.29};
+        Illumination.liftShade(0.0, night);
+        assertEquals(0.5, night[0], 1.0e-12);
+        assertTrue(night[2] > night[1] && night[1] > night[0], "still cool");
+
+        assertEquals(0.2, Illumination.nightUnderPack(0.1), 1.0e-12);
+        assertEquals(1.0, Illumination.nightUnderPack(0.7));
+
+        double[] broken = {Double.NaN, -1.0, 2.0};
+        Illumination.liftShade(Double.NaN, broken);
+        assertEquals(0.0, broken[0]);
+        assertEquals(0.0, broken[1]);
+        assertEquals(1.0, broken[2]);
+    }
+
     /** The angle the game draws the sun at, in turns past noon; the same on every version. */
     private static double gameSunTurns(double dayTime) {
         double day = dayTime / 24000.0 - 0.25;

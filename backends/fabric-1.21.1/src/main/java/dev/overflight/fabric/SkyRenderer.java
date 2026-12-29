@@ -298,6 +298,12 @@ public final class SkyRenderer {
                 % phases.length);
         double moon = phases[moonPhase];
         double nightGlow = config.trails.nightVisibility * (0.45 + 0.55 * moon);
+        double nightAlphaCap = config.trails.nightAlphaCap;
+        boolean shaderPack = ShaderPacks.inUse();
+        if (shaderPack) {
+            nightGlow = Illumination.nightUnderPack(nightGlow);
+            nightAlphaCap = Illumination.nightUnderPack(nightAlphaCap);
+        }
 
         updateShellRadius();
 
@@ -393,6 +399,9 @@ public final class SkyRenderer {
                     Illumination.effectiveElevationDegrees(sunElevationDeg, altitude);
             double sunlit = Illumination.sunlight(effectiveElevation);
             Illumination.tintFromSky(effectiveElevation, skyColours[0], skyColours[1], skyColours[2], tint);
+            if (shaderPack) {
+                Illumination.liftShade(sunlit, tint);
+            }
             double lightOnTrail = Math.max(sunlit, nightGlow) * seen;
             // A crisp trail carries far more opacity than a spread one, and at
             // night that reads as a lit strip against a dark sky rather than as
@@ -400,7 +409,7 @@ public final class SkyRenderer {
             // diffuse ones alone and takes the glare off the dense ones, which
             // scaling everything down could not do.
             trailSettings.alphaCap = seen * Illumination.alphaCap(sunlit,
-                    config.trails.nightAlphaCap, config.trails.dayAlphaCap);
+                    nightAlphaCap, config.trails.dayAlphaCap);
 
             // Scaling the sun vector by how lit the trail is flattens the
             // forward-scattering peak as the sun goes, instead of leaving trails

@@ -172,6 +172,33 @@ public final class Illumination {
     }
 
     /**
+     * Prepares the colour of the light for a shader pack.
+     *
+     * A pack brings colours to its own linear scale by a power of 1.5 to 2.2.
+     * White stays white, but the dim grey of a trail by night is taken down to
+     * nothing, and it was lost among the stars. The square root undoes that for
+     * the side in the earth's shadow; what the sun lights is left as it is.
+     *
+     * @param sunlight how much sun is on the trail; see {@link #sunlight}
+     * @param tint     the light's colour, changed in place
+     */
+    public static void liftShade(double sunlight, double[] tint) {
+        double power = 0.5 + 0.5 * clamp01(sunlight);
+        for (int i = 0; i < 3; i++) {
+            tint[i] = Math.pow(clamp01(tint[i]), power);
+        }
+    }
+
+    /**
+     * How strong a trail is by night under a shader pack, from how strong it is
+     * without one. A pack's night sky is a good deal lighter than the game's
+     * black one, and the same trail does not stand out against it.
+     */
+    public static double nightUnderPack(double plain) {
+        return clamp01(plain * 2.0);
+    }
+
+    /**
      * The most opacity a trail may carry between night and day, going over from
      * one to the other with the sunlight on it.
      */

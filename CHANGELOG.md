@@ -16,8 +16,8 @@ it off. On every version and loader.
 Drawn with the sky, which is the default, trails were wrong under every shader pack
 tried. On Minecraft 1.21.11 and later they did not show at all; on 1.17.1 to 1.21.1
 Complementary made them glow orange or go black, and BSL made them dark; on 1.16.5
-with Iris there were none. They are now white by day, take the evening light and go
-behind the pack's clouds.
+with Iris there were none. They are now white by day, take the evening light, can
+just be made out by night and go behind the pack's clouds.
 
 Black smoke does not show under a pack yet, since the pack only adds its light to
 the sky.
