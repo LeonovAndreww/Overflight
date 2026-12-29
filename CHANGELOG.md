@@ -11,6 +11,17 @@ run <command>` run a command on the server once the aircraft is over the point i
 was called to: a crate, a wreck, a function of your own map. `/airspace clear` calls
 it off. On every version and loader.
 
+### Trails under shader packs
+
+Drawn with the sky, which is the default, trails were wrong under every shader pack
+tried. On Minecraft 1.21.11 and later they did not show at all; on 1.17.1 to 1.21.1
+Complementary made them glow orange or go black, and BSL made them dark. They are now
+white by day, take the evening light and go behind the pack's clouds. With a short
+render distance they are no longer cut off in the middle of the sky.
+
+Still open: on Fabric 1.16.5 with Iris no trails show under a pack. Under any pack
+black smoke does not show, since the pack only adds its light to the sky.
+
 ### Rain hides the sky
 
 Trails and aircraft used to be drawn over the rain clouds as if the sky were clear.
@@ -153,8 +164,8 @@ joining a dedicated server: Fabric 1.20.1/1.21.1/26.2, Forge 1.16.5/1.12.2/1.7.1
 
 Trails can now be drawn right after the sun and moon, in the sky's own pass, so
 terrain, far terrain from level-of-detail mods, clouds and a shader pack's
-clouds cover them the way they cover the sun. With Iris the pack's own sky
-program draws them; `/overflight skyprogram plain|sky|textured` picks which one
+clouds cover them the way they cover the sun. With Iris the pack's program for
+glowing eyes draws them; `/overflight skyprogram eyes|sky|textured` picks another
 if a pack paints them in the wrong colour. If the game stops calling the sky
 hook, trails fall back to the world's translucent pass on their own.
 `graphics.drawInSky` (and `/overflight skyphase on|off`) switches between the

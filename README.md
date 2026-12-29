@@ -79,9 +79,11 @@ than in world coordinates — FL350 is 10 668 m, far above the Y=320 build limit
 Angular sizes stay correct, nothing ever reaches the far clip plane, and there
 are no entities to tick.
 
-Geometry is submitted with vanilla render types and no custom GLSL, so shader
-packs light and fog it with their own programs. It is drawn after terrain, which
-leaves level-of-detail mods free to write their depth first.
+The sky is drawn right after the sun and moon, so terrain, clouds and far terrain
+from level-of-detail mods cover it as they cover the sun. Under a shader pack the
+pack's own program for glowing eyes draws it, which is why no pack needs anything
+written for this mod. That program adds light, so black smoke and the dark side of
+an aircraft do not show under a pack.
 
 ## Commands
 
@@ -103,7 +105,7 @@ you can see.
 | `/overflight shell <blocks>` | move the sky shell without a restart, to find what sits in front of what |
 | `/overflight diagnostics` | show the commands below, for when the sky is empty and you cannot tell whether that is correct |
 | `/overflight skyphase <on\|off>` | draw trails with the sky (on) or with the world's translucent geometry (off), to compare the two |
-| `/overflight skyprogram <plain\|sky\|textured>` | which shader pack program draws trails when drawn with the sky (Fabric 26.2 only) |
+| `/overflight skyprogram <eyes\|sky\|textured>` | which shader pack program draws trails when drawn with the sky (Fabric 26.2 only) |
 | `/overflight debug` | paint every quad solid magenta: missing geometry, or geometry too faint to see? |
 | `/overflight rendertype <name>` | force a different render type (Fabric 26.2 only) |
 | `/overflight depth <off\|test\|write>` | change how the sky treats the depth buffer (Fabric 26.2 only) |
@@ -248,12 +250,13 @@ Worth knowing about:
 - `graphics.drawInSky` — draw trails with the sky, right after the sun and moon,
   so that terrain, far terrain from level-of-detail mods, clouds and a shader
   pack's clouds and atmosphere all cover them as they cover the sun. With Iris,
-  trails go through the pack's own sky program. Off draws them with the world's
+  the pack's program for glowing eyes draws them. Off draws them with the world's
   translucent geometry, as before 0.3.0, where a pack's clouds cannot cover them.
 - `graphics.shellRadius` — how far out the sky is drawn. Angular sizes are right
   whatever it is, but it is the depth the rest of the pipeline sees, so it
   decides what the sky ends up in front of and behind. Raise it if trails appear
-  in front of far terrain drawn by Voxy or Distant Horizons.
+  in front of far terrain drawn by Voxy or Distant Horizons. Under a shader
+  pack it goes no further than one and a half render distances.
 - `graphics.keepInsideVanillaFog` — without a shader pack the shell is pulled in
   to stay inside Minecraft's fog, which otherwise paints trails its own grey.
   Turn it off if you run a level-of-detail mod without shaders and would rather

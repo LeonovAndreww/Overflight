@@ -522,16 +522,19 @@ public final class SkyRenderer {
      * and the two renderers want opposite things.
      *
      * A shader pack replaces Minecraft's fog with its own atmosphere, so the
-     * shell can sit far out, which is also what puts trails behind the pack's
-     * clouds. Vanilla blends anything past its fog end into the fog colour
-     * outright, so the same shell comes out flat grey. Under vanilla the shell
-     * therefore comes in to where the fog has barely started.
+     * shell can sit behind the terrain. Vanilla blends anything past its fog end
+     * into the fog colour outright, so the same shell comes out flat grey. Under
+     * vanilla the shell therefore comes in to where the fog has barely started.
      */
     private void updateShellRadius() {
         double radius = config.graphics.shellRadius;
-        if (config.graphics.keepInsideVanillaFog && !ShaderPacks.inUse()) {
-            Minecraft client = Minecraft.getInstance();
-            int chunks = client == null ? 8 : client.options.getEffectiveRenderDistance();
+        Minecraft client = Minecraft.getInstance();
+        int chunks = client == null ? 8 : client.options.getEffectiveRenderDistance();
+        if (ShaderPacks.inUse()) {
+            // Just past the corners of the terrain. With a short render distance the far
+            // plane is nearer than the shell would be, and nothing beyond it is drawn.
+            radius = Math.min(radius, Math.max(16.0, chunks * 16.0 * 1.5));
+        } else if (config.graphics.keepInsideVanillaFog) {
             // Well inside the fog rather than merely within it. Anyone running a
             // level-of-detail mod keeps the vanilla render distance low, so the
             // fog ends within a hundred blocks and a shell at half of that still
