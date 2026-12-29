@@ -6,9 +6,10 @@ name: fabric-remote
 # (S2CPlayChannelEvents.REGISTER); from 1.21.1 they are agreed during configuration and the replay is
 # at JOIN. A command given with "/airspace ... run" is checked on the server first. Every Fabric
 # version is here, since most of them are run in a real installation nowhere else. The shots are
-# checked for trails against the same view without them (tools/check_fabric_remote.py). Look at them
-# still, above all in rain, which that check leaves out: only the smoking aircraft may be there, since
-# it is sent in below the cloud. With a shader pack chosen, Iris and Sodium are added and the pack
+# checked for trails against the same view without them, and for the black smoke of the smoking
+# aircraft (tools/check_fabric_remote.py). Look at them still. In rain only that aircraft may be there,
+# since it is sent in below the cloud; run a shader pack in rain to have its smoke checked, for in clear
+# weather the pack's clouds may hide it. With a shader pack chosen, Iris and Sodium are added and the pack
 # draws the sky; with "off" they are there and the plain game draws it. Manual, or by pushing a branch
 # under ci/ (a workflow file new on a branch cannot be dispatched until it reaches main).
 on:

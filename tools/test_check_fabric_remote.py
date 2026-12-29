@@ -1,6 +1,8 @@
 from pathlib import Path
+import sys
 import tempfile
 import unittest
+import unittest.mock
 
 from PIL import Image, ImageDraw
 
@@ -8,6 +10,7 @@ import check_fabric_remote as checker
 
 SKY = (120, 165, 255)
 CLOUD = (175, 185, 205)
+SMOKE = (110, 155, 240)
 LATEST = """\tSky
 \t- iris 1.8.14-beta.1+mc1.21.1
 \t- sodium 0.8.13+mc1.21.1
@@ -23,6 +26,7 @@ Autoshot 2-with-sky
 Autoshot 2-control-after
 Sky quads: 15639
 Autoshot 3-horizon-with-sky
+Autoshot 3-horizon-with-world
 Stopping!
 """
 
@@ -34,6 +38,13 @@ def draw_sky(cloud_x, trail_x=None, brightness=30):
     draw.rectangle((cloud_x, 60, cloud_x + 90, 140), fill=CLOUD)
     if trail_x is not None:
         draw.line((trail_x, 0, trail_x + 282, 432), fill=tuple(min(c + brightness, 255) for c in SKY), width=12)
+    return image
+
+
+def draw_horizon(cloud_x, smoke):
+    """The smoke is a line from the top to the middle of the picture, in the given colour."""
+    image = draw_sky(cloud_x)
+    ImageDraw.Draw(image).line((427, 0, 427, 300), fill=smoke, width=3)
     return image
 
 
@@ -52,10 +63,10 @@ class CheckFabricRemoteTests(unittest.TestCase):
         (self.root / "client.log").write_text(client)
         (self.root / "server.log").write_text(server)
 
-    def write_shots(self, world=-4, sky=-2, brightness=30):
+    def write_shots(self, world=-4, sky=-2, brightness=30, smoke=(SMOKE, SMOKE)):
         shots = (draw_sky(200), draw_sky(203, world, brightness), draw_sky(208, sky, brightness), draw_sky(211),
-                 draw_sky(400))
-        for name, shot in zip(("12.35.17", "12.35.17_1", "12.35.19", "12.35.20", "12.35.24"), shots):
+                 draw_horizon(500, smoke[0]), draw_horizon(503, smoke[1]))
+        for name, shot in zip(("12.35.17", "12.35.17_1", "12.35.19", "12.35.20", "12.35.24", "12.35.26"), shots):
             shot.save(self.root / "shots" / f"2026-12-29_{name}.png")
 
     def check(self, shaderpack="off", weather="clear"):
@@ -86,6 +97,25 @@ class CheckFabricRemoteTests(unittest.TestCase):
         self.write_shots(world=None, sky=None)
         self.assertEqual(self.check(weather="rain"), [])
 
+    def test_reports_smoke_that_shines_or_is_missing(self):
+        for weather in ("clear", "rain"):
+            self.write_shots(smoke=(SKY, SMOKE))
+            self.assertEqual(self.check(weather=weather), ["no black smoke on the horizon shot drawn with the sky"])
+            self.write_shots(smoke=(SMOKE, (150, 190, 255)))
+            self.assertEqual(self.check(weather=weather), ["no black smoke on the horizon shot drawn after the world"])
+
+    def test_does_not_look_for_smoke_behind_the_clouds_of_a_pack(self):
+        self.write_logs(latest=LATEST.replace("in use: false", "in use: true"))
+        self.write_shots(smoke=(CLOUD, CLOUD))
+        self.assertEqual(self.check(shaderpack="bsl"), [])
+        self.assertEqual(len(self.check(shaderpack="bsl", weather="rain")), 2)
+
+    def test_does_not_look_for_smoke_at_night(self):
+        night = {name: tuple(channel // 8 for channel in getattr(sys.modules[__name__], name)) for name in ("SKY", "CLOUD")}
+        with unittest.mock.patch.multiple(sys.modules[__name__], **night):
+            self.write_shots(smoke=(night["SKY"], night["SKY"]))
+        self.assertEqual(self.check(), [])
+
     def test_requires_iris_and_sodium_only_when_they_were_added(self):
         without = LATEST.replace("\t- iris 1.8.14-beta.1+mc1.21.1\n", "")
         self.write_logs(latest=without)
@@ -115,7 +145,8 @@ class CheckFabricRemoteTests(unittest.TestCase):
         image.putpixel((1, 0), CLOUD)
         for path in (self.root / "shots").glob("*.png"):
             image.save(path)
-        self.assertEqual(self.check(), ["screenshots are too small to measure the trail"])
+        self.assertEqual(self.check(), ["screenshots are too small to measure the trail",
+                                        "screenshots are too small to measure the smoke"])
 
     def test_rejects_a_blank_horizon(self):
         path = self.root / "shots" / "2026-12-29_12.35.24.png"
@@ -141,7 +172,7 @@ class CheckFabricRemoteTests(unittest.TestCase):
         self.assertEqual(self.check(), ["the sky was empty"])
         self.write_logs()
         (self.root / "shots" / "2026-12-29_12.35.24.png").unlink()
-        self.assertEqual(self.check(), ["4 screenshots instead of 5"])
+        self.assertEqual(self.check(), ["5 screenshots instead of 6"])
 
 
 if __name__ == "__main__":

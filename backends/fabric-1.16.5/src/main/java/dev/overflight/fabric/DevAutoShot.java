@@ -17,7 +17,7 @@ import java.nio.file.Path;
  * game directory, which only a development run directory ever has. With it,
  * once a world is joined, it sets a busy fancy sky, looks up at it and takes a
  * screenshot with trails drawn the old way and one with them drawn with the
- * sky, looks towards the horizon for a third, and quits. Before and after the
+ * sky, looks towards the horizon for the same two, and quits. Before and after the
  * first two it takes the same view without trails, for tools/check_fabric_remote.py
  * to tell the trails from everything else in the sky.
  */
@@ -104,8 +104,12 @@ final class DevAutoShot {
         if (ticks == 395) {
             LOGGER.info("Sky quads: {}", renderer.lastQuadCount());
             shoot(client, "3-horizon-with-sky");
+            renderer.config().graphics.drawInSky = false;
         }
-        if (ticks == 435) {
+        if (ticks == 430) {
+            shoot(client, "3-horizon-with-world");
+        }
+        if (ticks == 470) {
             client.stop();
         }
     }

@@ -95,7 +95,8 @@ final class DevAutoShot {
             double x = client.player.getX() + 9000.0;
             double z = client.player.getZ();
             dev.overflight.api.Overflight.spawn("airliner_narrowbody", x, z, 350, 90.0, null);
-            dev.overflight.api.Overflight.spawn("airliner_widebody", x, z + 700.0, 380, 90.0, null);
+            dev.overflight.api.Overflight.spawn("airliner_widebody", x, z + 700.0, 380, 90.0,
+                    dev.overflight.core.traffic.Flight.Condition.SMOKING);
             dev.overflight.api.Overflight.spawn("airliner_narrowbody", x, z - 700.0, 320, 90.0, null);
         }
         if (ticks == 10) {
