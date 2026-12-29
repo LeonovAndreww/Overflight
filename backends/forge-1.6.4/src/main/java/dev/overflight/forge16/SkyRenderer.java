@@ -49,7 +49,6 @@ public final class SkyRenderer {
     static final ResourceLocation PUFF_TEXTURE = new ResourceLocation("overflight", "textures/puff.png");
 
     private static final double TICKS_PER_SECOND = 20.0;
-    private static final long DAY_LENGTH_TICKS = 24000L;
     private static final double REUSE_WINDOW_S = 0.04;
     private static final double SMOKE_LIFETIME_S = 90.0;
     /** Brightness of the moon by phase, full moon first (as in the newer versions). */
@@ -245,9 +244,7 @@ public final class SkyRenderer {
         air.rain = rain;
         air.convection = convection;
 
-        long dayTime = level.getWorldTime();
-        double dayAngle = floorMod(dayTime, DAY_LENGTH_TICKS) / (double) DAY_LENGTH_TICKS * 2.0 * Math.PI;
-        Illumination.rotateSunPath(Math.cos(dayAngle), Math.sin(dayAngle), 0.0, sun);
+        Illumination.sunDirection(level.getCelestialAngle(1.0f) * 2.0 * Math.PI, 0.0, sun);
         double sunX = sun[0];
         double sunY = sun[1];
         double sunZ = sun[2];
@@ -333,9 +330,10 @@ public final class SkyRenderer {
             }
             double effectiveElevation = Illumination.effectiveElevationDegrees(sunElevationDeg, flight.altitudeM);
             double sunlit = Illumination.sunlight(effectiveElevation);
-            Illumination.tintFromSky(sunlit, skyColours[0], skyColours[1], skyColours[2], tint);
+            Illumination.tintFromSky(effectiveElevation, skyColours[0], skyColours[1], skyColours[2], tint);
             double lightOnTrail = Math.max(sunlit, nightGlow) * seen;
-            trailSettings.alphaCap = seen * (sunlit > 0.05 ? config.trails.dayAlphaCap : config.trails.nightAlphaCap);
+            trailSettings.alphaCap = seen * Illumination.alphaCap(sunlit,
+                    config.trails.nightAlphaCap, config.trails.dayAlphaCap);
             meshBuilder.build(
                 trail,
                 eyeX,
@@ -520,12 +518,6 @@ public final class SkyRenderer {
                 : smoothstep(criticalHumidity - 0.03, criticalHumidity + 0.03, relativeHumidity);
             out[1] = persistence(relativeHumidity * iceRatio);
         }
-    }
-
-    /** Math.floorMod is Java 8; this runs on 7. */
-    private static long floorMod(long x, long y) {
-        long m = x % y;
-        return m < 0 ? m + y : m;
     }
 
     private static double smoothstep(double edge0, double edge1, double x) {

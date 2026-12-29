@@ -17,6 +17,15 @@ Trails and aircraft used to be drawn over the rain clouds as if the sky were cle
 They now go out of sight as the rain sets in, together with the sun, moon and stars,
 and return when it stops. Aircraft below about FL65 stay in view, under the cloud.
 
+### Sunset at the right time
+
+Trails lost the sun about 20 seconds before it set: they were already grey, as at
+night, while it still stood well above the horizon, and orange while it was high.
+They now follow the sun as the game draws it. They stay white, turn cream as it
+gets low and orange or pink as it goes down, and fade to grey some fifteen seconds
+after. Dense trails no longer lose most of their brightness in one step at dusk,
+and aircraft put their lights on nearer sunset. Mornings are the same in reverse.
+
 ### A crash on Minecraft 26.3
 
 The game no longer crashes when the first aircraft or trail appears in a sky that

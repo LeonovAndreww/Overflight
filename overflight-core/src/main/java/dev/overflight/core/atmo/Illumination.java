@@ -128,16 +128,22 @@ public final class Illumination {
      * coloured by the game's sunrise and sunset glow in the strength the game
      * gives it; the side in the earth's shadow takes the sky's own light.
      *
-     * @param sunlight   how much of the trail is in sunlight, 0 in the earth's
-     *                   shadow; see {@link #sunlight}
+     * The glow comes up while the sun is still well above the horizon, and the
+     * ice does not take it in full until the sun has gone down for whoever is
+     * watching: at ten kilometres it stands some three degrees higher, over most
+     * of the air that would redden it.
+     *
+     * @param effectiveElevationDeg the sun's elevation as the trail sees it; see
+     *                   {@link #effectiveElevationDegrees}
      * @param sunrise    the game's sunrise and sunset colour, ARGB, its alpha
      *                   how strong the glow is
      * @param sky        the game's sky colour, RGB
      * @param skyLight   the game's sky light colour, RGB, dim and blue by night
      */
-    public static void tintFromSky(double sunlight, int sunrise, int sky, int skyLight,
-                                   double[] out) {
-        double glow = ((sunrise >>> 24) & 0xFF) / 255.0 * 0.9;
+    public static void tintFromSky(double effectiveElevationDeg, int sunrise, int sky,
+                                   int skyLight, double[] out) {
+        double low = 1.0 - smoothstep(-1.0, 8.0, effectiveElevationDeg);
+        double glow = ((sunrise >>> 24) & 0xFF) / 255.0 * (0.3 + 0.6 * low);
         double sunR = 1.0 + (channel(sunrise, 16) - 1.0) * glow;
         double sunG = 1.0 + (channel(sunrise, 8) - 1.0) * glow;
         double sunB = 1.0 + (channel(sunrise, 0) - 1.0) * glow;
@@ -159,14 +165,37 @@ public final class Illumination {
         ambG = lum * MOON_GREEN + (ambG - lum * MOON_GREEN) * keep;
         ambB = lum * MOON_BLUE + (ambB - lum * MOON_BLUE) * keep;
 
-        double blend = clamp01(sunlight);
+        double blend = sunlight(effectiveElevationDeg);
         out[0] = ambR + (sunR - ambR) * blend;
         out[1] = ambG + (sunG - ambG) * blend;
         out[2] = ambB + (sunB - ambB) * blend;
     }
 
+    /**
+     * The most opacity a trail may carry between night and day, going over from
+     * one to the other with the sunlight on it.
+     */
+    public static double alphaCap(double sunlight, double night, double day) {
+        return night + (day - night) * clamp01(sunlight);
+    }
+
     private static double channel(int argb, int shift) {
         return ((argb >>> shift) & 0xFF) / 255.0;
+    }
+
+    /**
+     * Where the sun stands, from the game's own angle for it.
+     *
+     * The game does not move the sun evenly: it is still twelve degrees up at
+     * 12000 ticks and sets at about 12790. An angle worked out from the time of
+     * day puts it below the horizon while it is in plain view above it, so the
+     * angle has to be the one the sun is drawn at.
+     *
+     * @param fromNoon        radians past the top of the sky, growing westward
+     * @param rotationDegrees the tilt of its path; see {@link #rotateSunPath}
+     */
+    public static void sunDirection(double fromNoon, double rotationDegrees, double[] out) {
+        rotateSunPath(-Math.sin(fromNoon), Math.cos(fromNoon), rotationDegrees, out);
     }
 
     /**

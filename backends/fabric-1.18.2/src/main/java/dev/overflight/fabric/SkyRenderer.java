@@ -277,15 +277,11 @@ public final class SkyRenderer {
         surface.update(level, eye.x, eye.y, eye.z, level.getGameTime());
         double convection = surface.value();
 
-        // Minecraft puts noon at 6000 ticks, so the sun's height above the
-        // horizon is simply the sine of the day angle.
-        double dayAngle = (Compat.dayTime(level) % DAY_LENGTH_TICKS)
-                / (double) DAY_LENGTH_TICKS * 2.0 * Math.PI;
         // Where the pack has actually put the sun. Left alone this is Minecraft's
         // own overhead track, but a shader pack usually leans it to one side, and
         // lighting a trail from a sun the player cannot see there would put the
         // bright half of the sky in the wrong place.
-        Illumination.rotateSunPath(Math.cos(dayAngle), Math.sin(dayAngle),
+        Illumination.sunDirection(Compat.sunAngle(level),
                 ShaderPacks.sunPathRotationDegrees(), sun);
         double sunX = sun[0];
         double sunY = sun[1];
@@ -395,15 +391,15 @@ public final class SkyRenderer {
             double effectiveElevation =
                     Illumination.effectiveElevationDegrees(sunElevationDeg, altitude);
             double sunlit = Illumination.sunlight(effectiveElevation);
-            Illumination.tintFromSky(sunlit, skyColours[0], skyColours[1], skyColours[2], tint);
+            Illumination.tintFromSky(effectiveElevation, skyColours[0], skyColours[1], skyColours[2], tint);
             double lightOnTrail = Math.max(sunlit, nightGlow) * seen;
             // A crisp trail carries far more opacity than a spread one, and at
             // night that reads as a lit strip against a dark sky rather than as
             // something the moon is catching. Capping the alpha leaves the
             // diffuse ones alone and takes the glare off the dense ones, which
             // scaling everything down could not do.
-            trailSettings.alphaCap = seen * (sunlit > 0.05
-                    ? config.trails.dayAlphaCap : config.trails.nightAlphaCap);
+            trailSettings.alphaCap = seen * Illumination.alphaCap(sunlit,
+                    config.trails.nightAlphaCap, config.trails.dayAlphaCap);
 
             // Scaling the sun vector by how lit the trail is flattens the
             // forward-scattering peak as the sun goes, instead of leaving trails

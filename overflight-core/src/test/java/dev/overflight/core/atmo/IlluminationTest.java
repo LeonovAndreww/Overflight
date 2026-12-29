@@ -181,7 +181,7 @@ class IlluminationTest {
     void nightTintIsNeutral() {
         double[] out = new double[3];
         // A saturated blue-violet night light over a near-black sky, no glow.
-        Illumination.tintFromSky(0.0, 0x00000000, 0xFF050510, 0xFF5050FF, out);
+        Illumination.tintFromSky(-30.0, 0x00000000, 0xFF050510, 0xFF5050FF, out);
         double spread = out[2] - out[0];
         assertTrue(spread > 0.0, "still cool: blue above red");
         assertTrue(spread < 0.2, "but not violet, spread " + spread);
@@ -194,10 +194,81 @@ class IlluminationTest {
     @DisplayName("full sun is untouched by the night neutralising")
     void sunlitTintUnchanged() {
         double[] out = new double[3];
-        Illumination.tintFromSky(1.0, 0x00000000, 0xFF78A7FF, 0xFFFFFFFF, out);
+        Illumination.tintFromSky(45.0, 0x00000000, 0xFF78A7FF, 0xFFFFFFFF, out);
         assertEquals(1.0, out[0], 1.0e-9);
         assertEquals(1.0, out[1], 1.0e-9);
         assertEquals(1.0, out[2], 1.0e-9);
+    }
+
+    /** The angle the game draws the sun at, in turns past noon; the same on every version. */
+    private static double gameSunTurns(double dayTime) {
+        double day = dayTime / 24000.0 - 0.25;
+        day -= Math.floor(day);
+        return (day * 2.0 + 0.5 - Math.cos(day * Math.PI) / 2.0) / 3.0;
+    }
+
+    private static double gameSunElevation(double dayTime) {
+        double[] sun = new double[3];
+        Illumination.sunDirection(gameSunTurns(dayTime) * 2.0 * Math.PI, 0.0, sun);
+        return Math.toDegrees(Math.asin(sun[1]));
+    }
+
+    @Test
+    @DisplayName("the sun rises in the east, stands overhead at noon and sets in the west")
+    void sunDirectionFollowsTheGame() {
+        double[] sun = new double[3];
+        Illumination.sunDirection(0.0, 0.0, sun);
+        assertEquals(1.0, sun[1], 1.0e-12);
+        Illumination.sunDirection(Math.PI / 2.0, 0.0, sun);
+        assertEquals(-1.0, sun[0], 1.0e-12);
+        Illumination.sunDirection(-Math.PI / 2.0, 0.0, sun);
+        assertEquals(1.0, sun[0], 1.0e-12);
+    }
+
+    @Test
+    @DisplayName("a cruising trail stays in the sun for as long as the sun is in view")
+    void trailsKeepTheSunUntilItSets() {
+        double cruise = Isa.flightLevelToMetres(350);
+        for (double t = 6000.0; t <= 12780.0; t += 20.0) {
+            double elevation = gameSunElevation(t);
+            assertTrue(elevation > 0.0, "the sun is up at " + t);
+            assertEquals(1.0, Illumination.sunlight(
+                    Illumination.effectiveElevationDegrees(elevation, cruise)), 1.0e-9, "at " + t);
+        }
+        assertEquals(0.0, Illumination.sunlight(
+                Illumination.effectiveElevationDegrees(gameSunElevation(13200.0), cruise)), 1.0e-9);
+    }
+
+    @Test
+    @DisplayName("a trail is all but white under a high sun, and orange only as the sun sets")
+    void sunsetColoursWaitForTheSun() {
+        double cruise = Isa.flightLevelToMetres(350);
+        double[] out = new double[3];
+        // The glow and the sky of 26.2 at 12000, 12500 and 12841 ticks.
+        Illumination.tintFromSky(Illumination.effectiveElevationDegrees(
+                gameSunElevation(12000.0), cruise), 0x71EE9C33, 0xFF6F9BED, 0xFFB7CDF6, out);
+        assertTrue(out[2] > 0.85, "near white with the sun at twelve degrees, blue " + out[2]);
+        Illumination.tintFromSky(Illumination.effectiveElevationDegrees(
+                gameSunElevation(12500.0), cruise), 0xE7E07333, 0xFF4F6EA8, 0xFFA7B6D3, out);
+        double early = out[0] - out[2];
+        assertTrue(early > 0.1 && early < 0.3, "warm with the sun low, " + early);
+        Illumination.tintFromSky(Illumination.effectiveElevationDegrees(
+                gameSunElevation(12841.0), cruise), 0xFED75C33, 0xFF374E76, 0xFF9BA6BA, out);
+        assertTrue(out[0] - out[2] > 0.35, "orange as it goes down, " + (out[0] - out[2]));
+    }
+
+    @Test
+    @DisplayName("the opacity a trail may carry goes over from day to night without a step")
+    void alphaCapIsContinuous() {
+        assertEquals(0.10, Illumination.alphaCap(0.0, 0.10, 0.45), 1.0e-12);
+        assertEquals(0.45, Illumination.alphaCap(1.0, 0.10, 0.45), 1.0e-12);
+        double previous = 0.10;
+        for (double sunlight = 0.0; sunlight <= 1.0; sunlight += 0.01) {
+            double cap = Illumination.alphaCap(sunlight, 0.10, 0.45);
+            assertTrue(cap >= previous && cap - previous < 0.01);
+            previous = cap;
+        }
+        assertEquals(0.10, Illumination.alphaCap(Double.NaN, 0.10, 0.45), 1.0e-12);
     }
 
     @Test
@@ -210,7 +281,7 @@ class IlluminationTest {
         for (double c : out) {
             assertTrue(Double.isFinite(c), "tint channel " + c);
         }
-        Illumination.tintFromSky(sun, 0x80FF8040, 0xFF78A7FF, 0xFFFFFFFF, out);
+        Illumination.tintFromSky(Double.NaN, 0x80FF8040, 0xFF78A7FF, 0xFFFFFFFF, out);
         for (double c : out) {
             assertTrue(Double.isFinite(c), "tintFromSky channel " + c);
         }

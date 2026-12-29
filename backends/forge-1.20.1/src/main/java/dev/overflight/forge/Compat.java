@@ -34,6 +34,11 @@ final class Compat {
 		return Commands.argument(name, type);
 	}
 
+	/** How far past the top of the sky the game draws the sun, in radians, growing westward. */
+	static double sunAngle(ClientLevel level) {
+		return level.getTimeOfDay(1.0f) * 2.0 * Math.PI;
+	}
+
 	/**
 	 * The colours the game is painting the sky with, at the camera, as ARGB:
 	 * the sunrise and sunset glow (its alpha the glow's strength), the sky,

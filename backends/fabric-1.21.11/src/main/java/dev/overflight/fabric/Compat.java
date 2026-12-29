@@ -54,6 +54,12 @@ final class Compat {
 		return PayloadTypeRegistry.playS2C();
 	}
 
+	/** How far past the top of the sky the game draws the sun, in radians, growing westward. */
+	static double sunAngle(net.minecraft.client.Camera camera) {
+		return Math.toRadians(camera.attributeProbe().getValue(
+				net.minecraft.world.attribute.EnvironmentAttributes.SUN_ANGLE, 1.0f));
+	}
+
 	/**
 	 * The colours the game is painting the sky with, at the camera, as ARGB:
 	 * the sunrise and sunset glow (its alpha the glow's strength), the sky,
