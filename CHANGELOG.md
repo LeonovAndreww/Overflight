@@ -15,12 +15,17 @@ it off. On every version and loader.
 
 Drawn with the sky, which is the default, trails were wrong under every shader pack
 tried. On Minecraft 1.21.11 and later they did not show at all; on 1.17.1 to 1.21.1
-Complementary made them glow orange or go black, and BSL made them dark. They are now
-white by day, take the evening light and go behind the pack's clouds. With a short
-render distance they are no longer cut off in the middle of the sky.
+Complementary made them glow orange or go black, and BSL made them dark; on 1.16.5
+with Iris there were none. They are now white by day, take the evening light and go
+behind the pack's clouds.
 
-Still open: on Fabric 1.16.5 with Iris no trails show under a pack. Under any pack
-black smoke does not show, since the pack only adds its light to the sky.
+Black smoke does not show under a pack yet, since the pack only adds its light to
+the sky.
+
+### Trails cut off in the middle of the sky
+
+Trails broke off or were missing right where you looked with a render distance of
+seven chunks or less, and under a shader pack after the settings had been changed.
 
 ### Rain hides the sky
 

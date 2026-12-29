@@ -127,6 +127,7 @@ public final class SkyRenderer {
         this.traffic = new TrafficGenerator(
                 AircraftCatalog.defaults().withWeights(config.traffic.mix));
         this.projection = new SkyProjection(config.graphics.shellRadius);
+        this.shellRadiusInUse = config.graphics.shellRadius;
         this.aircraftBuilder.minAngularHalfSize = config.graphics.aircraftMinAngularSize;
         this.aircraftBuilder.lightFullRangeM = config.traffic.lightFullRangeM;
 
@@ -530,18 +531,22 @@ public final class SkyRenderer {
         double radius = config.graphics.shellRadius;
         Minecraft client = Minecraft.getInstance();
         int chunks = client == null ? 8 : client.options.renderDistance;
+        // The far plane is four times the render distance away in the plain game and,
+        // under a shader pack, less than two in some versions of Iris. Nothing beyond
+        // it is drawn, so with a short render distance the shell has to come in.
+        double reach = 3.0;
         if (ShaderPacks.inUse()) {
-            // Just past the corners of the terrain. With a short render distance the far
-            // plane is nearer than the shell would be, and nothing beyond it is drawn.
-            radius = Math.min(radius, Math.max(16.0, chunks * 16.0 * 1.5));
+            // Just past the corners of the terrain.
+            reach = 1.5;
         } else if (config.graphics.keepInsideVanillaFog) {
             // Well inside the fog rather than merely within it. Anyone running a
             // level-of-detail mod keeps the vanilla render distance low, so the
             // fog ends within a hundred blocks and a shell at half of that still
             // collects half the fog colour. Angular sizes do not care how close
             // the shell is, so there is nothing to lose by coming right in.
-            radius = Math.min(radius, Math.max(16.0, chunks * 16.0 * 0.18));
+            reach = 0.18;
         }
+        radius = Math.min(radius, Math.max(16.0, chunks * 16.0 * reach));
         if (radius != shellRadiusInUse) {
             projection = new SkyProjection(radius);
             shellRadiusInUse = radius;

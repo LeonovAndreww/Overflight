@@ -255,8 +255,9 @@ Worth knowing about:
 - `graphics.shellRadius` — how far out the sky is drawn. Angular sizes are right
   whatever it is, but it is the depth the rest of the pipeline sees, so it
   decides what the sky ends up in front of and behind. Raise it if trails appear
-  in front of far terrain drawn by Voxy or Distant Horizons. Under a shader
-  pack it goes no further than one and a half render distances.
+  in front of far terrain drawn by Voxy or Distant Horizons. It goes no
+  further than three render distances, one and a half under a shader pack, so that
+  the game does not cut it off.
 - `graphics.keepInsideVanillaFog` — without a shader pack the shell is pulled in
   to stay inside Minecraft's fog, which otherwise paints trails its own grey.
   Turn it off if you run a level-of-detail mod without shaders and would rather
