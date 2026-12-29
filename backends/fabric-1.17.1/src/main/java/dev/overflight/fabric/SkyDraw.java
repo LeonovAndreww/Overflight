@@ -1,9 +1,11 @@
 package dev.overflight.fabric;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.overflight.core.render.MeshBuffer;
@@ -18,8 +20,9 @@ import net.minecraft.resources.ResourceLocation;
  * The game's own position-texture-colour shader throws away everything under a
  * tenth opaque, which is most of an old trail, all of one at night, and enough
  * of a thin one to break it into dashes. The shader for glowing eyes is the
- * same without that, apart from its fog. A shader pack replaces both, and has no
- * such limit in the sky, so under one the usual shader stays.
+ * same without that, apart from its fog. Under a shader pack it is the pack's own
+ * program for eyes, the one that takes colour and opacity as they come: the sky's
+ * is written for the sun and the moon, and turned the trails to fire or to soot.
  */
 public final class SkyDraw {
 
@@ -35,24 +38,26 @@ public final class SkyDraw {
 			return;
 		}
 		boolean pack = ShaderPacks.inUse();
-		if (!pack && GameRenderer.getRendertypeEyesShader() == null) {
+		if (GameRenderer.getRendertypeEyesShader() == null) {
 			// A client told to join a server at once can be in the world before the shaders are loaded.
 			return;
 		}
 		float fogStart = RenderSystem.getShaderFogStart();
-		if (pack) {
-			RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-		} else {
-			RenderSystem.setShader(GameRenderer::getRendertypeEyesShader);
-			RenderSystem.setShaderFogStart(Float.MAX_VALUE);
-		}
+		RenderSystem.setShader(GameRenderer::getRendertypeEyesShader);
+		RenderSystem.setShaderFogStart(Float.MAX_VALUE);
 		// The game leaves the sky with the colour of the ground below the horizon set, which would all but black out
 		// the trails; from 1.19 on it leaves white.
 		float[] tint = RenderSystem.getShaderColor().clone();
 		RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
 		RenderSystem.setShaderTexture(0, texture);
 		RenderSystem.enableBlend();
-		RenderSystem.defaultBlendFunc();
+		if (pack) {
+			// Packs add this program's light to the picture, and most versions of Iris see to it. Not all do.
+			RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+					GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+		} else {
+			RenderSystem.defaultBlendFunc();
+		}
 		if (depthTest) {
 			RenderSystem.enableDepthTest();
 		} else {
@@ -62,14 +67,15 @@ public final class SkyDraw {
 		RenderSystem.disableCull();
 		BufferBuilder builder = Tesselator.getInstance().getBuilder();
 		if (pack) {
-			builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-			SkyRenderer.emitSky(mesh, builder);
+			builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
+			SkyRenderer.emit(mesh, new PoseStack().last(), builder, false);
 		} else {
 			builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_TEX);
 			emitColourFirst(mesh, builder);
 		}
 		builder.end();
 		BufferUploader.end(builder);
+		RenderSystem.defaultBlendFunc();
 		RenderSystem.setShaderFogStart(fogStart);
 		RenderSystem.setShaderColor(tint[0], tint[1], tint[2], tint[3]);
 		RenderSystem.enableCull();

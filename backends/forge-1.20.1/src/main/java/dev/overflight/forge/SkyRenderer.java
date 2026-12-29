@@ -692,25 +692,6 @@ public final class SkyRenderer {
     }
 
     /**
-     * Vertices for the sky-phase pipeline: position, texture coordinate and
-     * colour, already relative to the camera, which is how the sky is drawn.
-     */
-    static void emitSky(MeshBuffer mesh, VertexConsumer consumer) {
-        float[] positions = mesh.positions();
-        float[] uvs = mesh.uvs();
-        float[] colours = mesh.colours();
-        for (int v = 0; v < mesh.vertexCount(); v++) {
-            int p = v * 3;
-            int t = v * 2;
-            int c = v * 4;
-            consumer.vertex(positions[p], positions[p + 1], positions[p + 2])
-                    .uv(uvs[t], uvs[t + 1])
-                    .color(colours[c], colours[c + 1], colours[c + 2], colours[c + 3])
-                    .endVertex();
-        }
-    }
-
-    /**
      * Whether the sky goes out with the game's own sky, after the sun and
      * moon, rather than with the world's translucent geometry. Drawn there,
      * everything drawn after the sky covers it as it covers the sun: the

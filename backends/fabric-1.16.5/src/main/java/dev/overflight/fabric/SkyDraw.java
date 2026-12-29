@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
+import net.minecraft.client.renderer.RenderType;
 import org.lwjgl.opengl.GL11;
 import dev.overflight.core.render.MeshBuffer;
 import net.minecraft.client.Minecraft;
@@ -15,6 +16,11 @@ import net.minecraft.resources.ResourceLocation;
  * draws its own sun: the position-texture-colour shader, ordinary blending, no
  * depth. The caller has already put the camera's rotation on the model-view
  * stack, since the vertices are camera-relative.
+ *
+ * A shader pack picks its program by what the game says it is drawing. In the
+ * sky that is the one for the sun and the moon, which does not draw trails at all
+ * in some packs, so the trails are announced as eyes that glow in the dark: that
+ * program takes colour and opacity as they come.
  */
 public final class SkyDraw {
 
@@ -28,6 +34,10 @@ public final class SkyDraw {
 	public static void draw(MeshBuffer mesh, ResourceLocation texture, boolean depthTest) {
 		if (mesh == null || mesh.quadCount() == 0) {
 			return;
+		}
+		RenderType eyes = ShaderPacks.inUse() ? RenderType.eyes(texture) : null;
+		if (eyes != null) {
+			eyes.setupRenderState();
 		}
 		RenderSystem.activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
 		Minecraft.getInstance().getTextureManager().bind(texture);
@@ -51,6 +61,9 @@ public final class SkyDraw {
 		SkyRenderer.emitSky(mesh, builder);
 		builder.end();
 		BufferUploader.end(builder);
+		if (eyes != null) {
+			eyes.clearRenderState();
+		}
 		RenderSystem.enableCull();
 		RenderSystem.enableAlphaTest();
 		RenderSystem.depthMask(true);

@@ -82,11 +82,13 @@ public final class ShaderPacks {
      */
     public enum SkyProgram {
         /**
-         * None of the pack's: the game's own shader, so colour and opacity
-         * arrive exactly as the mod made them. Iris logs once that the
-         * pipeline has no program, and draws it anyway.
+         * The pack's program for eyes that glow in the dark, which every pack
+         * keeps simple: the colour, brought to the pack's own scale, added to
+         * what is behind it as faintly as the opacity says. Added light can
+         * only brighten a sky, so a trail is never darker than the sky around
+         * it.
          */
-        PLAIN("plain", null),
+        EYES("eyes", "EMISSIVE_ENTITIES"),
         /**
          * The pack's textured sky, the sun and moon's program. Complementary
          * squares the colour there and ignores the vertex alpha, which turns
@@ -105,7 +107,7 @@ public final class ShaderPacks {
         }
     }
 
-    private static volatile SkyProgram skyProgram = SkyProgram.PLAIN;
+    private static volatile SkyProgram skyProgram = SkyProgram.EYES;
 
     public static SkyProgram skyProgram() {
         return skyProgram;
@@ -117,8 +119,9 @@ public final class ShaderPacks {
 
     /**
      * Has Iris draw {@code pipeline} with the shader pack's program for
-     * {@code choice}, or with none of them. Needs Iris API 0.3; does nothing
-     * without it.
+     * {@code choice}. It has to be one of the pack's: anything else Iris lets
+     * draw on the game's own screen, which the pack then paints over. Needs
+     * Iris API 0.3; does nothing without it.
      *
      * @return whether Iris took it
      */
@@ -126,7 +129,7 @@ public final class ShaderPacks {
         if (!resolved) {
             resolve();
         }
-        if (api == null || choice.irisName == null) {
+        if (api == null) {
             return false;
         }
         try {
