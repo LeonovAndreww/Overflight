@@ -80,6 +80,7 @@ public final class SkyRenderer {
     private double shellRadiusInUse;
     private double[] lastBuildKey;
     private double lastBuildTimeS;
+    private long lastBuildNanos;
     private float clearSky = 1.0f;
     private long lastClearNanos;
     private double convection = 0.5;
@@ -274,13 +275,17 @@ public final class SkyRenderer {
             convection, config.graphics.detailedTrails ? 1.0 : 0.0};
         if (lastBuildKey != null && Arrays.equals(key, lastBuildKey)
             && timeS >= lastBuildTimeS
-            && timeS - lastBuildTimeS < REUSE_WINDOW_S) {
+            && timeS - lastBuildTimeS < REUSE_WINDOW_S
+            // The game clock may be stopped while the sky is being changed.
+            && now - lastBuildNanos < REUSE_WINDOW_S * 1.0e9) {
             return;
         }
+        // Forgets the key as well, so it comes first.
+        clearMeshes();
         lastBuildKey = key;
         lastBuildTimeS = timeS;
+        lastBuildNanos = now;
 
-        clearMeshes();
         boolean detailed = config.graphics.detailedTrails;
         meshBuilder.spine = detailed;
 

@@ -33,6 +33,12 @@ they stood still for three seconds and then skipped the distance.
 Rainforests are meant to have more trails above them than deserts. On Forge 1.5.2,
 1.6.3, 1.6.4, 1.7.10 and 1.12.2 the biome was never read, so it made no difference.
 
+### The sky in a paused game
+
+Clearing or changing the sky while the game is paused or its clock is frozen shows
+at once, not when you next move. On Fabric 1.16.5 to 1.20.1 aircraft no longer
+tremble behind the pause menu.
+
 ### Minecraft 1.7.5 (Legacy Fabric)
 
 A Legacy Fabric 1.7.5 build: trails and aircraft are drawn right after

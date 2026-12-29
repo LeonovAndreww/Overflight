@@ -20,7 +20,7 @@ final class SkyRenderHooks {
 
 	static void register(SkyRenderer renderer) {
 		WorldRenderEvents.START.register(context -> renderer.extract(context.world(),
-				context.camera(), net.minecraft.client.Minecraft.getInstance().getFrameTime()));
+				context.camera(), context.tickDelta()));
 		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> draw(renderer, context));
 	}
 

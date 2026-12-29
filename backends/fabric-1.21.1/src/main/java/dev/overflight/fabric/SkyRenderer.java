@@ -77,6 +77,7 @@ public final class SkyRenderer {
     /** Inputs of the last build, and when it was made; see {@link #extract}. */
     private double[] lastBuildKey;
     private double lastBuildTimeS;
+    private long lastBuildNanos;
     /** An aircraft crosses about a pixel in this long, so the quads may stand that long. */
     private static final double REUSE_WINDOW_S = 0.04;
     /** Every trail, sampled ten times a second and drawn anew each frame. */
@@ -343,11 +344,14 @@ public final class SkyRenderer {
                 skyColours[0], skyColours[1], skyColours[2], rain, convection,
                 config.graphics.detailedTrails ? 1.0 : 0.0};
         if (lastBuildKey != null && java.util.Arrays.equals(key, lastBuildKey)
-                && timeS >= lastBuildTimeS && timeS - lastBuildTimeS < REUSE_WINDOW_S) {
+                && timeS >= lastBuildTimeS && timeS - lastBuildTimeS < REUSE_WINDOW_S
+                // The game clock may be stopped while the sky is being changed.
+                && now - lastBuildNanos < REUSE_WINDOW_S * 1.0e9) {
             return;
         }
         lastBuildKey = key;
         lastBuildTimeS = timeS;
+        lastBuildNanos = now;
 
         MeshBuffer trailMesh = trailBuffers[writeIndex];
         MeshBuffer aircraftMesh = aircraftBuffers[writeIndex];
