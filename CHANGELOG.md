@@ -27,8 +27,8 @@ the sky.
 Trails broke off or were missing right where you looked with a render distance of
 seven chunks or less, and under a shader pack after the settings had been changed.
 
-With `drawInSky` turned off, no trails showed on 1.21.1; they were drawn in the wrong
-part of the sky.
+With `drawInSky` turned off, no trails showed on 1.21.1, where they were drawn in the
+wrong part of the sky, nor on 26.1.
 
 ### Rain hides the sky
 

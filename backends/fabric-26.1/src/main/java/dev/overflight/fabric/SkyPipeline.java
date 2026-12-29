@@ -121,9 +121,9 @@ final class SkyPipeline {
 				builder.withDepthStencilState(Optional.empty());
 				break;
 			case TEST:
-				// Reverse depth, so "greater or equal" means "nearer or equal".
+				// Depth is reversed only from 26.2 on; here nearer is still less.
 				builder.withDepthStencilState(
-						new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false));
+						new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false));
 				break;
 			case WRITE:
 			default:
