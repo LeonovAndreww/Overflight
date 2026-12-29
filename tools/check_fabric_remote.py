@@ -93,7 +93,8 @@ def smoke_problems(images, weather):
         # Against the brightest on either side, which may be the edge of a cloud.
         darker, shine = sky - smoke.min(), smoke.max() - sides.max()
         print(f"Smoke drawn {name}: {darker:.1f} darker, {shine:.1f} brighter, against a sky of {sky:.0f}")
-        if sky >= MIN_SKY and (darker < MIN_SMOKE or shine > MAX_SHINE):
+        # A dark sky may hide black smoke, but must never turn it into a bright trail.
+        if shine > MAX_SHINE or (sky >= MIN_SKY and darker < MIN_SMOKE):
             problems.append(f"no black smoke on the horizon shot drawn {name}")
     return problems
 

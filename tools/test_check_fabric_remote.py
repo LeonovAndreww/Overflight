@@ -116,6 +116,13 @@ class CheckFabricRemoteTests(unittest.TestCase):
             self.write_shots(smoke=(night["SKY"], night["SKY"]))
         self.assertEqual(self.check(), [])
 
+    def test_rejects_smoke_that_shines_at_night(self):
+        night = {name: tuple(channel // 8 for channel in getattr(sys.modules[__name__], name)) for name in ("SKY", "CLOUD")}
+        with unittest.mock.patch.multiple(sys.modules[__name__], **night):
+            self.write_shots(smoke=(night["SKY"], (100, 100, 100)))
+        for weather in ("clear", "rain"):
+            self.assertEqual(self.check(weather=weather), ["no black smoke on the horizon shot drawn after the world"])
+
     def test_requires_iris_and_sodium_only_when_they_were_added(self):
         without = LATEST.replace("\t- iris 1.8.14-beta.1+mc1.21.1\n", "")
         self.write_logs(latest=without)
