@@ -18,7 +18,9 @@ import net.minecraft.block.material.Material;
 import dev.overflight.core.atmo.HumidityField;
 import dev.overflight.core.atmo.Illumination;
 import dev.overflight.core.atmo.Isa;
+import dev.overflight.core.atmo.SampleClock;
 import dev.overflight.core.atmo.SchmidtAppleman;
+import dev.overflight.core.atmo.WorldScope;
 import dev.overflight.core.config.OverflightConfig;
 import dev.overflight.core.render.AircraftMeshBuilder;
 import dev.overflight.core.render.MeshBuffer;
@@ -82,7 +84,8 @@ public final class SkyRenderer {
     private float clearSky = 1.0f;
     private long lastClearNanos;
     private double convection = 0.5;
-    private long lastConvectionTick = Long.MIN_VALUE;
+    private final SampleClock convectionClock = new SampleClock();
+    private final WorldScope convectionWorld = new WorldScope();
     private int lastFlightCount;
     private int lastQuadCount;
 
@@ -435,10 +438,13 @@ public final class SkyRenderer {
      * rainforest trails more often than a desert (see the newer backends' SurfaceConvection).
      */
     private void updateConvection(WorldClient level, double x, double y, double z, long gameTime) {
-        if (gameTime - lastConvectionTick < 40L) {
+        if (convectionWorld.changed(level)) {
+            convectionClock.reset();
+            convection = 0.5;
+        }
+        if (!convectionClock.sample(gameTime, 40L)) {
             return;
         }
-        lastConvectionTick = gameTime;
         double total = 0.0;
         int samples = 0;
         for (int dx = -1; dx <= 1; dx++) {
