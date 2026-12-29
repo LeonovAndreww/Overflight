@@ -763,7 +763,7 @@ public final class SkyRenderer {
      * pack's clouds and atmosphere too.
      */
     public boolean drawsInSky() {
-        return config.graphics.drawInSky && skyFrame >= frame - 1;
+        return ShaderPacks.drawInSky(config.graphics.drawInSky) && skyFrame >= frame - 1;
     }
 
     /** How a mesh stands against the sky behind it, which decides how it is drawn under a shader pack. */
@@ -793,7 +793,7 @@ public final class SkyRenderer {
      */
     public void drawSky(Drawer drawer) {
         skyPhaseSeen = true;
-        if (!config.graphics.drawInSky) {
+        if (!ShaderPacks.drawInSky(config.graphics.drawInSky)) {
             return;
         }
         MeshBuffer aircraft = readyAircraft;

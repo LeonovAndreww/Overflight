@@ -2,7 +2,10 @@ package dev.overflight.fabric;
 
 import net.fabricmc.loader.api.FabricLoader;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.Locale;
 
 /**
  * Whether a shader pack is drawing the world.
@@ -26,6 +29,11 @@ public final class ShaderPacks {
     private static Object api;
     private static Method inUse;
     private static Method sunPathRotation;
+    private static Method packName;
+    private static Method pipelineManager;
+    private static Field renderTargets;
+    private static String knownName;
+    private static Sky knownSky = Sky.KEPT;
     private static boolean irisPresent;
 
     private ShaderPacks() {}
@@ -43,6 +51,104 @@ public final class ShaderPacks {
             return Boolean.TRUE.equals(inUse.invoke(api));
         } catch (ReflectiveOperationException | RuntimeException e) {
             return irisPresent;
+        }
+    }
+
+    /** What a pack does with what is drawn in its sky. */
+    private enum Sky {
+        /** Keeps it and lays its clouds over it, as nearly all do. */
+        KEPT,
+        /** Photon keeps what is put in the right buffer, which none of its programs does; see SkyBuffer. */
+        IN_BUFFER,
+        /**
+         * Solas paints its own sky over everything, and Bliss takes it for something in front of
+         * the world. The trails go out after the world there, so the ground hides them but the
+         * pack's clouds do not.
+         */
+        LOST,
+    }
+
+    /** Whether trails go out with the sky, given what the settings ask for. */
+    public static boolean drawInSky(boolean asked) {
+        Sky sky = sky();
+        return sky == Sky.KEPT ? asked : sky == Sky.IN_BUFFER;
+    }
+
+    static boolean photon() {
+        return sky() == Sky.IN_BUFFER;
+    }
+
+    /** Told by the name of the pack's file: Iris offers nothing better. */
+    private static Sky sky() {
+        if (!inUse()) {
+            return Sky.KEPT;
+        }
+        String name = packName();
+        if (!name.equals(knownName)) {
+            knownName = name;
+            String lower = name.toLowerCase(Locale.ROOT);
+            // Photonics is something else, an add-on for other packs.
+            knownSky = lower.matches(".*photon(?!ics).*") ? Sky.IN_BUFFER
+                    : lower.contains("solas") || lower.contains("bliss") ? Sky.LOST : Sky.KEPT;
+        }
+        return knownSky;
+    }
+
+    private static String packName() {
+        try {
+            Object name = packName == null ? null : packName.invoke(null);
+            return name == null ? "" : name.toString();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return "";
+        }
+    }
+
+    /**
+     * The OpenGL name of the buffer Photon gathers the light of the sun and moon in, or 0.
+     * Every Iris keeps its buffers in the same place, though not for others to use.
+     */
+    static int skyBuffer() {
+        if (!photon() || pipelineManager == null) {
+            return 0;
+        }
+        try {
+            Object manager = pipelineManager.invoke(null);
+            Object pipeline = manager.getClass().getMethod("getPipelineNullable").invoke(manager);
+            if (pipeline == null) {
+                return 0;
+            }
+            if (renderTargets == null || renderTargets.getDeclaringClass() != pipeline.getClass()) {
+                renderTargets = pipeline.getClass().getDeclaredField("renderTargets");
+                renderTargets.setAccessible(true);
+            }
+            Object targets = renderTargets.get(pipeline);
+            Object first = targets.getClass().getMethod("get", int.class).invoke(targets, 0);
+            return first == null ? 0 : mainTexture(first);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return 0;
+        }
+    }
+
+    private static int mainTexture(Object target) throws ReflectiveOperationException {
+        try {
+            return (Integer) target.getClass().getMethod("getMainTexture").invoke(target);
+        } catch (InvocationTargetException e) {
+            // Iris 1.12 for 26.3 may be drawing in Vulkan, so it only has the game's own object, which in
+            // OpenGL still knows the name.
+            Field texture = target.getClass().getDeclaredField("mainGpuTexture");
+            texture.setAccessible(true);
+            Object main = texture.get(target);
+            return (Integer) main.getClass().getMethod("glId").invoke(main);
+        }
+    }
+
+    /** The projection the world is drawn with, which later versions of the game hand only to the GPU, or null. */
+    static Object projection() {
+        try {
+            Class<?> type = Class.forName("net.irisshaders.iris.uniforms.CapturedRenderingState");
+            return type.getMethod("getGbufferProjection").invoke(type.getField("INSTANCE").get(null));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return null;
         }
     }
 
@@ -174,6 +280,18 @@ public final class ShaderPacks {
             sunPathRotation = Class.forName(API_CLASS).getMethod("getSunPathRotation");
         } catch (ReflectiveOperationException | RuntimeException e) {
             sunPathRotation = null;
+        }
+        // The pack's name and its buffers are Iris's own business; without them every pack is like any other.
+        for (String iris : new String[] {"net.irisshaders.iris.Iris", "net.coderbot.iris.Iris"}) {
+            try {
+                Class<?> type = Class.forName(iris);
+                packName = type.getMethod("getCurrentPackName");
+                pipelineManager = type.getMethod("getPipelineManager");
+                break;
+            } catch (ReflectiveOperationException | LinkageError e) {
+                packName = null;
+                pipelineManager = null;
+            }
         }
     }
 }

@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.overflight.core.render.MeshBuffer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 
@@ -36,6 +37,9 @@ public final class SkyDraw {
 		if (mesh == null || mesh.quadCount() == 0) {
 			return;
 		}
+		if (ShaderPacks.photon() && drawToSkyBuffer(mesh, texture)) {
+			return;
+		}
 		boolean shade = contrast != SkyRenderer.Contrast.LIGHTER && SkyShade.needed();
 		if (shade) {
 			drawOnce(mesh, texture, depthTest, true);
@@ -43,6 +47,13 @@ public final class SkyDraw {
 		if (!shade || contrast != SkyRenderer.Contrast.DARKER) {
 			drawOnce(mesh, texture, depthTest, false);
 		}
+	}
+
+	/** Photon's way; see {@link SkyBuffer}. */
+	private static boolean drawToSkyBuffer(MeshBuffer mesh, ResourceLocation texture) {
+		int image = Minecraft.getInstance().getTextureManager().getTexture(texture).getId();
+		return SkyBuffer.draw(mesh, image, RenderSystem.getModelViewMatrix().get(new float[16]),
+				RenderSystem.getProjectionMatrix().get(new float[16]));
 	}
 
 	/** @param shade whether to take light out of the sky rather than draw the mesh; see {@link SkyShade} */

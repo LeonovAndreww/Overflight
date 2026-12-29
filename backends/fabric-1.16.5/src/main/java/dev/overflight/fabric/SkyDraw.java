@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.TextureManager;
 import org.lwjgl.opengl.GL11;
 import dev.overflight.core.render.MeshBuffer;
 import net.minecraft.client.Minecraft;
@@ -34,6 +35,9 @@ public final class SkyDraw {
 		if (mesh == null || mesh.quadCount() == 0) {
 			return;
 		}
+		if (ShaderPacks.photon() && drawToSkyBuffer(mesh, texture)) {
+			return;
+		}
 		boolean shade = contrast != SkyRenderer.Contrast.LIGHTER && SkyShade.needed();
 		if (shade) {
 			drawOnce(mesh, texture, depthTest, true);
@@ -41,6 +45,17 @@ public final class SkyDraw {
 		if (!shade || contrast != SkyRenderer.Contrast.DARKER) {
 			drawOnce(mesh, texture, depthTest, false);
 		}
+	}
+
+	/** Photon's way; see {@link SkyBuffer}. */
+	private static boolean drawToSkyBuffer(MeshBuffer mesh, ResourceLocation texture) {
+		float[] modelView = new float[16];
+		float[] projection = new float[16];
+		GL11.glGetFloatv(GL11.GL_MODELVIEW_MATRIX, modelView);
+		GL11.glGetFloatv(GL11.GL_PROJECTION_MATRIX, projection);
+		TextureManager textures = Minecraft.getInstance().getTextureManager();
+		textures.bind(texture);
+		return SkyBuffer.draw(mesh, textures.getTexture(texture).getId(), modelView, projection);
 	}
 
 	/** @param shade whether to take light out of the sky rather than draw the mesh; see {@link SkyShade} */

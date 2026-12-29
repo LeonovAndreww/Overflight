@@ -3,6 +3,7 @@ package dev.overflight.fabric;
 import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderPass;
@@ -16,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector4f;
 
 import java.util.Optional;
@@ -48,6 +50,9 @@ public final class SkyDraw {
         if (mesh == null || mesh.quadCount() == 0) {
             return;
         }
+        if (ShaderPacks.photon() && drawToSkyBuffer(mesh, texture)) {
+            return;
+        }
         boolean shade = contrast != SkyRenderer.Contrast.LIGHTER && SkyShade.needed();
         if (shade) {
             drawOnce(target, mesh, texture, true);
@@ -55,6 +60,17 @@ public final class SkyDraw {
         if (!shade || contrast != SkyRenderer.Contrast.DARKER) {
             drawOnce(target, mesh, texture, false);
         }
+    }
+
+    /** Photon's way; see {@link SkyBuffer}. */
+    private static boolean drawToSkyBuffer(MeshBuffer mesh, Identifier texture) {
+        Object image = Minecraft.getInstance().getTextureManager().getTexture(texture).getTexture();
+        Object projection = ShaderPacks.projection();
+        if (!(image instanceof GlTexture) || !(projection instanceof Matrix4fc)) {
+            return false;
+        }
+        return SkyBuffer.draw(mesh, ((GlTexture) image).glId(), RenderSystem.getModelViewStack().get(new float[16]),
+                ((Matrix4fc) projection).get(new float[16]));
     }
 
     /** @param shade whether to take light out of the sky rather than draw the mesh; see {@link SkyShade} */

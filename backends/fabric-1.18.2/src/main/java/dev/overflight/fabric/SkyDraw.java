@@ -8,9 +8,13 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Matrix4f;
 import dev.overflight.core.render.MeshBuffer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
+
+import java.nio.FloatBuffer;
 
 /**
  * Draws finished sky geometry during the game's sky rendering: ordinary
@@ -36,6 +40,9 @@ public final class SkyDraw {
 		if (mesh == null || mesh.quadCount() == 0) {
 			return;
 		}
+		if (ShaderPacks.photon() && drawToSkyBuffer(mesh, texture)) {
+			return;
+		}
 		boolean shade = contrast != SkyRenderer.Contrast.LIGHTER && SkyShade.needed();
 		if (shade) {
 			drawOnce(mesh, texture, depthTest, true);
@@ -43,6 +50,19 @@ public final class SkyDraw {
 		if (!shade || contrast != SkyRenderer.Contrast.DARKER) {
 			drawOnce(mesh, texture, depthTest, false);
 		}
+	}
+
+	/** Photon's way; see {@link SkyBuffer}. */
+	private static boolean drawToSkyBuffer(MeshBuffer mesh, ResourceLocation texture) {
+		int image = Minecraft.getInstance().getTextureManager().getTexture(texture).getId();
+		return SkyBuffer.draw(mesh, image, columns(RenderSystem.getModelViewMatrix()),
+				columns(RenderSystem.getProjectionMatrix()));
+	}
+
+	private static float[] columns(Matrix4f matrix) {
+		FloatBuffer buffer = FloatBuffer.allocate(16);
+		matrix.store(buffer);
+		return buffer.array();
 	}
 
 	/** @param shade whether to take light out of the sky rather than draw the mesh; see {@link SkyShade} */

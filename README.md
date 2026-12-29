@@ -81,7 +81,7 @@ are no entities to tick.
 
 The sky is drawn right after the sun and moon, so terrain, clouds and far terrain
 from level-of-detail mods cover it as they cover the sun. Under a shader pack the
-pack's own program for glowing eyes draws it, which is why no pack needs anything
+pack's own program for glowing eyes draws it, which is why most packs need nothing
 written for this mod. That program only adds light, so for black smoke and
 aircraft it first takes away the light of the sky behind them.
 
@@ -253,6 +253,8 @@ Worth knowing about:
   pack's clouds and atmosphere all cover them as they cover the sun. With Iris,
   the pack's program for glowing eyes draws them. Off draws them with the world's
   translucent geometry, as before 0.3.0, where a pack's clouds cannot cover them.
+  Two packs leave no choice: under Solas and Bliss trails are always drawn that way,
+  since what is drawn in their sky is lost, and under Photon always with the sky.
 - `graphics.shellRadius` — how far out the sky is drawn. Angular sizes are right
   whatever it is, but it is the depth the rest of the pipeline sees, so it
   decides what the sky ends up in front of and behind. Raise it if trails appear

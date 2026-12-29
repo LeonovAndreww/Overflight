@@ -19,6 +19,10 @@ Complementary made them glow orange or go black, and BSL made them dark; on 1.16
 with Iris there were none. They are now white by day, take the evening light, can
 just be made out by night and go behind the pack's clouds.
 
+Photon, Solas and Bliss each need their own way, and get it. Under Solas and Bliss trails are
+drawn in front of the pack's clouds, not behind them, and under Bliss and Photon black smoke
+does not show.
+
 The smoke of a burning aircraft is black under a pack too. It used to be missing on a
 clear day and to shine white in rain.
 
