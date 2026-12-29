@@ -7,7 +7,8 @@ name: fabric-remote
 # at JOIN. A command given with "/airspace ... run" is checked on the server first. Every Fabric
 # version is here, since most of them are run in a real installation nowhere else. Look at the shots
 # too, and at time 18000, when the trails are faint; in rain only the smoking aircraft may be there, since it
-# is sent in below the cloud. With a shader pack chosen, Iris and Sodium are added and the pack draws the sky. Manual, or by pushing a branch under ci/ (a
+# is sent in below the cloud. With a shader pack chosen, Iris and Sodium are added and the pack draws the sky;
+# with "off" they are there and the plain game draws it. Manual, or by pushing a branch under ci/ (a
 # workflow file new on a branch cannot be dispatched until it reaches main).
 on:
   push:
@@ -21,7 +22,7 @@ on:
         description: 'clear or rain'
         default: 'clear'
       shaderpack:
-        description: 'Iris with a shader pack: none, complementary (Reimagined), unbound, bsl'
+        description: 'Iris with a shader pack: none, off (Iris without a pack), complementary (Reimagined), unbound, bsl'
         default: 'none'
 
 permissions:
@@ -150,6 +151,7 @@ jobs:
         run: |
           shaderpack=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" shaderpack "$OVERFLIGHT_SHADERPACK")
           case "$shaderpack" in
+            off) url= ;;
             complementary) url=https://cdn.modrinth.com/data/HVnmMxH1/versions/fokAwHpM/ComplementaryReimagined_r5.10.1.zip ;;
             unbound) url=https://cdn.modrinth.com/data/R6NEzAwj/versions/6R8q1g3h/ComplementaryUnbound_r5.10.1.zip ;;
             bsl) url=https://cdn.modrinth.com/data/Q1vvjJYV/versions/7va59jcf/BSL_v10.1.10.zip ;;
@@ -161,9 +163,13 @@ jobs:
           fi
           cd ~/.minecraft
           mkdir -p shaderpacks config
-          pack=${url##*/}
-          curl -fsSL -o "shaderpacks/$pack" "$url"
-          printf 'shaderPack=%s\nenableShaders=true\ndisableUpdateMessage=true\n' "$pack" > config/iris.properties
+          if [ "$shaderpack" = off ]; then
+            printf 'enableShaders=false\ndisableUpdateMessage=true\n' > config/iris.properties
+          else
+            pack=${url##*/}
+            curl -fsSL -o "shaderpacks/$pack" "$url"
+            printf 'shaderPack=%s\nenableShaders=true\ndisableUpdateMessage=true\n' "$pack" > config/iris.properties
+          fi
           for mod in "iris ${{ matrix.iris }}" "sodium ${{ matrix.sodium }}"; do
             read -r name version <<< "$mod"
             version="${version//+/%2B}"
@@ -212,7 +218,7 @@ jobs:
           grep -n -E "Replayed|joined the game|airspace" server.log || true
           grep -q "Sky hook seen: true" latest.log
           # A pack that does not compile leaves the plain game on the shots.
-          if [ "$OVERFLIGHT_SHADERPACK" = none ]; then pack=false; else pack=true; fi
+          if [ "$OVERFLIGHT_SHADERPACK" = none ] || [ "$OVERFLIGHT_SHADERPACK" = off ]; then pack=false; else pack=true; fi
           grep -q "Shader pack in use: $pack" latest.log
           # Counted before both shots drawn with the sky; a zero is an empty sky.
           [ "$(grep -cE "Sky quads: [1-9]" latest.log)" = 2 ]
