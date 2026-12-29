@@ -1,8 +1,6 @@
 package dev.overflight.fabric;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import dev.overflight.core.render.MeshBuffer;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.resources.ResourceLocation;
 
@@ -21,27 +19,18 @@ final class SkyRenderHooks {
 	static void register(SkyRenderer renderer) {
 		WorldRenderEvents.START.register(context -> renderer.extract(context.world(),
 				context.camera(), context.tickCounter().getGameTimeDeltaPartialTick(false)));
-		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> draw(renderer, context));
+		WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> draw(renderer));
 	}
 
-	private static void draw(SkyRenderer renderer, WorldRenderContext context) {
+	private static void draw(SkyRenderer renderer) {
 		if (renderer.drawsInSky()) {
 			return;
 		}
-		// The vertices are camera-relative, so the camera's rotation goes on the
-		// model-view stack for the length of the draw, as in the sky hook.
-		org.joml.Matrix4fStack stack = RenderSystem.getModelViewStack();
-		stack.pushMatrix();
-		stack.mul(context.positionMatrix());
-		RenderSystem.applyModelViewMatrix();
-		try {
-			drawMesh(renderer.readyAircraft(), SkyRenderer.AIRCRAFT_TEXTURE);
-			drawMesh(renderer.readyTrails(), SkyRenderer.TRAIL_TEXTURE);
-			drawMesh(renderer.readyPuffs(), SkyRenderer.PUFF_TEXTURE);
-		} finally {
-			stack.popMatrix();
-			RenderSystem.applyModelViewMatrix();
-		}
+		// The vertices are camera-relative, and the game has the camera's rotation on
+		// the model-view stack from the entities to the weather.
+		drawMesh(renderer.readyAircraft(), SkyRenderer.AIRCRAFT_TEXTURE);
+		drawMesh(renderer.readyTrails(), SkyRenderer.TRAIL_TEXTURE);
+		drawMesh(renderer.readyPuffs(), SkyRenderer.PUFF_TEXTURE);
 	}
 
 	private static void drawMesh(MeshBuffer mesh, ResourceLocation texture) {

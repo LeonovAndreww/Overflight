@@ -1,7 +1,6 @@
 package dev.overflight.neoforge;
 
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import com.mojang.blaze3d.systems.RenderSystem;
 import dev.overflight.core.render.MeshBuffer;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -26,29 +25,20 @@ final class SkyRenderHooks {
 		NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> renderer.manualTraffic().clear());
 		NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
 			if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
-				draw(renderer, event.getModelViewMatrix());
+				draw(renderer);
 			}
 		});
 	}
 
-	private static void draw(SkyRenderer renderer, org.joml.Matrix4f modelView) {
+	private static void draw(SkyRenderer renderer) {
 		if (renderer.drawsInSky()) {
 			return;
 		}
-		// The vertices are camera-relative, so the camera's rotation goes on the
-		// model-view stack for the length of the draw, as in the sky hook.
-		org.joml.Matrix4fStack stack = RenderSystem.getModelViewStack();
-		stack.pushMatrix();
-		stack.mul(modelView);
-		RenderSystem.applyModelViewMatrix();
-		try {
-			drawMesh(renderer.readyAircraft(), SkyRenderer.AIRCRAFT_TEXTURE);
-			drawMesh(renderer.readyTrails(), SkyRenderer.TRAIL_TEXTURE);
-			drawMesh(renderer.readyPuffs(), SkyRenderer.PUFF_TEXTURE);
-		} finally {
-			stack.popMatrix();
-			RenderSystem.applyModelViewMatrix();
-		}
+		// The vertices are camera-relative, and the game has the camera's rotation on
+		// the model-view stack from the entities to the weather.
+		drawMesh(renderer.readyAircraft(), SkyRenderer.AIRCRAFT_TEXTURE);
+		drawMesh(renderer.readyTrails(), SkyRenderer.TRAIL_TEXTURE);
+		drawMesh(renderer.readyPuffs(), SkyRenderer.PUFF_TEXTURE);
 	}
 
 	private static void drawMesh(MeshBuffer mesh, ResourceLocation texture) {
