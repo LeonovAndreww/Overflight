@@ -129,14 +129,15 @@ public final class OverflightConfig {
          * How visible trails stay after dark, against 1 for full daylight. A
          * Minecraft night is nowhere near black and the moon lights the sky, so
          * trails do not simply go out. Scaled by the phase of the moon. 0 hides
-         * them at night entirely.
+         * them at night entirely. Counts twice under a shader pack.
          */
         public double nightVisibility = 0.45;
         /**
          * The most opaque a trail may be after dark. A dense trail at its full
          * daytime strength reads as a lit strip against a night sky; this takes
          * the glare off it without touching the spread-out ones, which look
-         * right already. 1 disables the ceiling.
+         * right already. 1 disables the ceiling, as does 0.5 under a shader pack,
+         * where it counts twice.
          */
         public double nightAlphaCap = 0.10;
         /**

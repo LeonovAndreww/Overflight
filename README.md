@@ -243,7 +243,8 @@ Worth knowing about:
 - `trails.shearVariationMs` — how much an ageing trail meanders. 0 keeps it
   straight.
 - `trails.nightVisibility` — how visible trails stay after dark, scaled by the
-  phase of the moon. 0 hides them at night.
+  phase of the moon. 0 hides them at night. Under a shader pack, whose night sky is
+  lighter, this and `trails.nightAlphaCap` (how opaque they may be then) count twice.
 - `graphics.detailedTrails` — draw ageing trails with sprites: spreading cloud,
   fall streaks, breaking up. Off draws every trail as a plain ribbon, which is
   cheaper and much less convincing.
