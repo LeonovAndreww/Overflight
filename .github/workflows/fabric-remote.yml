@@ -5,11 +5,12 @@ name: fabric-remote
 # to it on login. Up to 1.20.1 the server learns the client's channels in play
 # (S2CPlayChannelEvents.REGISTER); from 1.21.1 they are agreed during configuration and the replay is
 # at JOIN. A command given with "/airspace ... run" is checked on the server first. Every Fabric
-# version is here, since most of them are run in a real installation nowhere else. Look at the shots
-# too, and at time 18000, when the trails are faint; in rain only the smoking aircraft may be there, since it
-# is sent in below the cloud. With a shader pack chosen, Iris and Sodium are added and the pack draws the sky;
-# with "off" they are there and the plain game draws it. Manual, or by pushing a branch under ci/ (a
-# workflow file new on a branch cannot be dispatched until it reaches main).
+# version is here, since most of them are run in a real installation nowhere else. The shots are
+# checked for trails against the same view without them (tools/check_fabric_remote.py). Look at them
+# still, above all in rain, which that check leaves out: only the smoking aircraft may be there, since
+# it is sent in below the cloud. With a shader pack chosen, Iris and Sodium are added and the pack
+# draws the sky; with "off" they are there and the plain game draws it. Manual, or by pushing a branch
+# under ci/ (a workflow file new on a branch cannot be dispatched until it reaches main).
 on:
   push:
     branches: ['ci/**']
@@ -127,7 +128,7 @@ jobs:
         run: |
           sudo apt-get update || true
           sudo apt-get install -y xvfb x11-xserver-utils libgl1-mesa-dri mesa-utils libopenal1
-          pip install portablemc
+          pip install portablemc pillow numpy
       - name: Prepare server and client
         run: |
           # From Modrinth: Fabric's own maven has the jars of 1.18.2 and older without the modules inside.
@@ -208,24 +209,17 @@ jobs:
         env:
           SDL_VIDEO_FORCE_EGL: '1'
         run: |
+          # -v prints the exit code of the game, which portablemc keeps to itself.
           LIBGL_ALWAYS_SOFTWARE=1 timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" \
-            portablemc start ${{ !matrix.flags && '--join-server 127.0.0.1' || '' }} fabric:${{ matrix.mc }}:${{ matrix.loader }} 2>&1 | tee client.log || true
+            portablemc -v start ${{ !matrix.flags && '--join-server 127.0.0.1' || '' }} fabric:${{ matrix.mc }}:${{ matrix.loader }} 2>&1 | tee client.log || true
       - name: Check the logs
         run: |
           cp ~/.minecraft/logs/latest.log latest.log || true
-          mkdir -p shots; cp ~/.minecraft/screenshots/* shots/ || true
+          mkdir -p shots crashes; cp ~/.minecraft/screenshots/* shots/ || true
+          cp ~/.minecraft/crash-reports/* ~/.minecraft/hs_err_pid*.log crashes/ 2>/dev/null || true
           grep -n -E "Airspace request received|Autoshot|Sky hook seen|Sky quads|Shader pack in use|Failed to create shader" latest.log || true
           grep -n -E "Replayed|joined the game|airspace" server.log || true
-          grep -q "Sky hook seen: true" latest.log
-          # A pack that does not compile leaves the plain game on the shots.
-          if [ "$OVERFLIGHT_SHADERPACK" = none ] || [ "$OVERFLIGHT_SHADERPACK" = off ]; then pack=false; else pack=true; fi
-          grep -q "Shader pack in use: $pack" latest.log
-          # Counted before both shots drawn with the sky; a zero is an empty sky.
-          [ "$(grep -cE "Sky quads: [1-9]" latest.log)" = 2 ]
-          [ "$(ls shots/*.png | wc -l)" = 3 ]
-          grep -q "Airspace request received: 3 flight" latest.log
-          grep -q "Airspace request received: 1 flight" latest.log
-          grep -q "Replayed 1 airspace request" server.log
+          python3 tools/check_fabric_remote.py . "$OVERFLIGHT_SHADERPACK" "$OVERFLIGHT_WEATHER"
       - name: Stop server
         if: always()
         run: python3 tools/rcon.py 25575 ci stop || true
@@ -239,3 +233,4 @@ jobs:
             server.log
             spawn.log
             shots/
+            crashes/

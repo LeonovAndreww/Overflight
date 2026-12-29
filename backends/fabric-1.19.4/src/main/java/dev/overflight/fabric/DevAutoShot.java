@@ -17,7 +17,9 @@ import java.nio.file.Path;
  * game directory, which only a development run directory ever has. With it,
  * once a world is joined, it sets a busy fancy sky, looks up at it and takes a
  * screenshot with trails drawn the old way and one with them drawn with the
- * sky, looks towards the horizon for a third, and quits.
+ * sky, looks towards the horizon for a third, and quits. Before and after the
+ * first two it takes the same view without trails, for tools/check_fabric_remote.py
+ * to tell the trails from everything else in the sky.
  */
 final class DevAutoShot {
     private static final Logger LOGGER = LoggerFactory.getLogger("overflight-autoshot");
@@ -55,11 +57,16 @@ final class DevAutoShot {
             runOnServer(client, "time set " + startTime(client));
             runOnServer(client, "weather clear");
         }
-        if (ticks >= 2 && ticks < 330) {
-            client.player.setYRot(ticks < 300 ? 0.0f : 90.0f);
-            client.player.setXRot(ticks < 300 ? -70.0f : -15.0f);
+        if (ticks >= 2 && ticks < 365) {
+            client.player.setYRot(ticks < 335 ? 0.0f : 90.0f);
+            client.player.setXRot(ticks < 335 ? -70.0f : -15.0f);
         }
         if (ticks == 150) {
+            renderer.config().enabled = false;
+        }
+        if (ticks == 185) {
+            shoot(client, "0-control-before");
+            renderer.config().enabled = true;
             renderer.config().graphics.drawInSky = false;
         }
         if (ticks == 220) {
@@ -71,12 +78,17 @@ final class DevAutoShot {
             LOGGER.info("Shader pack in use: {}", ShaderPacks.inUse());
             LOGGER.info("Sky quads: {}", renderer.lastQuadCount());
             shoot(client, "2-with-sky");
+            renderer.config().enabled = false;
         }
-        if (ticks == 360) {
+        if (ticks == 325) {
+            shoot(client, "2-control-after");
+            renderer.config().enabled = true;
+        }
+        if (ticks == 395) {
             LOGGER.info("Sky quads: {}", renderer.lastQuadCount());
             shoot(client, "3-horizon-with-sky");
         }
-        if (ticks == 400) {
+        if (ticks == 435) {
             client.stop();
         }
     }

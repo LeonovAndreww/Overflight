@@ -66,6 +66,11 @@ jobs:
           java tools/GenerateIcon.java
           git diff --stat -- common/resources/assets
 
+      - name: Test the CI helpers
+        run: |
+          pip install pillow numpy
+          python3 -m unittest discover -s tools
+
       - uses: actions/upload-artifact@v4
         with:
           name: overflight
