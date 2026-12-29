@@ -132,6 +132,9 @@ jobs:
           grep -q "Done (" server.log || { tail -100 server.log; exit 1; }
           world_time=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" time "$OVERFLIGHT_TIME")
           weather=$(bash "$GITHUB_WORKSPACE/tools/dispatch-input.sh" weather "$OVERFLIGHT_WEATHER")
+          # The clock is stopped, or a client that takes minutes to arrive would find another time of day. The rule was
+          # renamed in 1.21.11; the server only complains about the name it does not know.
+          python3 tools/rcon.py 25575 ci "gamerule doDaylightCycle false" "gamerule advance_time false" || true
           python3 tools/rcon.py 25575 ci "time set $world_time" "weather $weather 1000000"
           if [ "$weather" = rain ]; then export SMOKING_LEVEL=60; else export SMOKING_LEVEL=380; fi
           # Leaves the sky clear behind it.
