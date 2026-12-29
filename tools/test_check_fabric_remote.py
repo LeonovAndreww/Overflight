@@ -104,6 +104,38 @@ class CheckFabricRemoteTests(unittest.TestCase):
         (self.root / "crashes" / "hs_err_pid42.log").write_text("SIGSEGV")
         self.assertEqual(self.check(), ["crash report: hs_err_pid42.log"])
 
+    def test_rejects_degenerate_screenshots(self):
+        for path in (self.root / "shots").glob("*.png"):
+            Image.new("RGB", (1, 1), SKY).save(path)
+        self.assertTrue(self.check())
+        self.assertTrue(self.check(weather="rain"))
+
+    def test_rejects_empty_trail_measurement_region(self):
+        image = Image.new("RGB", (2, 1), SKY)
+        image.putpixel((1, 0), CLOUD)
+        for path in (self.root / "shots").glob("*.png"):
+            image.save(path)
+        self.assertEqual(self.check(), ["screenshots are too small to measure the trail"])
+
+    def test_rejects_a_blank_horizon(self):
+        path = self.root / "shots" / "2026-12-29_12.35.24.png"
+        Image.new("RGB", (854, 480), "black").save(path)
+        self.assertTrue(self.check())
+        self.assertTrue(self.check(weather="rain"))
+
+    def test_rejects_mismatched_screenshot_size(self):
+        path = self.root / "shots" / "2026-12-29_12.35.24.png"
+        with Image.open(path) as image:
+            resized = image.resize((853, 480))
+        resized.save(path)
+        self.assertTrue(self.check())
+
+    def test_rejects_undecodable_horizon(self):
+        path = self.root / "shots" / "2026-12-29_12.35.24.png"
+        path.write_bytes(b"not a PNG")
+        self.assertTrue(self.check())
+        self.assertTrue(self.check(weather="rain"))
+
     def test_rejects_an_empty_sky_and_missing_shots(self):
         self.write_logs(latest=LATEST.replace("quads: 6870", "quads: 0"))
         self.assertEqual(self.check(), ["the sky was empty"])

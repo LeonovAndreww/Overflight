@@ -51,9 +51,11 @@ def line_and_around(height, width):
     return region & (distance < TRAIL_REACH), region & (distance > AROUND_REACH)
 
 
-def trail_problems(paths):
-    before, world, sky, after = (pixels(path) for path in paths[:4])
+def trail_problems(images):
+    before, world, sky, after = images[:4]
     line, around = line_and_around(*before.shape[:2])
+    if not line.any() or not around.any():
+        return ["screenshots are too small to measure the trail"]
     problems = []
     for name, shot in (("after the world", world), ("with the sky", sky)):
         changed = outside(shot, before, after)
@@ -100,9 +102,24 @@ def check(root, shaderpack, weather):
     paths = sorted((root / "shots").glob("*.png"), key=lambda path: path.stem)
     if len(paths) != len(SHOTS):
         problems.append(f"{len(paths)} screenshots instead of {len(SHOTS)}")
-    elif weather == "clear":
+        return problems
+    images = []
+    for path in paths:
+        try:
+            shot = pixels(path)
+        except (OSError, ValueError) as error:
+            problems.append(f"cannot read screenshot {path.name}: {error}")
+            return problems
+        if images and shot.shape != images[0].shape:
+            problems.append(f"screenshot size changed: {path.name}")
+            return problems
+        if not np.any(shot != shot[0, 0]):
+            problems.append(f"blank screenshot: {path.name}")
+            return problems
+        images.append(shot)
+    if weather == "clear":
         # In rain the convoy is above the clouds and the drops cross the region.
-        problems += trail_problems(paths)
+        problems += trail_problems(images)
     return problems
 
 
