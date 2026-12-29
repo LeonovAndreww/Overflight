@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * The pipeline the sky is drawn through when no shader pack is, for 26.1.
+ * The pipeline the trails are drawn through after the world, for 26.1.
  *
  * The same reasoning as the 26.2 copy: no vanilla entity type can draw a
  * contrail, because they all run core/entity, which applies fog, discards the
@@ -130,7 +130,20 @@ final class SkyPipeline {
 				builder.withDepthStencilState(DepthStencilState.DEFAULT);
 				break;
 		}
-		return RenderPipelines.register(builder.build());
+		RenderPipeline pipeline = RenderPipelines.register(builder.build());
+		packDraws = ShaderPacks.assignSkyProgram(pipeline, ShaderPacks.SkyProgram.EYES);
+		return pipeline;
+	}
+
+	/** Whether Iris took the pipelines and draws them with a program of the pack. */
+	private static volatile boolean packDraws;
+
+	/**
+	 * Whether these pipelines can draw the trails under a shader pack. The pack
+	 * paints over one that Iris was not given a program for.
+	 */
+	static boolean drawsUnderPack() {
+		return !Built.PIPELINES.isEmpty() && packDraws;
 	}
 
 	/** Cached: a fresh render type every frame is a fresh draw group every frame. */

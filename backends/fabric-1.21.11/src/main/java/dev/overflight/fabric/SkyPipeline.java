@@ -131,7 +131,20 @@ final class SkyPipeline {
 						.withDepthWrite(true);
 				break;
 		}
-		return RenderPipelines.register(builder.build());
+		RenderPipeline pipeline = RenderPipelines.register(builder.build());
+		packDraws = ShaderPacks.assignSkyProgram(pipeline, ShaderPacks.SkyProgram.EYES);
+		return pipeline;
+	}
+
+	/** Whether Iris took the pipelines and draws them with a program of the pack. */
+	private static volatile boolean packDraws;
+
+	/**
+	 * Whether these pipelines can draw the trails under a shader pack. The pack
+	 * paints over one that Iris was not given a program for.
+	 */
+	static boolean drawsUnderPack() {
+		return !Built.PIPELINES.isEmpty() && packDraws;
 	}
 
 	/** The render type for one texture, cached as in the 26.2 copy. */

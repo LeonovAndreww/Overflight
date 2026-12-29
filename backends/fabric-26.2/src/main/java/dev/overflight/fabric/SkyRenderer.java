@@ -90,10 +90,15 @@ public final class SkyRenderer {
     private final MeshBuffer[] trailBuffers = {new MeshBuffer(), new MeshBuffer()};
     private final MeshBuffer[] aircraftBuffers = {new MeshBuffer(), new MeshBuffer()};
     private final MeshBuffer[] puffBuffers = {new MeshBuffer(), new MeshBuffer()};
+    /** Trails with soot in them, apart from the white ones: a shader pack needs another program for them. */
+    private final MeshBuffer[] smokeBuffers = {new MeshBuffer(), new MeshBuffer()};
+    private final MeshBuffer[] smokePuffBuffers = {new MeshBuffer(), new MeshBuffer()};
     private int writeIndex;
     private volatile MeshBuffer readyTrails;
     private volatile MeshBuffer readyAircraft;
     private volatile MeshBuffer readyPuffs;
+    private volatile MeshBuffer readySmoke;
+    private volatile MeshBuffer readySmokePuffs;
 
     private OverflightConfig config;
     private TrafficGenerator traffic;
@@ -248,9 +253,7 @@ public final class SkyRenderer {
             // Restart the fade clock: after a long pause the next frame's dt
             // would otherwise jump the fade almost to its target at once.
             lastClearNanos = 0L;
-            readyTrails = null;
-            readyAircraft = null;
-            readyPuffs = null;
+            forgetMeshes();
             lastBuildKey = null;
             return;
         }
@@ -333,9 +336,7 @@ public final class SkyRenderer {
         // Time constant 0.15 s: about half a second to fade, whatever the frame rate.
         clearSky += (submerged - clearSky) * (1.0f - (float) Math.exp(-dt / 0.15f));
         if (clearSky < 0.01f) {
-            readyTrails = null;
-            readyAircraft = null;
-            readyPuffs = null;
+            forgetMeshes();
             lastBuildKey = null;
             return;
         }
@@ -360,10 +361,14 @@ public final class SkyRenderer {
         MeshBuffer trailMesh = trailBuffers[writeIndex];
         MeshBuffer aircraftMesh = aircraftBuffers[writeIndex];
         MeshBuffer puffMesh = puffBuffers[writeIndex];
+        MeshBuffer smokeMesh = smokeBuffers[writeIndex];
+        MeshBuffer smokePuffMesh = smokePuffBuffers[writeIndex];
         writeIndex ^= 1;
         trailMesh.clear();
         aircraftMesh.clear();
         puffMesh.clear();
+        smokeMesh.clear();
+        smokePuffMesh.clear();
         boolean detailed = config.graphics.detailedTrails;
         meshBuilder.spine = detailed;
 
@@ -415,15 +420,16 @@ public final class SkyRenderer {
             // Scaling the sun vector by how lit the trail is flattens the
             // forward-scattering peak as the sun goes, instead of leaving trails
             // brightest towards a sun no longer reaching them.
+            boolean smoke = trail.sootFraction > 0.0;
             meshBuilder.build(trail, eye.x, eye.y, eye.z,
                     sunX * sunlit, sunY * sunlit, sunZ * sunlit, lightOnTrail,
                     tint[0], tint[1], tint[2],
-                    projection, trailSettings, trailMesh);
+                    projection, trailSettings, smoke ? smokeMesh : trailMesh);
             if (detailed) {
                 puffBuilder.build(trail, eye.x, eye.y, eye.z,
                         sunX * sunlit, sunY * sunlit, sunZ * sunlit, lightOnTrail,
                         tint[0], tint[1], tint[2],
-                        projection, trailSettings, puffMesh);
+                        projection, trailSettings, smoke ? smokePuffMesh : puffMesh);
             }
             aircraftBuilder.build(flight, timeS, eye.x, eye.y, eye.z, sunX, sunY, sunZ,
                     lightsDaylight, seen, projection, aircraftMesh);
@@ -431,17 +437,30 @@ public final class SkyRenderer {
 
         lastFlightCount = flights.size();
         lastTrailCount = sky.trailCount();
-        lastQuadCount = trailMesh.quadCount() + aircraftMesh.quadCount() + puffMesh.quadCount();
+        lastQuadCount = trailMesh.quadCount() + aircraftMesh.quadCount() + puffMesh.quadCount()
+                + smokeMesh.quadCount() + smokePuffMesh.quadCount();
 
         if (debugSolid) {
             paintSolid(trailMesh);
             paintSolid(aircraftMesh);
             paintSolid(puffMesh);
+            paintSolid(smokeMesh);
+            paintSolid(smokePuffMesh);
         }
 
         readyTrails = trailMesh.quadCount() > 0 ? trailMesh : null;
         readyAircraft = aircraftMesh.quadCount() > 0 ? aircraftMesh : null;
         readyPuffs = puffMesh.quadCount() > 0 ? puffMesh : null;
+        readySmoke = smokeMesh.quadCount() > 0 ? smokeMesh : null;
+        readySmokePuffs = smokePuffMesh.quadCount() > 0 ? smokePuffMesh : null;
+    }
+
+    private void forgetMeshes() {
+        readyTrails = null;
+        readyAircraft = null;
+        readyPuffs = null;
+        readySmoke = null;
+        readySmokePuffs = null;
     }
 
     /**
@@ -597,6 +616,16 @@ public final class SkyRenderer {
         return readyPuffs;
     }
 
+    /** What an aircraft on fire leaves; drawn with the trails' texture. */
+    public MeshBuffer readySmoke() {
+        return readySmoke;
+    }
+
+    /** The puffs of that smoke; drawn with the puffs' texture. */
+    public MeshBuffer readySmokePuffs() {
+        return readySmokePuffs;
+    }
+
     /**
      * Which vanilla pipeline draws our geometry.
      *
@@ -612,19 +641,18 @@ public final class SkyRenderer {
      * blending as ordinary translucency, so vanilla gets that and the colour
      * reaches the screen intact.
      *
-     * Shader packs light emissive geometry themselves and never showed any of
-     * this, so their path is left exactly as it was.
+     * @param dark whether any of it is darker than the sky, as smoke and an aircraft are
      */
-    public static RenderType renderTypeFor(Identifier texture) {
+    public static RenderType renderTypeFor(Identifier texture, boolean dark) {
         String choice = renderTypeChoice;
         if (choice != null) {
             return named(choice, texture);
         }
-        // A shader pack replaces these programs with its own and lights the
-        // geometry itself, so it keeps the vanilla emissive type it has always
-        // had. Without one, our own pipeline: see SkyPipeline for why no vanilla
-        // entity type can draw a contrail.
-        return ShaderPacks.inUse()
+        // Our own pipeline: see SkyPipeline for why no vanilla entity type can
+        // draw a contrail. Under a shader pack it runs the pack's program for
+        // glowing eyes, which only adds light, so what is dark keeps the vanilla
+        // emissive type; that one loses the faint parts, under BSL most of a trail.
+        return ShaderPacks.inUse() && (dark || !SkyPipeline.drawsUnderPack())
                 ? RenderTypes.entityTranslucentEmissive(texture)
                 : SkyPipeline.of(texture, skyDepth);
     }
@@ -756,8 +784,16 @@ public final class SkyRenderer {
         MeshBuffer aircraft = readyAircraft;
         MeshBuffer puffs = readyPuffs;
         MeshBuffer trails = readyTrails;
+        MeshBuffer smoke = readySmoke;
+        MeshBuffer smokePuffs = readySmokePuffs;
         if (aircraft != null) {
             draw.accept(aircraft, AIRCRAFT_TEXTURE);
+        }
+        if (smoke != null) {
+            draw.accept(smoke, TRAIL_TEXTURE);
+        }
+        if (smokePuffs != null) {
+            draw.accept(smokePuffs, PUFF_TEXTURE);
         }
         if (trails != null) {
             draw.accept(trails, TRAIL_TEXTURE);

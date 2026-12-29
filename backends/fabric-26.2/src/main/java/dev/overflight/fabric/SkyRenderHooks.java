@@ -44,17 +44,19 @@ final class SkyRenderHooks {
 			return;
 		}
 		PoseStack poseStack = context.poseStack();
-		submitMesh(context, poseStack, renderer.readyAircraft(), SkyRenderer.AIRCRAFT_TEXTURE);
-		submitMesh(context, poseStack, renderer.readyTrails(), SkyRenderer.TRAIL_TEXTURE);
-		submitMesh(context, poseStack, renderer.readyPuffs(), SkyRenderer.PUFF_TEXTURE);
+		submitMesh(context, poseStack, renderer.readyAircraft(), SkyRenderer.AIRCRAFT_TEXTURE, true);
+		submitMesh(context, poseStack, renderer.readySmoke(), SkyRenderer.TRAIL_TEXTURE, true);
+		submitMesh(context, poseStack, renderer.readySmokePuffs(), SkyRenderer.PUFF_TEXTURE, true);
+		submitMesh(context, poseStack, renderer.readyTrails(), SkyRenderer.TRAIL_TEXTURE, false);
+		submitMesh(context, poseStack, renderer.readyPuffs(), SkyRenderer.PUFF_TEXTURE, false);
 	}
 
 	private static void submitMesh(LevelRenderContext context, PoseStack poseStack,
-			MeshBuffer mesh, Identifier texture) {
+			MeshBuffer mesh, Identifier texture, boolean dark) {
 		if (mesh == null || mesh.quadCount() == 0) {
 			return;
 		}
-		RenderType type = SkyRenderer.renderTypeFor(texture);
+		RenderType type = SkyRenderer.renderTypeFor(texture, dark);
 		context.submitNodeCollector().submitCustomGeometry(poseStack, type,
 				(pose, consumer) -> SkyRenderer.emit(mesh, pose, consumer));
 	}
