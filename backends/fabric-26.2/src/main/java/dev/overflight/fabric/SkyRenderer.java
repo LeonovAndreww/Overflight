@@ -640,21 +640,28 @@ public final class SkyRenderer {
      * eyes pipeline is the one that carries NO_CARDINAL_LIGHTING while still
      * blending as ordinary translucency, so vanilla gets that and the colour
      * reaches the screen intact.
-     *
-     * @param dark whether any of it is darker than the sky, as smoke and an aircraft are
      */
-    public static RenderType renderTypeFor(Identifier texture, boolean dark) {
+    public static RenderType renderTypeFor(Identifier texture) {
         String choice = renderTypeChoice;
         if (choice != null) {
             return named(choice, texture);
         }
         // Our own pipeline: see SkyPipeline for why no vanilla entity type can
         // draw a contrail. Under a shader pack it runs the pack's program for
-        // glowing eyes, which only adds light, so what is dark keeps the vanilla
-        // emissive type; that one loses the faint parts, under BSL most of a trail.
-        return ShaderPacks.inUse() && (dark || !SkyPipeline.drawsUnderPack())
+        // glowing eyes. The vanilla emissive type runs it too, but loses the faint
+        // parts, under BSL most of a trail.
+        return ShaderPacks.inUse() && !SkyPipeline.drawsUnderPack()
                 ? RenderTypes.entityTranslucentEmissive(texture)
                 : SkyPipeline.of(texture, skyDepth);
+    }
+
+    /**
+     * What a mesh darker than the sky in places has to be drawn with first, or null
+     * if there is no need to; see {@link SkyShade}.
+     */
+    static RenderType shadeTypeFor(Identifier texture) {
+        return renderTypeChoice == null && SkyShade.needed() && SkyPipeline.drawsUnderPack()
+                ? SkyPipeline.shade(texture, skyDepth) : null;
     }
 
     /** The candidates {@code /overflight rendertype} can pick between. */
@@ -766,6 +773,21 @@ public final class SkyRenderer {
         return config.graphics.drawInSky && skyFrame >= frame - 1;
     }
 
+    /** How a mesh stands against the sky behind it, which decides how it is drawn under a shader pack. */
+    public enum Contrast {
+        /** Only makes it brighter: ice. */
+        LIGHTER,
+        /** Covers it, being brighter or darker as the light has it: an aircraft. */
+        SOLID,
+        /** Only makes it darker: soot. */
+        DARKER,
+    }
+
+    /** Puts one mesh on the screen; see {@link #drawSky}. */
+    public interface Drawer {
+        void draw(MeshBuffer mesh, Identifier texture, Contrast contrast);
+    }
+
     /**
      * Called from the game's sky rendering, after the sun and moon. Notes that
      * the hook is live, so the ordinary path stands down; until it has run,
@@ -776,7 +798,7 @@ public final class SkyRenderer {
      * vanilla sun can stop the game calling this at all, and loading one
      * mid-game would otherwise leave the trails drawn nowhere.
      */
-    public void drawSky(java.util.function.BiConsumer<MeshBuffer, Identifier> draw) {
+    public void drawSky(Drawer drawer) {
         skyPhaseSeen = true;
         if (!config.graphics.drawInSky) {
             return;
@@ -787,19 +809,19 @@ public final class SkyRenderer {
         MeshBuffer smoke = readySmoke;
         MeshBuffer smokePuffs = readySmokePuffs;
         if (aircraft != null) {
-            draw.accept(aircraft, AIRCRAFT_TEXTURE);
+            drawer.draw(aircraft, AIRCRAFT_TEXTURE, Contrast.SOLID);
         }
         if (smoke != null) {
-            draw.accept(smoke, TRAIL_TEXTURE);
+            drawer.draw(smoke, TRAIL_TEXTURE, Contrast.DARKER);
         }
         if (smokePuffs != null) {
-            draw.accept(smokePuffs, PUFF_TEXTURE);
+            drawer.draw(smokePuffs, PUFF_TEXTURE, Contrast.DARKER);
         }
         if (trails != null) {
-            draw.accept(trails, TRAIL_TEXTURE);
+            drawer.draw(trails, TRAIL_TEXTURE, Contrast.LIGHTER);
         }
         if (puffs != null) {
-            draw.accept(puffs, PUFF_TEXTURE);
+            drawer.draw(puffs, PUFF_TEXTURE, Contrast.LIGHTER);
         }
         skyFrame = frame;
     }

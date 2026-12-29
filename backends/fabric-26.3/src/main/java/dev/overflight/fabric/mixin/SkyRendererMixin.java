@@ -30,7 +30,7 @@ abstract class SkyRendererMixin {
 			float c, MoonPhase phase, float d, float e, CallbackInfo info) {
 		dev.overflight.fabric.SkyRenderer renderer = OverflightClient.renderer();
 		if (renderer != null) {
-			renderer.drawSky((mesh, texture) -> SkyDraw.draw(pass, mesh, texture));
+			renderer.drawSky((mesh, texture, contrast) -> SkyDraw.draw(pass, mesh, texture, contrast));
 		}
 	}
 }

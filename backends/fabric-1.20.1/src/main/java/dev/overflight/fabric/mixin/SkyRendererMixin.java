@@ -35,7 +35,7 @@ abstract class SkyRendererMixin {
 		stack.mulPoseMatrix(poseStack.last().pose());
 		RenderSystem.applyModelViewMatrix();
 		try {
-			renderer.drawSky((mesh, texture) -> SkyDraw.draw(mesh, texture));
+			renderer.drawSky((mesh, texture, contrast) -> SkyDraw.draw(mesh, texture, contrast, false));
 		} finally {
 			stack.popPose();
 			RenderSystem.applyModelViewMatrix();

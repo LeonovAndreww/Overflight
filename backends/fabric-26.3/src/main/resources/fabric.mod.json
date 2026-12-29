@@ -27,7 +27,8 @@
 		]
 	},
 	"mixins": [
-		"overflight.mixins.json"
+		"overflight.mixins.json",
+		"overflight.iris.mixins.json"
 	],
 	"suggests": {
 		"cloth-config": "*",

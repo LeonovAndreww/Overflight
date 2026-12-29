@@ -82,8 +82,8 @@ are no entities to tick.
 The sky is drawn right after the sun and moon, so terrain, clouds and far terrain
 from level-of-detail mods cover it as they cover the sun. Under a shader pack the
 pack's own program for glowing eyes draws it, which is why no pack needs anything
-written for this mod. That program adds light, so black smoke and the dark side of
-an aircraft do not show under a pack.
+written for this mod. That program only adds light, so for black smoke and
+aircraft it first takes away the light of the sky behind them.
 
 ## Commands
 

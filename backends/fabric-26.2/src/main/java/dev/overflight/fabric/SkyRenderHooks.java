@@ -44,20 +44,27 @@ final class SkyRenderHooks {
 			return;
 		}
 		PoseStack poseStack = context.poseStack();
-		submitMesh(context, poseStack, renderer.readyAircraft(), SkyRenderer.AIRCRAFT_TEXTURE, true);
-		submitMesh(context, poseStack, renderer.readySmoke(), SkyRenderer.TRAIL_TEXTURE, true);
-		submitMesh(context, poseStack, renderer.readySmokePuffs(), SkyRenderer.PUFF_TEXTURE, true);
-		submitMesh(context, poseStack, renderer.readyTrails(), SkyRenderer.TRAIL_TEXTURE, false);
-		submitMesh(context, poseStack, renderer.readyPuffs(), SkyRenderer.PUFF_TEXTURE, false);
+		submitMesh(context, poseStack, renderer.readyAircraft(), SkyRenderer.AIRCRAFT_TEXTURE, SkyRenderer.Contrast.SOLID);
+		submitMesh(context, poseStack, renderer.readySmoke(), SkyRenderer.TRAIL_TEXTURE, SkyRenderer.Contrast.DARKER);
+		submitMesh(context, poseStack, renderer.readySmokePuffs(), SkyRenderer.PUFF_TEXTURE, SkyRenderer.Contrast.DARKER);
+		submitMesh(context, poseStack, renderer.readyTrails(), SkyRenderer.TRAIL_TEXTURE, SkyRenderer.Contrast.LIGHTER);
+		submitMesh(context, poseStack, renderer.readyPuffs(), SkyRenderer.PUFF_TEXTURE, SkyRenderer.Contrast.LIGHTER);
 	}
 
 	private static void submitMesh(LevelRenderContext context, PoseStack poseStack,
-			MeshBuffer mesh, Identifier texture, boolean dark) {
+			MeshBuffer mesh, Identifier texture, SkyRenderer.Contrast contrast) {
 		if (mesh == null || mesh.quadCount() == 0) {
 			return;
 		}
-		RenderType type = SkyRenderer.renderTypeFor(texture, dark);
-		context.submitNodeCollector().submitCustomGeometry(poseStack, type,
-				(pose, consumer) -> SkyRenderer.emit(mesh, pose, consumer));
+		RenderType shade = contrast == SkyRenderer.Contrast.LIGHTER ? null : SkyRenderer.shadeTypeFor(texture);
+		if (shade != null) {
+			context.submitNodeCollector().submitCustomGeometry(poseStack, shade,
+					(pose, consumer) -> SkyRenderer.emit(mesh, pose, consumer));
+		}
+		if (shade == null || contrast != SkyRenderer.Contrast.DARKER) {
+			// One step later than the shade, which has to be there first.
+			context.submitNodeCollector().order(1).submitCustomGeometry(poseStack, SkyRenderer.renderTypeFor(texture),
+					(pose, consumer) -> SkyRenderer.emit(mesh, pose, consumer));
+		}
 	}
 }

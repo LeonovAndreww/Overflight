@@ -41,19 +41,25 @@ final class SkyRenderHooks {
 			return;
 		}
 		PoseStack poseStack = context.matrices();
-		drawMesh(context, poseStack, renderer.readyAircraft(), SkyRenderer.AIRCRAFT_TEXTURE, true);
-		drawMesh(context, poseStack, renderer.readySmoke(), SkyRenderer.TRAIL_TEXTURE, true);
-		drawMesh(context, poseStack, renderer.readySmokePuffs(), SkyRenderer.PUFF_TEXTURE, true);
-		drawMesh(context, poseStack, renderer.readyTrails(), SkyRenderer.TRAIL_TEXTURE, false);
-		drawMesh(context, poseStack, renderer.readyPuffs(), SkyRenderer.PUFF_TEXTURE, false);
+		drawMesh(context, poseStack, renderer.readyAircraft(), SkyRenderer.AIRCRAFT_TEXTURE, SkyRenderer.Contrast.SOLID);
+		drawMesh(context, poseStack, renderer.readySmoke(), SkyRenderer.TRAIL_TEXTURE, SkyRenderer.Contrast.DARKER);
+		drawMesh(context, poseStack, renderer.readySmokePuffs(), SkyRenderer.PUFF_TEXTURE, SkyRenderer.Contrast.DARKER);
+		drawMesh(context, poseStack, renderer.readyTrails(), SkyRenderer.TRAIL_TEXTURE, SkyRenderer.Contrast.LIGHTER);
+		drawMesh(context, poseStack, renderer.readyPuffs(), SkyRenderer.PUFF_TEXTURE, SkyRenderer.Contrast.LIGHTER);
 	}
 
 	private static void drawMesh(WorldRenderContext context, PoseStack poseStack,
-			MeshBuffer mesh, Identifier texture, boolean dark) {
+			MeshBuffer mesh, Identifier texture, SkyRenderer.Contrast contrast) {
 		if (mesh == null || mesh.quadCount() == 0) {
 			return;
 		}
-		RenderType type = SkyRenderer.renderTypeFor(texture, dark);
-		SkyRenderer.emit(mesh, poseStack.last(), context.consumers().getBuffer(type));
+		RenderType shade = contrast == SkyRenderer.Contrast.LIGHTER ? null : SkyRenderer.shadeTypeFor(texture);
+		if (shade != null) {
+			// Asking for the next type draws this one, so it is there first.
+			SkyRenderer.emit(mesh, poseStack.last(), context.consumers().getBuffer(shade));
+		}
+		if (shade == null || contrast != SkyRenderer.Contrast.DARKER) {
+			SkyRenderer.emit(mesh, poseStack.last(), context.consumers().getBuffer(SkyRenderer.renderTypeFor(texture)));
+		}
 	}
 }

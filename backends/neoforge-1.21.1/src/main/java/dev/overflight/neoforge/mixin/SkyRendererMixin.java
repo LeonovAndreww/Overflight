@@ -51,7 +51,7 @@ abstract class SkyRendererMixin {
 		stack.mul(frustumMatrix);
 		RenderSystem.applyModelViewMatrix();
 		try {
-			renderer.drawSky((mesh, texture) -> SkyDraw.draw(mesh, texture));
+			renderer.drawSky((mesh, texture, contrast) -> SkyDraw.draw(mesh, texture, contrast, false));
 		} finally {
 			stack.popMatrix();
 			RenderSystem.applyModelViewMatrix();

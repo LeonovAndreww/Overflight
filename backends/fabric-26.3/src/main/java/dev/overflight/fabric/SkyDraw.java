@@ -44,10 +44,25 @@ public final class SkyDraw {
 		textures.getTexture(SkyRenderer.PUFF_TEXTURE);
 	}
 
-	public static void draw(RenderPass pass, MeshBuffer mesh, Identifier texture) {
+	/**
+	 * @param pass the game's own sky pass
+	 * @param contrast how it stands against the sky
+	 */
+	public static void draw(RenderPass pass, MeshBuffer mesh, Identifier texture, SkyRenderer.Contrast contrast) {
 		if (mesh == null || mesh.quadCount() == 0) {
 			return;
 		}
+		boolean shade = contrast != SkyRenderer.Contrast.LIGHTER && SkyShade.needed();
+		if (shade) {
+			drawOnce(pass, mesh, texture, true);
+		}
+		if (!shade || contrast != SkyRenderer.Contrast.DARKER) {
+			drawOnce(pass, mesh, texture, false);
+		}
+	}
+
+	/** @param shade whether to take light out of the sky rather than draw the mesh; see {@link SkyShade} */
+	private static void drawOnce(RenderPass pass, MeshBuffer mesh, Identifier texture, boolean shade) {
 		if (bytes == null) {
 			bytes = new ByteBufferBuilder(1 << 18);
 		}
@@ -69,7 +84,7 @@ public final class SkyDraw {
 			AbstractTexture image = Minecraft.getInstance().getTextureManager().getTexture(texture);
 
 			pass.pushDebugGroup(() -> "Overflight sky");
-			pass.setPipeline(RenderSystem.getCompiledPipeline(SkyPipeline.sky()));
+			pass.setPipeline(RenderSystem.getCompiledPipeline(shade ? SkyPipeline.skyShade() : SkyPipeline.sky()));
 			RenderSystem.bindDefaultUniforms(pass);
 			pass.setUniform("DynamicTransforms", transforms);
 			pass.setUniform("Sampler0", image.getTextureView(), image.getSampler());

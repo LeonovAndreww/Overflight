@@ -88,10 +88,15 @@ public final class SkyRenderer {
     private final MeshBuffer[] trailBuffers = {new MeshBuffer(), new MeshBuffer()};
     private final MeshBuffer[] aircraftBuffers = {new MeshBuffer(), new MeshBuffer()};
     private final MeshBuffer[] puffBuffers = {new MeshBuffer(), new MeshBuffer()};
+    /** Trails with soot in them, apart from the white ones: under a shader pack they are drawn another way. */
+    private final MeshBuffer[] smokeBuffers = {new MeshBuffer(), new MeshBuffer()};
+    private final MeshBuffer[] smokePuffBuffers = {new MeshBuffer(), new MeshBuffer()};
     private int writeIndex;
     private volatile MeshBuffer readyTrails;
     private volatile MeshBuffer readyAircraft;
     private volatile MeshBuffer readyPuffs;
+    private volatile MeshBuffer readySmoke;
+    private volatile MeshBuffer readySmokePuffs;
 
     private OverflightConfig config;
     private TrafficGenerator traffic;
@@ -246,9 +251,7 @@ public final class SkyRenderer {
             // Restart the fade clock: after a long pause the next frame's dt
             // would otherwise jump the fade almost to its target at once.
             lastClearNanos = 0L;
-            readyTrails = null;
-            readyAircraft = null;
-            readyPuffs = null;
+            forgetMeshes();
             lastBuildKey = null;
             return;
         }
@@ -332,9 +335,7 @@ public final class SkyRenderer {
         // Time constant 0.15 s: about half a second to fade, whatever the frame rate.
         clearSky += (submerged - clearSky) * (1.0f - (float) Math.exp(-dt / 0.15f));
         if (clearSky < 0.01f) {
-            readyTrails = null;
-            readyAircraft = null;
-            readyPuffs = null;
+            forgetMeshes();
             lastBuildKey = null;
             return;
         }
@@ -359,10 +360,14 @@ public final class SkyRenderer {
         MeshBuffer trailMesh = trailBuffers[writeIndex];
         MeshBuffer aircraftMesh = aircraftBuffers[writeIndex];
         MeshBuffer puffMesh = puffBuffers[writeIndex];
+        MeshBuffer smokeMesh = smokeBuffers[writeIndex];
+        MeshBuffer smokePuffMesh = smokePuffBuffers[writeIndex];
         writeIndex ^= 1;
         trailMesh.clear();
         aircraftMesh.clear();
         puffMesh.clear();
+        smokeMesh.clear();
+        smokePuffMesh.clear();
         boolean detailed = config.graphics.detailedTrails;
         meshBuilder.spine = detailed;
 
@@ -414,15 +419,16 @@ public final class SkyRenderer {
             // Scaling the sun vector by how lit the trail is flattens the
             // forward-scattering peak as the sun goes, instead of leaving trails
             // brightest towards a sun no longer reaching them.
+            boolean smoke = trail.sootFraction > 0.0;
             meshBuilder.build(trail, eye.x, eye.y, eye.z,
                     sunX * sunlit, sunY * sunlit, sunZ * sunlit, lightOnTrail,
                     tint[0], tint[1], tint[2],
-                    projection, trailSettings, trailMesh);
+                    projection, trailSettings, smoke ? smokeMesh : trailMesh);
             if (detailed) {
                 puffBuilder.build(trail, eye.x, eye.y, eye.z,
                         sunX * sunlit, sunY * sunlit, sunZ * sunlit, lightOnTrail,
                         tint[0], tint[1], tint[2],
-                        projection, trailSettings, puffMesh);
+                        projection, trailSettings, smoke ? smokePuffMesh : puffMesh);
             }
             aircraftBuilder.build(flight, timeS, eye.x, eye.y, eye.z, sunX, sunY, sunZ,
                     lightsDaylight, seen, projection, aircraftMesh);
@@ -430,17 +436,30 @@ public final class SkyRenderer {
 
         lastFlightCount = flights.size();
         lastTrailCount = sky.trailCount();
-        lastQuadCount = trailMesh.quadCount() + aircraftMesh.quadCount() + puffMesh.quadCount();
+        lastQuadCount = trailMesh.quadCount() + aircraftMesh.quadCount() + puffMesh.quadCount()
+                + smokeMesh.quadCount() + smokePuffMesh.quadCount();
 
         if (debugSolid) {
             paintSolid(trailMesh);
             paintSolid(aircraftMesh);
             paintSolid(puffMesh);
+            paintSolid(smokeMesh);
+            paintSolid(smokePuffMesh);
         }
 
         readyTrails = trailMesh.quadCount() > 0 ? trailMesh : null;
         readyAircraft = aircraftMesh.quadCount() > 0 ? aircraftMesh : null;
         readyPuffs = puffMesh.quadCount() > 0 ? puffMesh : null;
+        readySmoke = smokeMesh.quadCount() > 0 ? smokeMesh : null;
+        readySmokePuffs = smokePuffMesh.quadCount() > 0 ? smokePuffMesh : null;
+    }
+
+    private void forgetMeshes() {
+        readyTrails = null;
+        readyAircraft = null;
+        readyPuffs = null;
+        readySmoke = null;
+        readySmokePuffs = null;
     }
 
     /**
@@ -592,6 +611,16 @@ public final class SkyRenderer {
         return readyPuffs;
     }
 
+    /** What an aircraft on fire leaves; drawn with the trails' texture. */
+    public MeshBuffer readySmoke() {
+        return readySmoke;
+    }
+
+    /** The puffs of that smoke; drawn with the puffs' texture. */
+    public MeshBuffer readySmokePuffs() {
+        return readySmokePuffs;
+    }
+
     /**
      * Which vanilla pipeline draws our geometry.
      *
@@ -734,6 +763,21 @@ public final class SkyRenderer {
         return config.graphics.drawInSky && skyFrame >= frame - 1;
     }
 
+    /** How a mesh stands against the sky behind it, which decides how it is drawn under a shader pack. */
+    public enum Contrast {
+        /** Only makes it brighter: ice. */
+        LIGHTER,
+        /** Covers it, being brighter or darker as the light has it: an aircraft. */
+        SOLID,
+        /** Only makes it darker: soot. */
+        DARKER,
+    }
+
+    /** Puts one mesh on the screen; see {@link #drawSky}. */
+    public interface Drawer {
+        void draw(MeshBuffer mesh, ResourceLocation texture, Contrast contrast);
+    }
+
     /**
      * Called from the game's sky rendering, after the sun and moon. Notes that
      * the hook is live, so the ordinary path stands down; until it has run,
@@ -744,7 +788,7 @@ public final class SkyRenderer {
      * vanilla sun can stop the game calling this at all, and loading one
      * mid-game would otherwise leave the trails drawn nowhere.
      */
-    public void drawSky(java.util.function.BiConsumer<MeshBuffer, ResourceLocation> draw) {
+    public void drawSky(Drawer drawer) {
         skyPhaseSeen = true;
         if (!config.graphics.drawInSky) {
             return;
@@ -752,14 +796,22 @@ public final class SkyRenderer {
         MeshBuffer aircraft = readyAircraft;
         MeshBuffer puffs = readyPuffs;
         MeshBuffer trails = readyTrails;
+        MeshBuffer smoke = readySmoke;
+        MeshBuffer smokePuffs = readySmokePuffs;
         if (aircraft != null) {
-            draw.accept(aircraft, AIRCRAFT_TEXTURE);
+            drawer.draw(aircraft, AIRCRAFT_TEXTURE, Contrast.SOLID);
+        }
+        if (smoke != null) {
+            drawer.draw(smoke, TRAIL_TEXTURE, Contrast.DARKER);
+        }
+        if (smokePuffs != null) {
+            drawer.draw(smokePuffs, PUFF_TEXTURE, Contrast.DARKER);
         }
         if (trails != null) {
-            draw.accept(trails, TRAIL_TEXTURE);
+            drawer.draw(trails, TRAIL_TEXTURE, Contrast.LIGHTER);
         }
         if (puffs != null) {
-            draw.accept(puffs, PUFF_TEXTURE);
+            drawer.draw(puffs, PUFF_TEXTURE, Contrast.LIGHTER);
         }
         skyFrame = frame;
     }

@@ -5,6 +5,8 @@ import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.CompareOp;
+import com.mojang.blaze3d.platform.DestFactor;
+import com.mojang.blaze3d.platform.SourceFactor;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -33,7 +35,12 @@ final class SkyPipeline {
 	/** How a variant treats the depth buffer. */
 	enum Depth { OFF, TEST, WRITE }
 
+	/** Takes away the share of the sky a mesh covers; see {@link SkyShade}. */
+	private static final BlendFunction SHADE = new BlendFunction(SourceFactor.ZERO, DestFactor.ONE_MINUS_SRC_ALPHA,
+			SourceFactor.ZERO, DestFactor.ONE);
+
 	private static final Map<String, RenderType> TYPES = new HashMap<>();
+	private static final Map<Depth, RenderPipeline> SHADES = new HashMap<>();
 
 	/** Built on first use; see {@link #register()}. */
 	private static final class Built {
@@ -41,13 +48,14 @@ final class SkyPipeline {
 
 		static {
 			for (Depth depth : Depth.values()) {
-				PIPELINES.put(depth, build(depth));
+				PIPELINES.put(depth, build(depth, "contrail", BlendFunction.TRANSLUCENT));
 			}
 		}
 	}
 
 	private static final RenderPipeline[] SKIES =
 			new RenderPipeline[ShaderPacks.SkyProgram.values().length];
+	private static RenderPipeline skyShade;
 	private static final Map<String, RenderType> SKY_TYPES = new HashMap<>();
 
 	/**
@@ -61,29 +69,42 @@ final class SkyPipeline {
 		ShaderPacks.SkyProgram program = ShaderPacks.skyProgram();
 		RenderPipeline sky = SKIES[program.ordinal()];
 		if (sky == null) {
-			sky = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
-					.withLocation(Identifier.fromNamespaceAndPath(OverflightClient.MOD_ID, "pipeline/contrail_sky_" + program.id))
-					.withVertexShader("core/position_tex_color")
-					.withFragmentShader("core/position_tex_color")
-					.withSampler("Sampler0")
-					.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-					.withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS)
-					.withCull(false)
-					.withDepthStencilState(Optional.empty())
-					.build());
-			ShaderPacks.assignSkyProgram(sky, program);
+			sky = buildSky(program.id, BlendFunction.TRANSLUCENT, program);
 			SKIES[program.ordinal()] = sky;
 		}
 		return sky;
 	}
 
+	/** The one that takes light out of the sky under a shader pack; see {@link SkyShade}. */
+	static RenderPipeline skyShade() {
+		if (skyShade == null) {
+			skyShade = buildSky("shade", SHADE, ShaderPacks.SkyProgram.EYES);
+		}
+		return skyShade;
+	}
+
+	private static RenderPipeline buildSky(String name, BlendFunction blend, ShaderPacks.SkyProgram program) {
+		RenderPipeline sky = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+				.withLocation(Identifier.fromNamespaceAndPath(OverflightClient.MOD_ID, "pipeline/contrail_sky_" + name))
+				.withVertexShader("core/position_tex_color")
+				.withFragmentShader("core/position_tex_color")
+				.withSampler("Sampler0")
+				.withColorTargetState(new ColorTargetState(blend))
+				.withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS)
+				.withCull(false)
+				.withDepthStencilState(Optional.empty())
+				.build());
+		ShaderPacks.assignSkyProgram(sky, program);
+		return sky;
+	}
+
 	/** The sky-phase render type for one texture. */
-	static RenderType skyType(Identifier texture) {
-		String key = ShaderPacks.skyProgram().id + ' ' + texture;
+	static RenderType skyType(Identifier texture, boolean shade) {
+		String key = (shade ? "shade" : ShaderPacks.skyProgram().id) + ' ' + texture;
 		RenderType cached = SKY_TYPES.get(key);
 		if (cached == null) {
 			cached = RenderType.create("overflight_sky " + key,
-					RenderSetup.builder(sky()).withTexture("Sampler0", texture).createRenderSetup());
+					RenderSetup.builder(shade ? skyShade() : sky()).withTexture("Sampler0", texture).createRenderSetup());
 			SKY_TYPES.put(key, cached);
 		}
 		return cached;
@@ -100,17 +121,17 @@ final class SkyPipeline {
 	 */
 	static void register() {}
 
-	private static RenderPipeline build(Depth depth) {
+	private static RenderPipeline build(Depth depth, String name, BlendFunction blend) {
 		Identifier shader = Identifier.fromNamespaceAndPath(
 				OverflightClient.MOD_ID, "core/contrail");
 
 		RenderPipeline.Builder builder =
 				RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
 						.withLocation(Identifier.fromNamespaceAndPath(OverflightClient.MOD_ID,
-								"pipeline/contrail_" + depth.name().toLowerCase()))
+								"pipeline/" + name + "_" + depth.name().toLowerCase()))
 						.withVertexShader(shader)
 						.withFragmentShader(shader)
-						.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+						.withColorTargetState(new ColorTargetState(blend))
 						// Both sides: our quads face the camera but are wound the
 						// other way round, and a contrail is seen from both sides
 						// in any case.
@@ -148,13 +169,24 @@ final class SkyPipeline {
 
 	/** Cached: a fresh render type every frame is a fresh draw group every frame. */
 	static RenderType of(Identifier texture, Depth depth) {
-		String key = depth.name() + ' ' + texture;
+		return of(texture, depth, false);
+	}
+
+	/** The same, but taking light out of the sky under a shader pack; see {@link SkyShade}. */
+	static RenderType shade(Identifier texture, Depth depth) {
+		return of(texture, depth, true);
+	}
+
+	private static RenderType of(Identifier texture, Depth depth, boolean shade) {
+		String key = (shade ? "shade " : "") + depth.name() + ' ' + texture;
 		RenderType cached = TYPES.get(key);
 		if (cached != null) {
 			return cached;
 		}
 		RenderType type = RenderType.create("overflight_contrail_" + key,
-				RenderSetup.builder(Built.PIPELINES.get(depth))
+				RenderSetup.builder(shade
+						? SHADES.computeIfAbsent(depth, d -> build(d, "contrail_shade", SHADE))
+						: Built.PIPELINES.get(depth))
 						.withTexture("Sampler0", texture)
 						.useLightmap()
 						.sortOnUpload()

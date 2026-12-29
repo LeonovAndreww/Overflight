@@ -26,15 +26,25 @@ public final class SkyDraw {
 
 	private SkyDraw() {}
 
-	public static void draw(MeshBuffer mesh, ResourceLocation texture) {
-		draw(mesh, texture, false);
-	}
-
-	/** @param depthTest whether terrain in front hides the mesh (the non-sky path) */
-	public static void draw(MeshBuffer mesh, ResourceLocation texture, boolean depthTest) {
+	/**
+	 * @param contrast how it stands against the sky
+	 * @param depthTest whether terrain in front hides the mesh (the non-sky path)
+	 */
+	public static void draw(MeshBuffer mesh, ResourceLocation texture, SkyRenderer.Contrast contrast, boolean depthTest) {
 		if (mesh == null || mesh.quadCount() == 0) {
 			return;
 		}
+		boolean shade = contrast != SkyRenderer.Contrast.LIGHTER && SkyShade.needed();
+		if (shade) {
+			drawOnce(mesh, texture, depthTest, true);
+		}
+		if (!shade || contrast != SkyRenderer.Contrast.DARKER) {
+			drawOnce(mesh, texture, depthTest, false);
+		}
+	}
+
+	/** @param shade whether to take light out of the sky rather than draw the mesh; see {@link SkyShade} */
+	private static void drawOnce(MeshBuffer mesh, ResourceLocation texture, boolean depthTest, boolean shade) {
 		RenderType eyes = ShaderPacks.inUse() ? RenderType.eyes(texture) : null;
 		if (eyes != null) {
 			eyes.setupRenderState();
@@ -60,7 +70,13 @@ public final class SkyDraw {
 		builder.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
 		SkyRenderer.emitSky(mesh, builder);
 		builder.end();
+		if (shade) {
+			SkyShade.begin();
+		}
 		WorldVertexBufferUploader.end(builder);
+		if (shade) {
+			SkyShade.end();
+		}
 		if (eyes != null) {
 			eyes.clearRenderState();
 		}

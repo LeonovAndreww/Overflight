@@ -4,6 +4,7 @@
   "package": "dev.overflight.fabric.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "GlStateManagerMixin",
     "SkyRendererMixin"
   ],
   "injectors": {

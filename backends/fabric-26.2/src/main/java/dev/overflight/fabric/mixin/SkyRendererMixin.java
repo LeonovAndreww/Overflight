@@ -30,7 +30,7 @@ abstract class SkyRendererMixin {
 		dev.overflight.fabric.SkyRenderer renderer = OverflightClient.renderer();
 		if (renderer != null) {
 			RenderTarget target = renderTarget;
-			renderer.drawSky((mesh, texture) -> SkyDraw.draw(target, mesh, texture));
+			renderer.drawSky((mesh, texture, contrast) -> SkyDraw.draw(target, mesh, texture, contrast));
 		}
 	}
 }

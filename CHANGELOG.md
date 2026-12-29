@@ -19,8 +19,8 @@ Complementary made them glow orange or go black, and BSL made them dark; on 1.16
 with Iris there were none. They are now white by day, take the evening light, can
 just be made out by night and go behind the pack's clouds.
 
-Black smoke does not show under a pack yet, since the pack only adds its light to
-the sky.
+The smoke of a burning aircraft is black under a pack too. It used to be missing on a
+clear day and to shine white in rain.
 
 ### Trails cut off in the middle of the sky
 

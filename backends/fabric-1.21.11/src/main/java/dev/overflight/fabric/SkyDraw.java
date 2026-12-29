@@ -19,11 +19,25 @@ public final class SkyDraw {
 
 	private SkyDraw() {}
 
-	/** @param target unused here: the render type draws to the main target */
-	public static void draw(RenderTarget target, MeshBuffer mesh, Identifier texture) {
+	/**
+	 * @param target unused here: the render type draws to the main target
+	 * @param contrast how it stands against the sky
+	 */
+	public static void draw(RenderTarget target, MeshBuffer mesh, Identifier texture, SkyRenderer.Contrast contrast) {
 		if (mesh == null || mesh.quadCount() == 0) {
 			return;
 		}
+		boolean shade = contrast != SkyRenderer.Contrast.LIGHTER && SkyShade.needed();
+		if (shade) {
+			drawOnce(mesh, texture, true);
+		}
+		if (!shade || contrast != SkyRenderer.Contrast.DARKER) {
+			drawOnce(mesh, texture, false);
+		}
+	}
+
+	/** @param shade whether to take light out of the sky rather than draw the mesh; see {@link SkyShade} */
+	private static void drawOnce(MeshBuffer mesh, Identifier texture, boolean shade) {
 		if (bytes == null) {
 			bytes = new ByteBufferBuilder(1 << 18);
 		}
@@ -32,7 +46,7 @@ public final class SkyDraw {
 		SkyRenderer.emitSky(mesh, builder);
 		MeshData data = builder.build();
 		if (data != null) {
-			SkyPipeline.skyType(texture).draw(data);
+			SkyPipeline.skyType(texture, shade).draw(data);
 		}
 	}
 }

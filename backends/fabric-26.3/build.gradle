@@ -18,6 +18,9 @@ def sharedBackendSources = tasks.register('sharedBackendSources', Sync) {
 	exclude 'dev/overflight/fabric/SkyPipeline.java'
 	exclude 'dev/overflight/fabric/SkyDraw.java'
 	exclude 'dev/overflight/fabric/mixin/SkyRendererMixin.java'
+	exclude 'dev/overflight/fabric/mixin/GlStateManagerMixin.java'
+	// Iris 1.12 for 26.3 makes pipelines of its own.
+	exclude 'dev/overflight/fabric/SkyShade.java'
 	// The sky's colour attributes are float vectors in 26.3.
 	exclude 'dev/overflight/fabric/Compat.java'
 	into layout.buildDirectory.dir('shared-backend-sources')

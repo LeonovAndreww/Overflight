@@ -40,11 +40,25 @@ public final class SkyDraw {
 
     private SkyDraw() {}
 
-    /** @param target the render target the game is drawing its sky into */
-    public static void draw(RenderTarget target, MeshBuffer mesh, Identifier texture) {
+    /**
+     * @param target the render target the game is drawing its sky into
+     * @param contrast how it stands against the sky
+     */
+    public static void draw(RenderTarget target, MeshBuffer mesh, Identifier texture, SkyRenderer.Contrast contrast) {
         if (mesh == null || mesh.quadCount() == 0) {
             return;
         }
+        boolean shade = contrast != SkyRenderer.Contrast.LIGHTER && SkyShade.needed();
+        if (shade) {
+            drawOnce(target, mesh, texture, true);
+        }
+        if (!shade || contrast != SkyRenderer.Contrast.DARKER) {
+            drawOnce(target, mesh, texture, false);
+        }
+    }
+
+    /** @param shade whether to take light out of the sky rather than draw the mesh; see {@link SkyShade} */
+    private static void drawOnce(RenderTarget target, MeshBuffer mesh, Identifier texture, boolean shade) {
         if (bytes == null) {
             bytes = new ByteBufferBuilder(1 << 18);
         }
@@ -83,7 +97,7 @@ public final class SkyDraw {
             try (RenderPass pass = device.createCommandEncoder().createRenderPass(
                     () -> "Overflight sky", target.getColorTextureView(), Optional.empty(),
                     target.getDepthTextureView(), OptionalDouble.empty())) {
-                pass.setPipeline(SkyPipeline.sky());
+                pass.setPipeline(shade ? SkyPipeline.skyShade() : SkyPipeline.sky());
                 RenderSystem.bindDefaultUniforms(pass);
                 pass.setUniform("DynamicTransforms", transforms);
                 pass.bindTexture("Sampler0", image.getTextureView(), image.getSampler());

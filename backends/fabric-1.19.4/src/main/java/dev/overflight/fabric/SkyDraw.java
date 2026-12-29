@@ -28,15 +28,25 @@ public final class SkyDraw {
 
 	private SkyDraw() {}
 
-	public static void draw(MeshBuffer mesh, ResourceLocation texture) {
-		draw(mesh, texture, false);
-	}
-
-	/** @param depthTest whether terrain in front hides the mesh (the non-sky path) */
-	public static void draw(MeshBuffer mesh, ResourceLocation texture, boolean depthTest) {
+	/**
+	 * @param contrast how it stands against the sky
+	 * @param depthTest whether terrain in front hides the mesh (the non-sky path)
+	 */
+	public static void draw(MeshBuffer mesh, ResourceLocation texture, SkyRenderer.Contrast contrast, boolean depthTest) {
 		if (mesh == null || mesh.quadCount() == 0) {
 			return;
 		}
+		boolean shade = contrast != SkyRenderer.Contrast.LIGHTER && SkyShade.needed();
+		if (shade) {
+			drawOnce(mesh, texture, depthTest, true);
+		}
+		if (!shade || contrast != SkyRenderer.Contrast.DARKER) {
+			drawOnce(mesh, texture, depthTest, false);
+		}
+	}
+
+	/** @param shade whether to take light out of the sky rather than draw the mesh; see {@link SkyShade} */
+	private static void drawOnce(MeshBuffer mesh, ResourceLocation texture, boolean depthTest, boolean shade) {
 		boolean pack = ShaderPacks.inUse();
 		if (GameRenderer.getRendertypeEyesShader() == null) {
 			// A client told to join a server at once can be in the world before the shaders are loaded.
@@ -47,7 +57,10 @@ public final class SkyDraw {
 		RenderSystem.setShaderFogStart(Float.MAX_VALUE);
 		RenderSystem.setShaderTexture(0, texture);
 		RenderSystem.enableBlend();
-		if (pack) {
+		if (shade) {
+			RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+					GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+		} else if (pack) {
 			// Packs add this program's light to the picture, and most versions of Iris see to it. Not all do.
 			RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
 					GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);

@@ -33,15 +33,17 @@ final class SkyRenderHooks {
 		RenderSystem.pushMatrix();
 		RenderSystem.multMatrix(context.matrixStack().last().pose());
 		try {
-			drawMesh(renderer.readyAircraft(), SkyRenderer.AIRCRAFT_TEXTURE);
-			drawMesh(renderer.readyTrails(), SkyRenderer.TRAIL_TEXTURE);
-			drawMesh(renderer.readyPuffs(), SkyRenderer.PUFF_TEXTURE);
+			drawMesh(renderer.readyAircraft(), SkyRenderer.AIRCRAFT_TEXTURE, SkyRenderer.Contrast.SOLID);
+			drawMesh(renderer.readySmoke(), SkyRenderer.TRAIL_TEXTURE, SkyRenderer.Contrast.DARKER);
+			drawMesh(renderer.readySmokePuffs(), SkyRenderer.PUFF_TEXTURE, SkyRenderer.Contrast.DARKER);
+			drawMesh(renderer.readyTrails(), SkyRenderer.TRAIL_TEXTURE, SkyRenderer.Contrast.LIGHTER);
+			drawMesh(renderer.readyPuffs(), SkyRenderer.PUFF_TEXTURE, SkyRenderer.Contrast.LIGHTER);
 		} finally {
 			RenderSystem.popMatrix();
 		}
 	}
 
-	private static void drawMesh(MeshBuffer mesh, ResourceLocation texture) {
-		SkyDraw.draw(mesh, texture, true);
+	private static void drawMesh(MeshBuffer mesh, ResourceLocation texture, SkyRenderer.Contrast contrast) {
+		SkyDraw.draw(mesh, texture, contrast, true);
 	}
 }
