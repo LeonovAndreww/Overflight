@@ -253,7 +253,9 @@ public final class SkyRenderer {
         }
 
         long gameTime = level.getLastUpdateTime();
-        double timeS = (gameTime + partialTick) / TICKS_PER_SECOND;
+        // Added as doubles: a float cannot hold single ticks once a world is ten days old, and
+        // aircraft would go in jumps.
+        double timeS = (gameTime + (double) partialTick) / TICKS_PER_SECOND;
         double eyeX = camera.prevTickX + (camera.x - camera.prevTickX) * partialTick;
         double eyeY = camera.prevTickY + (camera.y - camera.prevTickY) * partialTick;
         double eyeZ = camera.prevTickZ + (camera.z - camera.prevTickZ) * partialTick;

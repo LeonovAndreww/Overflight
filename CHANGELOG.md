@@ -22,6 +22,12 @@ and return when it stops. Aircraft below about FL65 stay in view, under the clou
 The game no longer crashes when the first aircraft or trail appears in a sky that
 was empty when you joined.
 
+### Smooth flight in old worlds
+
+The longer a world had been running, the coarser the time aircraft were drawn at.
+After about ten days of play they moved in small jumps, and on a server a year old
+they stood still for three seconds and then skipped the distance.
+
 ### Minecraft 1.7.5 (Legacy Fabric)
 
 A Legacy Fabric 1.7.5 build: trails and aircraft are drawn right after

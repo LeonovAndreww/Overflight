@@ -266,7 +266,9 @@ public final class SkyRenderer {
 
         // Game time is the same number on every client, so two players standing
         // together see the same aircraft without a packet passing between them.
-        double timeS = (level.getGameTime() + partialTick) / TICKS_PER_SECOND;
+        // Added as doubles: a float cannot hold single ticks once a world is ten
+        // days old, and aircraft would go in jumps.
+        double timeS = (level.getGameTime() + (double) partialTick) / TICKS_PER_SECOND;
 
         Vec3 eye = camera.getPosition();
         double rain = level.getRainLevel(partialTick);
