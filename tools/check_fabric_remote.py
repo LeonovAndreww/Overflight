@@ -117,6 +117,16 @@ def log_problems(root, shaderpack):
         # The loader's list of mods, not a mention by some other mod.
         expected += [(latest, rf"(?m)^\s*- {mod} \d") for mod in ("iris", "sodium")]
     problems = [f"not in the log: {pattern}" for text, pattern in expected if not re.search(pattern, text)]
+    # The CI installs each selected pack under its input name, not the upstream
+    # archive name. Iris being active alone does not identify the pack on the shots.
+    if pack and "Shader pack in use: true" in latest:
+        wanted = f"{shaderpack}.zip"
+        names = [name.strip() for name in re.findall(r"(?i)\bUsing shaderpack: ([^\r\n]+)", latest)]
+        if not names:
+            problems.append(f"shader pack name missing from log: {wanted}")
+        elif any(name != wanted for name in names):
+            unexpected = next(name for name in names if name != wanted)
+            problems.append(f"shader pack in log: {unexpected}, expected {wanted}")
     # Counted before both shots drawn with the sky; a zero is an empty sky.
     if len(re.findall(r"Sky quads: [1-9]", latest)) != 2:
         problems.append("the sky was empty")

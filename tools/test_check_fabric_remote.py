@@ -105,7 +105,7 @@ class CheckFabricRemoteTests(unittest.TestCase):
             self.assertEqual(self.check(weather=weather), ["no black smoke on the horizon shot drawn after the world"])
 
     def test_does_not_look_for_smoke_behind_the_clouds_of_a_pack(self):
-        self.write_logs(latest=LATEST.replace("in use: false", "in use: true"))
+        self.write_logs(latest="Using shaderpack: bsl.zip\n" + LATEST.replace("in use: false", "in use: true"))
         self.write_shots(smoke=(CLOUD, CLOUD))
         self.assertEqual(self.check(shaderpack="bsl"), [])
         self.assertEqual(len(self.check(shaderpack="bsl", weather="rain")), 2)
@@ -124,6 +124,21 @@ class CheckFabricRemoteTests(unittest.TestCase):
 
     def test_requires_the_pack_to_be_in_use(self):
         self.assertEqual(self.check(shaderpack="bsl"), ["not in the log: Shader pack in use: true"])
+
+    def test_requires_the_requested_pack_name(self):
+        logs = LATEST.replace("in use: false", "in use: true")
+        for name in ("complementary", "unbound", "bsl", "solas", "bliss", "photon"):
+            with self.subTest(name=name):
+                self.write_logs(latest=f"Using shaderpack: {name}.zip\n" + logs)
+                self.assertEqual(self.check(shaderpack=name), [])
+        self.write_logs(latest=logs)
+        self.assertEqual(self.check(shaderpack="bsl"), ["shader pack name missing from log: bsl.zip"])
+        self.write_logs(latest="Using shaderpack: complementary.zip\n" + logs)
+        self.assertEqual(self.check(shaderpack="bsl"), ["shader pack in log: complementary.zip, expected bsl.zip"])
+        self.write_logs(latest="Using shaderpack: bsl.zip\nUsing shaderpack: complementary.zip\n" + logs)
+        self.assertEqual(self.check(shaderpack="bsl"), ["shader pack in log: complementary.zip, expected bsl.zip"])
+        self.write_logs(latest="Using shaderpack: complementary.zip\nUsing shaderpack: bsl.zip\n" + logs)
+        self.assertEqual(self.check(shaderpack="bsl"), ["shader pack in log: complementary.zip, expected bsl.zip"])
 
     def test_rejects_a_client_that_did_not_end_well(self):
         self.write_logs(client="Terminated: 255\n")
