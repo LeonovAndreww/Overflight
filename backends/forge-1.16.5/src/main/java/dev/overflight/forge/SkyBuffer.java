@@ -2,6 +2,7 @@ package dev.overflight.forge;
 
 import dev.overflight.core.render.MeshBuffer;
 import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.ARBDrawBuffersBlend;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -10,7 +11,10 @@ import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL33;
+import org.lwjgl.opengl.GL40;
+import org.lwjgl.system.MemoryStack;
 
+import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
@@ -108,10 +112,12 @@ final class SkyBuffer {
 			GL11.glDisable(GL11.GL_DEPTH_TEST);
 			GL11.glDisable(GL11.GL_CULL_FACE);
 			GL11.glDisable(GL11.GL_SCISSOR_TEST);
-			GL11.glColorMask(true, true, true, true);
-			GL11.glEnable(GL11.GL_BLEND);
-			GL14.glBlendEquation(GL14.GL_FUNC_ADD);
-			GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+			// Only the first draw buffer belongs to us. Iris can set different
+			// blend modes and masks for the other attachments of its framebuffer.
+			GL30.glColorMaski(0, true, true, true, true);
+			GL30.glEnablei(GL11.GL_BLEND, 0);
+			before.blendMode(GL14.GL_FUNC_ADD, GL14.GL_FUNC_ADD,
+					GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
 			GL20.glUseProgram(program);
 			GL20.glUniformMatrix4fv(modelViewAt, false, modelView);
@@ -214,21 +220,29 @@ final class SkyBuffer {
 		private final boolean samplers = GL.getCapabilities().OpenGL33;
 		private final int sampler;
 		private final int[] viewport = new int[4];
-		private final int[] colourMask = new int[4];
-		private final boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
+		private final boolean[] colourMask = new boolean[4];
+		private final boolean blend = GL30.glIsEnabledi(GL11.GL_BLEND, 0);
+		private final boolean coreBlend = GL.getCapabilities().OpenGL40;
+		private final boolean arbBlend = GL.getCapabilities().GL_ARB_draw_buffers_blend;
 		private final boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
 		private final boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 		private final boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-		private final int equationColour = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_RGB);
-		private final int equationAlpha = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
-		private final int sourceColour = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
-		private final int destinationColour = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
-		private final int sourceAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
-		private final int destinationAlpha = GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
+		private final int equationColour = blendValue(GL20.GL_BLEND_EQUATION_RGB);
+		private final int equationAlpha = blendValue(GL20.GL_BLEND_EQUATION_ALPHA);
+		private final int sourceColour = blendValue(GL14.GL_BLEND_SRC_RGB);
+		private final int destinationColour = blendValue(GL14.GL_BLEND_DST_RGB);
+		private final int sourceAlpha = blendValue(GL14.GL_BLEND_SRC_ALPHA);
+		private final int destinationAlpha = blendValue(GL14.GL_BLEND_DST_ALPHA);
 
 		State() {
 			GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
-			GL11.glGetIntegerv(GL11.GL_COLOR_WRITEMASK, colourMask);
+			try (MemoryStack stack = MemoryStack.stackPush()) {
+				ByteBuffer mask = stack.malloc(4);
+				GL30.glGetBooleani_v(GL11.GL_COLOR_WRITEMASK, 0, mask);
+				for (int i = 0; i < 4; i++) {
+					colourMask[i] = mask.get(i) != 0;
+				}
+			}
 			GL13.glActiveTexture(GL13.GL_TEXTURE0);
 			texture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 			sampler = samplers ? GL11.glGetInteger(GL33.GL_SAMPLER_BINDING) : 0;
@@ -246,13 +260,34 @@ final class SkyBuffer {
 			}
 			GL13.glActiveTexture(activeTexture);
 			GL11.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
-			GL11.glColorMask(colourMask[0] != 0, colourMask[1] != 0, colourMask[2] != 0, colourMask[3] != 0);
-			set(GL11.GL_BLEND, blend);
+			GL30.glColorMaski(0, colourMask[0], colourMask[1], colourMask[2], colourMask[3]);
+			if (blend) {
+				GL30.glEnablei(GL11.GL_BLEND, 0);
+			} else {
+				GL30.glDisablei(GL11.GL_BLEND, 0);
+			}
 			set(GL11.GL_DEPTH_TEST, depthTest);
 			set(GL11.GL_CULL_FACE, cull);
 			set(GL11.GL_SCISSOR_TEST, scissor);
-			GL20.glBlendEquationSeparate(equationColour, equationAlpha);
-			GL14.glBlendFuncSeparate(sourceColour, destinationColour, sourceAlpha, destinationAlpha);
+			blendMode(equationColour, equationAlpha, sourceColour, destinationColour, sourceAlpha, destinationAlpha);
+		}
+
+		private int blendValue(int name) {
+			return coreBlend || arbBlend ? GL30.glGetIntegeri(name, 0) : GL11.glGetInteger(name);
+		}
+
+		void blendMode(int rgbEquation, int alphaEquation, int srcRgb, int dstRgb, int srcAlpha, int dstAlpha) {
+			if (coreBlend) {
+				GL40.glBlendEquationSeparatei(0, rgbEquation, alphaEquation);
+				GL40.glBlendFuncSeparatei(0, srcRgb, dstRgb, srcAlpha, dstAlpha);
+			} else if (arbBlend) {
+				ARBDrawBuffersBlend.glBlendEquationSeparateiARB(0, rgbEquation, alphaEquation);
+				ARBDrawBuffersBlend.glBlendFuncSeparateiARB(0, srcRgb, dstRgb, srcAlpha, dstAlpha);
+			} else {
+				// Older GL has only a single equation and factors for all draw buffers.
+				GL20.glBlendEquationSeparate(rgbEquation, alphaEquation);
+				GL14.glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
+			}
 		}
 
 		private static void set(int capability, boolean on) {
